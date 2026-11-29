@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Clients</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%9D%3C/text%3E%3C/svg%3E">
+<meta name="description" content="A simple CRM for freelancers: clients, deals pipeline, activity notes and follow-up reminders.">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f2f5f4;--card:#fff;--ink:#14231f;--mut:#5c6b67;--line:#dfe6e3;--soft:#f5f8f7;
+    --acc:#0b8a7a;--acc-d:#076e61;--acc-s:#e1f4f0;--side:#0f2724;--side2:#163632;
+    --lead:#64748b;--proposal:#2f6fd6;--negotiation:#c27a0e;--won:#0b8a5a;--lost:#b8404f;
+    --red:#c0362c;--red-s:#fdeceb;--amber:#9a5b00;--amber-s:#fff3dc;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+  /* sidebar */
+  aside{background:linear-gradient(180deg,var(--side),#0b1f1c);color:#d5e7e2;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 14px;gap:18px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#19b29c,#0b8a7a);display:grid;place-items:center;font-size:21px;flex:none;box-shadow:0 4px 14px rgba(11,138,122,.45)}
+  .brand h1{font-size:18px;margin:0;color:#fff;letter-spacing:-.2px;white-space:nowrap}
+  .brand small{display:block;font-size:12px;color:#9fbdb6}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ad29f;margin-right:5px;vertical-align:1px}
+  .dot.off{background:#e3a43a}
+  nav.side{display:flex;flex-direction:column;gap:4px}
+  nav.side button{display:flex;align-items:center;gap:10px;background:none;border:0;color:#bcd5cf;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer;text-align:left;min-height:44px}
+  nav.side button:hover{background:var(--side2);color:#fff}
+  nav.side button.on{background:#1d4740;color:#fff}
+  nav.side .ic{width:20px;text-align:center}
+  nav.side .cnt{margin-left:auto;background:#e0533f;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:700}
+  .newbtn{width:100%}
+  .sidefoot{margin-top:auto;font-size:12.5px;color:#8fb0a8;line-height:1.5}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:650;cursor:pointer;background:var(--acc);color:#fff;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s;white-space:nowrap}
+  .btn:hover{background:var(--acc-d)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--soft)}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid #f0c8c4}
+  .btn.danger:hover{background:var(--red-s)}
+  .btn.sm{min-height:36px;padding:7px 12px;font-size:14px}
+  .btn.bright{background:#2fc4ad;color:#06302a}
+  .btn.bright:hover{background:#4fd6c1}
+  /* main */
+  .main{display:flex;flex-direction:column;min-width:0}
+  main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:22px 22px 28px}
+  .ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .ph h2{font-size:24px;margin:0;letter-spacing:-.5px;margin-right:auto}
+  .ph .sub{color:var(--mut);font-size:14px}
+  .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbe9;border:1px solid #efe0a7;color:#5f4a00;border-radius:12px;padding:8px 12px;margin-bottom:16px;font-size:14px}
+  .banner b{margin-right:auto}
+  .banner button{background:#fff;border:1px solid #e6d389;border-radius:8px;padding:6px 10px;cursor:pointer;color:#5f4a00;font-weight:600;font-size:13px;min-height:34px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  .card h3{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h3 .more{margin-left:auto;font-size:13px;font-weight:600;color:var(--acc);background:none;border:0;cursor:pointer;padding:4px 6px;border-radius:6px}
+  .muted{color:var(--mut)}
+  /* dashboard */
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+  .tile .lbl{font-size:12.5px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+  .tile b{display:block;font-size:26px;letter-spacing:-.6px;line-height:1.2;margin-top:4px}
+  .tile .hint{font-size:12.5px;color:var(--mut)}
+  .tile.hero{background:linear-gradient(135deg,#0b8a7a,#0f6f63);color:#fff;border:0}
+  .tile.hero .lbl,.tile.hero .hint{color:#c9efe7}
+  .pbar{height:7px;background:#e6ecea;border-radius:99px;overflow:hidden;margin-top:8px}
+  .tile.hero .pbar{background:rgba(255,255,255,.22)}
+  .pbar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+  .tile.hero .pbar i{background:#7ff0d9}
+  .dash{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .rem{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #edf1ef}
+  .rem:first-child,.grp+.rem{border-top:0}
+  .rem .body{flex:1;min-width:0;cursor:pointer}
+  .rem .t{font-weight:650}
+  .rem .s{font-size:13px;color:var(--mut)}
+  .rem .acts{display:flex;gap:6px;flex:none}
+  .chk{width:36px;height:36px;border-radius:50%;border:2px solid #c6d3cf;background:#fff;cursor:pointer;flex:none;display:grid;place-items:center;color:transparent;font-weight:900}
+  .chk:hover{border-color:var(--acc);color:var(--acc)}
+  .pill{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;display:inline-block}
+  .pill.over{background:var(--red-s);color:var(--red)}
+  .pill.today{background:var(--amber-s);color:var(--amber)}
+  .pill.soon{background:var(--soft);color:#3d4f4a;border:1px solid var(--line)}
+  .grp{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:700;margin:12px 0 2px}
+  .grp:first-child{margin-top:0}
+  .feed{display:flex;flex-direction:column}
+  .act{display:flex;gap:10px;padding:9px 0;border-top:1px solid #edf1ef}
+  .act:first-child{border-top:0}
+  .aic{width:32px;height:32px;border-radius:9px;background:var(--acc-s);display:grid;place-items:center;font-size:15px;flex:none}
+  .act .t{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .act .s{font-size:12.5px;color:var(--mut)}
+  .act .s b{color:var(--ink);font-weight:600;cursor:pointer}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .empty{text-align:center;padding:26px 12px;color:var(--mut)}
+  .empty .e{font-size:34px}
+  /* pipeline */
+  .stagebar{display:none}
+  .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+  .col{background:#e7eeeb;border-radius:14px;padding:10px;min-height:180px}
+  .colh{padding:2px 4px 10px;display:flex;flex-direction:column;gap:1px;border-bottom:3px solid var(--stc);margin-bottom:10px}
+  .colh .top{display:flex;align-items:center;font-weight:750;font-size:14px}
+  .colh .top .n{margin-left:auto;background:#fff;border-radius:99px;padding:0 8px;font-size:12px;color:var(--mut)}
+  .colh .sum{font-size:13px;color:var(--mut);font-weight:600}
+  .cards{display:flex;flex-direction:column;gap:9px}
+  .deal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 11px 6px;cursor:pointer;box-shadow:0 1px 2px rgba(10,40,30,.05);transition:box-shadow .15s,transform .15s}
+  .deal:hover{box-shadow:0 6px 16px rgba(10,40,30,.1);transform:translateY(-1px)}
+  .deal .v{font-size:18px;font-weight:800;letter-spacing:-.3px}
+  .deal .dt{font-weight:650;font-size:14px;line-height:1.3;margin-top:2px}
+  .deal .dc{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
+  .deal .dc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .deal .close{font-size:12px;color:var(--mut);margin-top:4px}
+  .moves{display:flex;justify-content:space-between;align-items:center;margin-top:6px;border-top:1px solid #eef2f0;padding-top:4px;gap:4px}
+  .mv{white-space:nowrap;background:none;border:0;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:650;color:var(--mut);cursor:pointer;min-height:36px}
+  .mv:hover{background:var(--acc-s);color:var(--acc)}
+  .mv.fw{color:var(--acc)}
+  .mv.lose:hover{background:var(--red-s);color:var(--red)}
+  .col[data-col=lost] .deal{opacity:.8}
+  .colempty{font-size:13px;color:var(--mut);text-align:center;padding:16px 6px;border:1.5px dashed #c9d6d2;border-radius:12px}
+  .av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none}
+  .av.xs{width:22px;height:22px;border-radius:6px;font-size:10px}
+  /* clients */
+  .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .search{flex:1 1 240px;position:relative;max-width:380px}
+  .search input{width:100%;padding:10px 12px 10px 36px;border:1px solid var(--line);border-radius:11px;background:#fff;min-height:42px}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tagf{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--mut);min-height:38px}
+  .tagf.on{background:var(--side);border-color:var(--side);color:#fff}
+  .tag{font-size:11.5px;font-weight:650;border-radius:6px;padding:2px 7px;background:var(--acc-s);color:#0a6559;display:inline-block}
+  .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .client{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:10px;min-width:0;transition:box-shadow .15s}
+  .client:hover{box-shadow:0 6px 18px rgba(10,40,30,.09)}
+  .client .top{display:flex;gap:10px;align-items:center;min-width:0}
+  .client .nm{font-weight:750;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .client .ct{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .client .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;color:var(--mut);background:var(--soft);border-radius:10px;padding:8px 10px}
+  .client .row3 b{display:block;color:var(--ink);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* settings */
+  .set{max-width:680px;display:flex;flex-direction:column;gap:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mut);flex:1 1 160px;min-width:0}
+  label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-weight:400;color:var(--ink);min-height:44px;width:100%}
+  label.f textarea{min-height:72px;resize:vertical}
+  .note{font-size:14px;color:var(--mut);margin:4px 0 0}
+  .okmsg{color:var(--won);font-weight:600}
+  /* modal */
+  .ov{position:fixed;inset:0;z-index:50;background:rgba(8,26,22,.5);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:700px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.28);animation:pop .18s}
+  .modal.narrow{max-width:520px}
+  .mh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+  .mh h3{margin:0;font-size:18px;line-height:1.2}
+  .mh .grow{flex:1;min-width:0}
+  .x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);width:44px;height:44px;border-radius:10px;flex:none}
+  .x:hover{background:var(--soft)}
+  .mb{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .mb>*,.mb>label.f{flex:none}
+  .mf{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:0;background:#fff}
+  .mf .left{margin-right:auto}
+  .sec h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .info{display:flex;flex-wrap:wrap;gap:8px}
+  .info div{background:var(--soft);border-radius:10px;padding:8px 11px;min-width:0;flex:1 1 auto}
+  .info small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+  .info span{font-weight:600;overflow-wrap:anywhere;user-select:all}
+  .mini{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-bottom:6px;cursor:pointer}
+  .mini:hover{background:var(--soft)}
+  .mini .grow{flex:1;min-width:0}
+  .stg{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;color:#fff;white-space:nowrap}
+  .inl{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .inl textarea,.inl input,.inl select{border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:42px;background:#fff;flex:1 1 160px;min-width:0}
+  .inl textarea{min-height:54px;resize:vertical;flex-basis:100%}
+  .chooser{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .chooser button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:18px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700}
+  .chooser button span{font-size:28px}
+  .chooser button small{font-weight:500;color:var(--mut);font-size:12.5px;text-align:center}
+  .chooser button:hover{border-color:var(--acc);background:var(--acc-s)}
+  .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:80;background:#14231f;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 32px)}
+  .toast.err{background:#9b2a22}
+  footer{border-top:1px solid var(--line);padding:16px 16px calc(44px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--mut);min-height:38px}
+  footer button:hover{background:#fff}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+  :focus-visible{outline:3px solid #7fd8c8;outline-offset:2px}
+  @media (max-width:1180px){
+    .board{grid-template-columns:minmax(0,1fr)}
+    .col{display:none;background:transparent;padding:0;min-height:0}
+    .col.sel{display:block}
+    .col .colh{display:none}
+    .stagebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+    .stagebar button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;min-height:56px;min-width:0;border-bottom:3px solid var(--stc)}
+    .stagebar button b{font-size:13px;white-space:nowrap}
+    .stagebar .sh{display:none}
+    .stagebar button span{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
+    .stagebar button.on{background:var(--side);color:#fff;border-color:var(--side);border-bottom-color:var(--stc)}
+    .stagebar button.on span{color:#bfe0d8}
+  }
+  @media (max-width:900px){
+    .shell{display:block}
+    aside{position:sticky;top:0;z-index:20;height:auto;padding:10px 14px 0;gap:8px;flex-direction:row;flex-wrap:wrap;align-items:center}
+    .brand{margin-right:auto}
+    .brand h1{font-size:18px}
+    .logo{width:36px;height:36px;font-size:19px}
+    .newbtn{width:auto;order:2;min-height:40px;padding:8px 14px}
+    nav.side{order:3;width:100%;flex-direction:row;gap:0;justify-content:space-around}
+    nav.side button{flex:1;flex-direction:column;gap:2px;padding:6px 2px 8px;font-size:12.5px;border-radius:0;border-bottom:3px solid transparent;min-height:50px;align-items:center;position:relative}
+    nav.side button.on{background:none;border-bottom-color:#2fc4ad}
+    nav.side button:hover{background:none}
+    nav.side .ic{font-size:17px;width:auto}
+    nav.side .cnt{position:absolute;top:2px;left:calc(50% + 8px);margin:0}
+    .sidefoot{display:none}
+    main{padding:14px 14px 24px}
+    .ph h2{font-size:21px}
+    .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .tile{padding:12px}
+    .tile b{font-size:21px}
+    .dash{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:640px){
+    .ov{align-items:flex-end;padding:0}
+    .modal{border-radius:18px 18px 0 0;max-height:92vh}
+    .clist{grid-template-columns:minmax(0,1fr)}
+    .filters .search{max-width:none}
+    .tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
+    .tags::-webkit-scrollbar{display:none}
+    .tagf{flex:none}
+    .chooser button{padding:14px 6px}
+    .rem .acts .btn{padding:6px 9px;font-size:13px;min-height:34px}
+    .rem .t{font-size:14.5px}
+    .chk{width:32px;height:32px}
+    .tile .hint{font-size:12px}
+    .ph{margin-bottom:12px;gap:2px 12px;align-items:center}
+    .ph .sub{order:3;width:100%}
+    .stagebar .lg{display:none}
+    .stagebar .sh{display:inline}
+    .stagebar button{min-height:52px}
+    label.f input,label.f select,label.f textarea,.inl textarea,.inl input,.inl select,.search input{font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">🤝</div>
+    <div><h1>My Clients</h1><small><span class="dot off" id="dot"></span><span id="status">Connecting…</span></small></div>
+  </div>
+  <button class="btn bright newbtn" id="bNew" type="button">＋ New</button>
+  <nav class="side" id="nav" aria-label="Sections">
+    <button type="button" data-v="today" class="on"><span class="ic" aria-hidden="true">☀️</span>Today<span class="cnt hidden" id="dueCnt"></span></button>
+    <button type="button" data-v="pipeline"><span class="ic" aria-hidden="true">📊</span>Pipeline</button>
+    <button type="button" data-v="clients"><span class="ic" aria-hidden="true">👥</span>Clients</button>
+    <button type="button" data-v="settings"><span class="ic" aria-hidden="true">⚙️</span>Settings</button>
+  </nav>
+  <div class="sidefoot">Your clients, deals and follow-ups, synced on all your devices.</div>
+</aside>
+
+<div class="main">
+<main>
+  <div class="banner hidden" id="demo">
+    <b>✨ These are sample clients and deals.</b>
+    <button type="button" id="bReset">Reset sample data</button>
+    <button type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <section id="v-today">
+    <div class="ph"><h2 id="hello">Good morning</h2><span class="sub" id="todayDate"></span></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="dash">
+      <div class="stack">
+        <div class="card"><h3>🔔 Follow-ups <button class="more" type="button" id="addRem">＋ Reminder</button></h3><div id="remList"></div></div>
+      </div>
+      <div class="stack">
+        <div class="card chart"><h3>💰 Won per month</h3><div id="wonChart"></div></div>
+        <div class="card"><h3>🕑 Recent activity</h3><div class="feed" id="feed"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-pipeline" class="hidden">
+    <div class="ph"><h2>Pipeline</h2><span class="sub" id="pipeSub"></span><button class="btn sm" type="button" id="addDeal">＋ Deal</button></div>
+    <div class="stagebar" id="stagebar" role="tablist" aria-label="Stage"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-clients" class="hidden">
+    <div class="ph"><h2>Clients</h2><span class="sub" id="clientSub"></span><button class="btn sm" type="button" id="addClient">＋ Client</button></div>
+    <div class="filters">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search clients…" aria-label="Search clients">
+      </div>
+      <div class="tags" id="tagFilter" role="group" aria-label="Filter by tag"></div>
+    </div>
+    <div class="clist" id="clist"></div>
+  </section>
+
+  <section id="v-settings" class="hidden">
+    <div class="ph"><h2>Settings</h2></div>
+    <div class="set">
+      <div class="card">
+        <h3>Monthly revenue goal</h3>
+        <form class="row" id="goalForm">
+          <label class="f">Won deals per month ($)<input id="goalIn" inputmode="numeric" required></label>
+          <button class="btn" type="submit" id="bGoal">Save</button>
+        </form>
+      </div>
+      <div class="card hidden" id="inviteCard">
+        <h3>Invite a partner or assistant</h3>
+        <p class="note" style="margin:0 0 12px">They'll see and update the same clients, deals and reminders after accepting the email from iavica.</p>
+        <form class="row" id="inviteForm">
+          <label class="f">Their email<input id="inviteEmail" type="email" autocomplete="email" placeholder="partner@example.com" required></label>
+          <button class="btn" type="submit" id="bInvite">Invite</button>
+        </form>
+        <p class="note okmsg hidden" id="inviteMsg"></p>
+      </div>
+      <div class="card">
+        <h3>Sample data</h3>
+        <p class="note" style="margin:0 0 12px">Explore the app with example clients, deals and reminders. Anything you created yourself is never touched.</p>
+        <div class="row"><button class="btn ghost" type="button" id="bReset2">Reset sample data</button><button class="btn danger" type="button" id="bClear2">Delete sample data</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+</div>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: 'b580b1b0-6a09-41f9-8b38-c27cfa0dcccf',
+  appName: 'My Clients',
+  locale: 'en'
+});
+const C = { clients: db.collection('clients'), deals: db.collection('deals'), activities: db.collection('activities'), reminders: db.collection('reminders'), settings: db.collection('settings') };
+const STAGES = [
+  { k: 'lead', l: 'Lead', c: 'var(--lead)' }, { k: 'proposal', l: 'Proposal', c: 'var(--proposal)' }, { k: 'negotiation', l: 'Negotiation', c: 'var(--negotiation)' },
+  { k: 'won', l: 'Won', c: 'var(--won)' }, { k: 'lost', l: 'Lost', c: 'var(--lost)' }
+];
+const SI = Object.fromEntries(STAGES.map((s, i) => [s.k, i]));
+const OPEN = ['lead', 'proposal', 'negotiation'];
+const ATYPES = { call: ['📞', 'Call'], email: ['✉️', 'Email'], meeting: ['🤝', 'Meeting'], note: ['📝', 'Note'] };
+const S = { clients: [], deals: [], acts: [], rems: [], settings: null, view: 'today', stage: 'proposal', q: '', tag: '' };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const fdate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const dayDiff = s => Math.round((Date.parse(s + 'T12:00:00') - Date.parse(today() + 'T12:00:00')) / 864e5);
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const num = v => { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); return isFinite(n) && n > 0 ? n : 0; };
+const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n || 0);
+const kmoney = n => n >= 10000 ? '$' + (Math.round(n / 100) / 10) + 'k' : money(n);
+const CL = id => S.clients.find(c => c.id === id);
+const clientName = id => { const c = CL(id); return c ? c.data.company || c.data.contact : 'Deleted client'; };
+const monthKey = s => (s || '').slice(0, 7);
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const AVC = ['#0b8a7a', '#2f6fd6', '#b45309', '#be185d', '#047857', '#7c3aed', '#0e7490', '#c2410c', '#4d5bd6', '#9d174d', '#3f6212', '#334155'];
+const avatar = (name, cls) => { const n = (name || '?').trim(); const ini = n.split(/[\s&.-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?'; return `<div class="av ${cls || ''}" style="background:${AVC[hash(norm(n)) % AVC.length]}" aria-hidden="true">${esc(ini)}</div>`; };
+function relDay(s) {
+  const d = dayDiff(s);
+  if (d === 0) return 'Today'; if (d === 1) return 'Tomorrow'; if (d === -1) return 'Yesterday';
+  if (d < 0) return `${-d} days overdue`;
+  if (d < 7) return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+  return fdate(s);
+}
+const relShort = s => { const d = dayDiff(s); return d < 0 ? `${-d}d overdue` : d < 7 ? relDay(s).slice(0, d > 1 ? 3 : 9) : fdate(s).slice(0, 5); };
+const agoDay = s => { const d = -dayDiff(s); return d === 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? `${d} days ago` : fdate(s); };
+
+let toastT;
+function toast(msg, isErr) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), isErr ? 6000 : 2600);
+}
+let pausedUntil = 0;
+async function handleErr(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('This was changed on another device. I reloaded it, please try again.', true); await loadAll().catch(() => {}); reopen(); }
+  else if (st === 429) { const s = Number(e.details && e.details.retryAfter) || 30; pausedUntil = Date.now() + s * 1000; toast(`Too many changes in a row. Please wait ${s} seconds and try again.`, true); }
+  else if (st === 401) { toast('Your session expired. Please confirm your email again.', true); db.disconnect(); try { await db.ready(); await loadAll(); } catch (_) {} }
+  else if (st === 403) toast('You do not have access to these clients.', true);
+  else if (st === 404) { toast('That item no longer exists. I refreshed the list.', true); await loadAll().catch(() => {}); reopen(); }
+  else { console.warn(e); toast('Could not save. Check your connection and try again.', true); }
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return; }
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { await handleErr(e); } finally { if (btn) btn.disabled = false; }
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [cl, de, ac, re, st] = await Promise.all([C.clients.listAll(), C.deals.listAll(), C.activities.listAll(), C.reminders.listAll(), C.settings.listAll()]);
+  S.clients = cl.sort((a, b) => (a.data.company || '').localeCompare(b.data.company || ''));
+  S.deals = de; S.acts = ac; S.rems = re;
+  S.settings = st.find(r => r.data && r.data.kind === 'main') || st[0] || null;
+  render();
+}
+async function ensureSettings() {
+  if (!S.settings) S.settings = await C.settings.add({ kind: 'main', monthlyGoal: 15000 }, { idempotencyKey: 'settings:main' });
+  return S.settings;
+}
+const monthlyGoal = () => (S.settings && S.settings.data.monthlyGoal) || 15000;
+const anySample = () => [S.clients, S.deals, S.acts, S.rems].some(l => l.some(r => r.data.sample));
+
+/* ---------- sample data ---------- */
+function thisMonth(daysBack) { const d = addDays(-daysBack); const first = today().slice(0, 8) + '01'; return d < first ? first : d; }
+function monthsAgo(m, day) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - m); d.setDate(Math.min(day, 28)); return iso(d); }
+function sampleData() {
+  const clients = [
+    { company: 'Acme Robotics', contact: 'Sarah Chen', email: 'sarah.chen@acme.example', phone: '(512) 555-0142', tags: ['Retainer', 'Tech'], notes: 'Prefers Slack over email. Budget approved each quarter.' },
+    { company: 'Green Leaf Café', contact: 'Marco Rossi', email: 'marco@greenleaf.example', phone: '(210) 555-0199', tags: ['Small business', 'Food'], notes: 'Owner of 3 locations. Busy before 11am.' },
+    { company: 'Northwind Logistics', contact: 'Jamal Wright', email: 'jwright@northwind.example', phone: '(214) 555-0118', tags: ['Enterprise'], notes: 'Procurement needs a W-9 and certificate of insurance.' },
+    { company: 'Lumen Health Clinic', contact: 'Dr. Emily Park', email: 'epark@lumenhealth.example', phone: '(713) 555-0177', tags: ['Healthcare', 'Referral'], notes: 'Referred by Marco. Wants a patient booking site.' },
+    { company: 'Bright Path Tutoring', contact: 'Olivia Brooks', email: 'olivia@brightpath.example', phone: '(737) 555-0123', tags: ['Small business', 'Referral'], notes: '' },
+    { company: 'Harbor & Pine Realty', contact: 'Daniel Kim', email: 'daniel@harborpine.example', phone: '(512) 555-0166', tags: ['Real estate'], notes: 'Met at the Chamber of Commerce mixer.' },
+    { company: 'Summit Fitness', contact: 'Rachel Adams', email: 'rachel@summitfit.example', phone: '(469) 555-0150', tags: ['Retainer', 'Small business'], notes: 'Monthly social media package.' }
+  ];
+  const deals = [
+    { c: 0, title: 'Q1 website redesign', value: 12500, stage: 'negotiation', expectedClose: addDays(9) },
+    { c: 0, title: 'Monthly maintenance retainer', value: 1800, stage: 'won', closedDate: thisMonth(12) },
+    { c: 1, title: 'Online ordering page', value: 4200, stage: 'proposal', expectedClose: addDays(14) },
+    { c: 2, title: 'Driver onboarding portal', value: 18000, stage: 'lead', expectedClose: addDays(45) },
+    { c: 3, title: 'Patient booking website', value: 7600, stage: 'proposal', expectedClose: addDays(6) },
+    { c: 4, title: 'Brand refresh & logo', value: 3200, stage: 'won', closedDate: thisMonth(4) },
+    { c: 5, title: 'Listing photo shoot package', value: 2400, stage: 'lead', expectedClose: addDays(20) },
+    { c: 6, title: 'Social media (6 months)', value: 5400, stage: 'won', closedDate: thisMonth(20) },
+    { c: 5, title: 'Agent landing pages', value: 3900, stage: 'negotiation', expectedClose: addDays(3) },
+    { c: 1, title: 'Menu photography', value: 1500, stage: 'lost', closedDate: addDays(-25) },
+    { c: 2, title: 'Fleet dashboard prototype', value: 9500, stage: 'won', closedDate: monthsAgo(1, 18) },
+    { c: 0, title: 'Product launch landing page', value: 6000, stage: 'won', closedDate: monthsAgo(2, 9) },
+    { c: 6, title: 'Gym signage design', value: 2200, stage: 'won', closedDate: monthsAgo(3, 22) },
+    { c: 3, title: 'Clinic brochure', value: 1900, stage: 'won', closedDate: monthsAgo(4, 14) },
+    { c: 4, title: 'Tutor scheduling app', value: 7200, stage: 'won', closedDate: monthsAgo(5, 6) }
+  ];
+  const acts = [
+    { c: 0, type: 'meeting', date: addDays(-1), text: 'Kickoff call for the redesign. They want a cleaner pricing page and a blog.' },
+    { c: 5, type: 'call', date: addDays(-2), text: 'Daniel wants landing pages for 4 agents. Sent rough pricing over the phone.' },
+    { c: 3, type: 'email', date: addDays(-3), text: 'Sent the proposal PDF with two options (basic and with online payments).' },
+    { c: 1, type: 'note', date: addDays(-4), text: 'Marco asked for a simpler version of the ordering page, under $4.5k.' },
+    { c: 4, type: 'email', date: addDays(-4), text: 'Delivered final logo files and brand guide. Invoice sent.' },
+    { c: 2, type: 'call', date: addDays(-6), text: 'Intro call with Jamal. Big project, slow procurement. Follow up after their budget meeting.' },
+    { c: 6, type: 'meeting', date: addDays(-8), text: 'Monthly content review. Reels doing well, plan 2 more per week.' },
+    { c: 0, type: 'email', date: addDays(-11), text: 'Renewed the maintenance retainer for another quarter.' },
+    { c: 5, type: 'meeting', date: addDays(-13), text: 'Coffee at the Chamber mixer. Interested in photo packages.' },
+    { c: 3, type: 'meeting', date: addDays(-15), text: 'Discovery meeting at the clinic. Need HIPAA-friendly booking.' }
+  ];
+  const rems = [
+    { c: 3, date: addDays(-2), text: 'Follow up on the booking website proposal' },
+    { c: 1, date: addDays(-1), text: 'Send revised ordering page quote' },
+    { c: 0, date: addDays(0), text: 'Send sitemap and timeline for the redesign' },
+    { c: 5, date: addDays(0), text: 'Call Daniel about landing page contract' },
+    { c: 2, date: addDays(3), text: 'Check in after Northwind budget meeting' },
+    { c: 6, date: addDays(5), text: 'Prepare next month content calendar' }
+  ];
+  return { clients, deals, acts, rems };
+}
+async function seed(run) {
+  const D = sampleData(), k = (t, i) => `sample:${run}:${t}:${i}`;
+  const ids = [];
+  for (let i = 0; i < D.clients.length; i++) ids.push((await C.clients.add({ ...D.clients[i], sample: true }, { idempotencyKey: k('client', i) })).id);
+  await Promise.all([
+    ...D.deals.map(({ c, ...d }, i) => C.deals.add({ clientId: ids[c], expectedClose: '', closedDate: '', ...d, sample: true }, { idempotencyKey: k('deal', i) })),
+    ...D.acts.map(({ c, ...a }, i) => C.activities.add({ clientId: ids[c], ...a, sample: true }, { idempotencyKey: k('activity', i) })),
+    ...D.rems.map(({ c, ...r }, i) => C.reminders.add({ clientId: ids[c], ...r, done: false, sample: true }, { idempotencyKey: k('reminder', i) }))
+  ]);
+}
+async function removeSample() {
+  const jobs = [];
+  for (const [col, list] of [[C.reminders, S.rems], [C.activities, S.acts], [C.deals, S.deals], [C.clients, S.clients]])
+    for (const r of list.filter(r => r.data.sample)) jobs.push(() => col.remove(r.id, { version: r.version }));
+  for (const j of jobs) await j();
+}
+async function resetSample(btn) {
+  if (!confirm('Load fresh sample data? Old sample clients, deals and reminders are replaced. Anything you created yourself stays.')) return;
+  await act(btn, async () => { await removeSample(); await seed('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); await loadAll(); show('today'); toast('Sample data loaded.'); });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete all sample clients, deals, notes and reminders? Anything you created yourself stays.')) return;
+  await act(btn, async () => { await removeSample(); await loadAll(); toast('Sample data deleted. Add your first client!'); });
+}
+$('bReset').onclick = e => resetSample(e.currentTarget); $('bReset2').onclick = e => resetSample(e.currentTarget);
+$('bClear').onclick = e => clearSample(e.currentTarget); $('bClear2').onclick = e => clearSample(e.currentTarget);
+
+/* ---------- navigation ---------- */
+function show(v) {
+  S.view = v;
+  ['today', 'pipeline', 'clients', 'settings'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  document.querySelectorAll('#nav button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  render();
+}
+$('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { show(b.dataset.v); window.scrollTo(0, 0); } };
+
+/* ---------- render ---------- */
+const openRems = () => S.rems.filter(r => !r.data.done).sort((a, b) => (a.data.date || '').localeCompare(b.data.date || ''));
+const wonIn = key => S.deals.filter(d => d.data.stage === 'won' && monthKey(d.data.closedDate) === key);
+function render() {
+  $('demo').classList.toggle('hidden', !anySample());
+  const due = openRems().filter(r => r.data.date <= today()).length;
+  $('dueCnt').textContent = due; $('dueCnt').classList.toggle('hidden', !due);
+  if (S.view === 'today') renderToday();
+  if (S.view === 'pipeline') renderPipeline();
+  if (S.view === 'clients') renderClients();
+  if (S.view === 'settings' && document.activeElement !== $('goalIn')) $('goalIn').value = monthlyGoal();
+}
+function renderToday() {
+  const h = new Date().getHours();
+  $('hello').textContent = h < 12 ? 'Good morning ☀️' : h < 18 ? 'Good afternoon 👋' : 'Good evening 🌙';
+  $('todayDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const open = S.deals.filter(d => OPEN.includes(d.data.stage)), pipe = open.reduce((s, d) => s + num(d.data.value), 0);
+  const won = wonIn(today().slice(0, 7)), wonV = won.reduce((s, d) => s + num(d.data.value), 0), goal = monthlyGoal();
+  const rems = openRems(), over = rems.filter(r => r.data.date < today()).length, tod = rems.filter(r => r.data.date === today()).length;
+  const closing = open.filter(d => d.data.expectedClose && dayDiff(d.data.expectedClose) <= 14).length;
+  $('tiles').innerHTML = `
+    <div class="tile hero"><div class="lbl">Won this month</div><b>${money(wonV)}</b><div class="hint">${won.length} deal${won.length === 1 ? '' : 's'} · goal ${kmoney(goal)}</div><div class="pbar"><i style="width:${Math.min(100, wonV / goal * 100)}%"></i></div></div>
+    <div class="tile"><div class="lbl">Open pipeline</div><b>${money(pipe)}</b><div class="hint">${open.length} open deal${open.length === 1 ? '' : 's'}</div></div>
+    <div class="tile"><div class="lbl">Follow-ups due</div><b>${over + tod}</b><div class="hint">${over ? `<span style="color:var(--red);font-weight:700">${over} overdue</span> · ` : ''}${tod} today</div></div>
+    <div class="tile"><div class="lbl">Closing soon</div><b>${closing}</b><div class="hint">deals within 14 days</div></div>`;
+  const t = today(), lim = addDays(7);
+  const groups = [['Overdue', rems.filter(r => r.data.date < t)], ['Today', rems.filter(r => r.data.date === t)], ['Next 7 days', rems.filter(r => r.data.date > t && r.data.date <= lim)]];
+  const later = rems.filter(r => r.data.date > lim).length;
+  $('remList').innerHTML = rems.length ? groups.filter(g => g[1].length).map(([l, items]) => `<div class="grp">${l}</div>` + items.map(remHtml).join('')).join('') + (later ? `<p class="note">${later} more later.</p>` : '')
+    : `<div class="empty"><div class="e">🎉</div><p>All caught up. No follow-ups pending.</p></div>`;
+  const acts = S.acts.slice().sort((a, b) => (b.data.date || '').localeCompare(a.data.date || '') || (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 6);
+  $('feed').innerHTML = acts.length ? acts.map(actHtml).join('') : `<p class="muted" style="margin:0">Log calls, emails and meetings from a client's page.</p>`;
+  const months = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = iso(d).slice(0, 7); months.push({ label: d.toLocaleString('en-US', { month: 'short' }), year: d.getFullYear(), v: wonIn(k).reduce((s, x) => s + num(x.data.value), 0) }); }
+  $('wonChart').innerHTML = barChart(months, $('wonChart').clientWidth);
+}
+function remHtml(r) {
+  const d = r.data, dd = dayDiff(d.date), cls = dd < 0 ? 'over' : dd === 0 ? 'today' : 'soon';
+  return `<div class="rem"><button type="button" class="chk" data-done="${r.id}" aria-label="Mark “${esc(d.text)}” as done" title="Done">✓</button>
+    <div class="body" data-client="${d.clientId}" role="button" tabindex="0"><div class="t">${esc(d.text)}</div><div class="s">${esc(clientName(d.clientId))} · <span class="pill ${cls}">${relDay(d.date)}</span></div></div>
+    ${dd <= 0 ? `<div class="acts"><button type="button" class="btn ghost sm" data-snooze="${r.id}" title="Move to tomorrow">Tomorrow</button></div>` : ''}</div>`;
+}
+function actHtml(a, i, arr, noClient) {
+  const d = a.data, [ic, l] = ATYPES[d.type] || ATYPES.note;
+  return `<div class="act"><div class="aic" aria-hidden="true">${ic}</div><div style="min-width:0;flex:1"><div class="s">${l}${noClient === true ? '' : ` · <b data-client="${d.clientId}" role="button" tabindex="0">${esc(clientName(d.clientId))}</b>`} · ${agoDay(d.date)}</div><div class="t">${esc(d.text)}</div></div>${noClient === true ? `<button type="button" class="x" style="width:36px;height:36px;font-size:20px" data-rma="${a.id}" aria-label="Delete note">×</button>` : ''}</div>`;
+}
+function barChart(data, W) {
+  W = Math.max(280, Math.min(560, Math.round(W || 460)));
+  const H = 180, pb = 24, pt = 22, n = data.length, gw = W / n, bw = Math.min(34, gw * .5), max = Math.max(1, ...data.map(d => d.v));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue won per month, last 6 months"><line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#d9e2df"/>`;
+  data.forEach((d, i) => {
+    const x = gw * i + (gw - bw) / 2, h = (H - pb - pt) * d.v / max, y = H - pb - h, r = Math.min(4, h);
+    s += `<g><title>${d.label} ${d.year}: ${money(d.v)} won</title><rect x="${gw * i}" y="0" width="${gw}" height="${H}" fill="transparent"/>`;
+    if (d.v) s += `<path d="M${x},${H - pb} V${y + r} q0,-${r} ${r},-${r} h${bw - 2 * r} q${r},0 ${r},${r} V${H - pb} Z" fill="${i === n - 1 ? 'var(--acc)' : '#8fd3c7'}"/><text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${kmoney(d.v)}</text>`;
+    s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mut)"${i === n - 1 ? ' font-weight="700"' : ''}>${d.label}</text></g>`;
+  });
+  return s + '</svg>';
+}
+function dealHtml(d) {
+  const x = d.data, i = SI[x.stage] ?? 0;
+  const back = x.stage === 'lost' || x.stage === 'won' ? STAGES[SI.negotiation] : STAGES[i - 1];
+  const fw = OPEN.includes(x.stage) ? STAGES[i + 1] : null;
+  const due = x.expectedClose && OPEN.includes(x.stage) ? dayDiff(x.expectedClose) : null;
+  return `<article class="deal" data-deal="${d.id}" tabindex="0" aria-label="${esc(x.title)}, ${money(x.value)}">
+    <div class="v">${money(x.value)}</div><div class="dt">${esc(x.title)}</div>
+    <div class="dc">${avatar(clientName(x.clientId), 'xs')}<span>${esc(clientName(x.clientId))}</span></div>
+    ${due !== null ? `<div class="close"${due < 0 ? ' style="color:var(--red);font-weight:650"' : ''}>Close ${due < 0 ? 'was due ' : ''}${fdate(x.expectedClose)}</div>` : x.closedDate ? `<div class="close">${x.stage === 'won' ? 'Won' : 'Lost'} ${fdate(x.closedDate)}</div>` : ''}
+    <div class="moves">${back ? `<button type="button" class="mv" data-mv="${back.k}" aria-label="Move back to ${back.l}" title="Back to ${back.l}">‹${x.stage === 'won' || x.stage === 'lost' ? ' Reopen' : ''}</button>` : '<span></span>'}
+    <span style="display:flex;gap:2px">${OPEN.includes(x.stage) ? `<button type="button" class="mv lose" data-mv="lost" aria-label="Mark as lost" title="Mark as lost">✕</button>` : ''}${fw ? `<button type="button" class="mv fw" data-mv="${fw.k}" aria-label="Move to ${fw.l}">${fw.k === 'won' ? '✓ Won' : fw.k === 'negotiation' ? 'Negotiate ›' : fw.l + ' ›'}</button>` : ''}</span></div>
+  </article>`;
+}
+function renderPipeline() {
+  const open = S.deals.filter(d => OPEN.includes(d.data.stage));
+  $('pipeSub').textContent = `${money(open.reduce((s, d) => s + num(d.data.value), 0))} open in ${open.length} deal${open.length === 1 ? '' : 's'}`;
+  const by = k => S.deals.filter(d => d.data.stage === k).sort((a, b) => k === 'won' || k === 'lost' ? (b.data.closedDate || '').localeCompare(a.data.closedDate || '') : (a.data.expectedClose || '9999').localeCompare(b.data.expectedClose || '9999'));
+  const recent = d => d.data.stage !== 'won' && d.data.stage !== 'lost' || dayDiff(d.data.closedDate || today()) >= -60;
+  $('stagebar').innerHTML = STAGES.map(s => { const l = by(s.k).filter(recent); return `<button type="button" role="tab" data-st="${s.k}" class="${S.stage === s.k ? 'on' : ''}" style="--stc:${s.c}" aria-selected="${S.stage === s.k}"><b>${s.k === 'negotiation' ? '<span class="lg">Negotiation</span><span class="sh">Negot.</span>' : s.l}</b><span>${kmoney(l.reduce((x, d) => x + num(d.data.value), 0))}</span></button>`; }).join('');
+  $('board').innerHTML = STAGES.map(s => {
+    const all = by(s.k), items = all.filter(recent), hidden = all.length - items.length;
+    return `<div class="col${S.stage === s.k ? ' sel' : ''}" data-col="${s.k}"><div class="colh" style="--stc:${s.c}"><div class="top">${s.l}<span class="n">${items.length}</span></div><div class="sum">${money(items.reduce((x, d) => x + num(d.data.value), 0))}</div></div>
+      <div class="cards">${items.map(dealHtml).join('') || `<div class="colempty">${s.k === 'lead' ? 'New opportunities go here' : 'No deals here'}</div>`}${hidden ? `<div class="colempty">+ ${hidden} older (see each client)</div>` : ''}</div></div>`;
+  }).join('');
+}
+$('stagebar').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.stage = b.dataset.st; renderPipeline(); } };
+$('board').onclick = e => {
+  const card = e.target.closest('.deal'); if (!card) return;
+  const d = S.deals.find(x => x.id === card.dataset.deal); if (!d) return;
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { moveDeal(d, mv.dataset.mv, mv); return; }
+  openDealForm(d);
+};
+$('board').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.deal')) { const d = S.deals.find(x => x.id === e.target.dataset.deal); if (d) openDealForm(d); } };
+async function moveDeal(d, stage, btn) {
+  const data = { ...d.data, stage, closedDate: stage === 'won' || stage === 'lost' ? today() : '' };
+  await act(btn, async () => {
+    const r = await C.deals.update(d.id, data, { version: d.version });
+    S.deals = S.deals.map(x => x.id === r.id ? r : x); render(); reopen();
+    toast(stage === 'won' ? `🎉 Won ${money(data.value)}!` : stage === 'lost' ? 'Marked as lost.' : `Moved to ${STAGES[SI[stage]].l}.`);
+  });
+}
+
+function renderClients() {
+  const tags = [...new Set(S.clients.flatMap(c => c.data.tags || []))].sort();
+  if (S.tag && !tags.includes(S.tag)) S.tag = '';
+  $('tagFilter').innerHTML = [['', 'All']].concat(tags.map(t => [t, t])).map(([k, l]) => `<button type="button" class="tagf${S.tag === k ? ' on' : ''}" data-tag="${esc(k)}" aria-pressed="${S.tag === k}">${esc(l)}</button>`).join('');
+  const q = norm(S.q);
+  const list = S.clients.filter(c => (!S.tag || (c.data.tags || []).includes(S.tag)) && (!q || norm([c.data.company, c.data.contact, c.data.email, c.data.phone, (c.data.tags || []).join(' '), c.data.notes].join(' ')).includes(q)));
+  $('clientSub').textContent = `${S.clients.length} client${S.clients.length === 1 ? '' : 's'}`;
+  if (!S.clients.length) { $('clist').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="e">👥</div><p><b>No clients yet.</b><br>Add your first client to start tracking deals and follow-ups.</p><button class="btn" type="button" onclick="openClientForm(null)">＋ Add client</button></div>`; return; }
+  if (!list.length) { $('clist').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="e">🔍</div><p>No clients match.</p></div>`; return; }
+  $('clist').innerHTML = list.map(c => {
+    const d = c.data, open = S.deals.filter(x => x.data.clientId === c.id && OPEN.includes(x.data.stage));
+    const wonT = S.deals.filter(x => x.data.clientId === c.id && x.data.stage === 'won').reduce((s, x) => s + num(x.data.value), 0);
+    const last = S.acts.filter(a => a.data.clientId === c.id).map(a => a.data.date).sort().pop();
+    const next = openRems().find(r => r.data.clientId === c.id);
+    return `<button type="button" class="client" data-client="${c.id}"><div class="top">${avatar(d.company || d.contact)}<div style="min-width:0;flex:1"><div class="nm">${esc(d.company || d.contact)}</div><div class="ct">${esc(d.contact)}${d.email ? ' · ' + esc(d.email) : ''}</div></div></div>
+      ${(d.tags || []).length ? `<div class="tags">${d.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+      <div class="row3"><div>Open deals<b>${open.length ? kmoney(open.reduce((s, x) => s + num(x.data.value), 0)) : '—'}</b></div><div>Won total<b>${wonT ? kmoney(wonT) : '—'}</b></div><div>${next ? 'Next' : 'Last contact'}<b${next && next.data.date < today() ? ' style="color:var(--red)"' : ''}>${next ? relShort(next.data.date) : last ? agoDay(last) : '—'}</b></div></div></button>`;
+  }).join('');
+}
+$('q').oninput = e => { S.q = e.target.value; renderClients(); };
+$('tagFilter').onclick = e => { const b = e.target.closest('[data-tag]'); if (b) { S.tag = b.dataset.tag; renderClients(); } };
+
+/* clicks shared by several views */
+document.addEventListener('click', e => {
+  const done = e.target.closest('[data-done]');
+  if (done) { const r = S.rems.find(x => x.id === done.dataset.done); if (r) saveRem(r, { ...r.data, done: true, doneDate: today() }, done, 'Done ✓'); return; }
+  const sn = e.target.closest('[data-snooze]');
+  if (sn) { const r = S.rems.find(x => x.id === sn.dataset.snooze); if (r) saveRem(r, { ...r.data, date: addDays(1) }, sn, 'Moved to tomorrow.'); return; }
+  const rma = e.target.closest('[data-rma]');
+  if (rma) { const a = S.acts.find(x => x.id === rma.dataset.rma); if (a && confirm('Delete this note?')) act(rma, async () => { await C.activities.remove(a.id, { version: a.version }); S.acts = S.acts.filter(x => x.id !== a.id); render(); reopen(); }); return; }
+  const cl = e.target.closest('[data-client]');
+  if (cl && !e.target.closest('.modal')) { openClient(cl.dataset.client); return; }
+  const dl = e.target.closest('[data-opendeal]');
+  if (dl) { const d = S.deals.find(x => x.id === dl.dataset.opendeal); if (d) openDealForm(d); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('modalRoot').innerHTML) closeModal();
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.client && e.target.getAttribute('role') === 'button') openClient(e.target.dataset.client);
+});
+async function saveRem(r, data, btn, msg) {
+  await act(btn, async () => { const n = await C.reminders.update(r.id, data, { version: r.version }); S.rems = S.rems.map(x => x.id === n.id ? n : x); render(); reopen(); toast(msg); });
+}
+let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.view === 'today') renderToday(); }, 200); });
+
+/* ---------- modals ---------- */
+let openClientId = null;
+function openModal(html, narrow) { $('modalRoot').innerHTML = `<div class="ov" id="ov"><div class="modal${narrow ? ' narrow' : ''}" role="dialog" aria-modal="true">${html}</div></div>`; $('ov').onclick = e => { if (e.target.id === 'ov') closeModal(); }; document.body.style.overflow = 'hidden'; }
+function closeModal() { $('modalRoot').innerHTML = ''; document.body.style.overflow = ''; openClientId = null; }
+function reopen() { if (openClientId && CL(openClientId)) { const m = document.querySelector('.modal'), sc = m ? m.scrollTop : 0; openClient(openClientId); const m2 = document.querySelector('.modal'); if (m2) m2.scrollTop = sc; } else if (openClientId) closeModal(); }
+const xBtn = '<button class="x" type="button" aria-label="Close" onclick="closeModal()">×</button>';
+const clientOptions = sel => S.clients.map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.data.company || c.data.contact)}</option>`).join('');
+
+$('bNew').onclick = () => {
+  openClientId = null;
+  openModal(`<div class="mh"><div class="grow"><h3>Add something new</h3></div>${xBtn}</div><div class="mb"><div class="chooser">
+    <button type="button" id="nClient"><span>👤</span>Client<small>A company or person you work with</small></button>
+    <button type="button" id="nDeal"><span>💼</span>Deal<small>A project you could win</small></button>
+    <button type="button" id="nRem"><span>🔔</span>Reminder<small>Someone to follow up with</small></button></div></div>`, true);
+  $('nClient').onclick = () => openClientForm(null);
+  $('nDeal').onclick = () => openDealForm(null);
+  $('nRem').onclick = () => openRemForm(null);
+};
+$('addDeal').onclick = () => openDealForm(null);
+$('addClient').onclick = () => openClientForm(null);
+$('addRem').onclick = () => openRemForm(null);
+const needClient = () => { if (S.clients.length) return false; toast('Add a client first.', true); openClientForm(null); return true; };
+
+function openClient(id) {
+  const c = CL(id); if (!c) return; openClientId = id;
+  const d = c.data;
+  const deals = S.deals.filter(x => x.data.clientId === id).sort((a, b) => SI[a.data.stage] - SI[b.data.stage]);
+  const acts = S.acts.filter(a => a.data.clientId === id).sort((a, b) => (b.data.date || '').localeCompare(a.data.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const rems = openRems().filter(r => r.data.clientId === id);
+  openModal(`<div class="mh">${avatar(d.company || d.contact)}<div class="grow"><h3>${esc(d.company || d.contact)}</h3><div class="muted" style="font-size:14px">${esc(d.contact)}</div></div>${xBtn}</div>
+  <div class="mb">
+    <div class="info">${d.email ? `<div><small>Email</small><span>${esc(d.email)}</span></div>` : ''}${d.phone ? `<div><small>Phone</small><span>${esc(d.phone)}</span></div>` : ''}${(d.tags || []).length ? `<div><small>Tags</small>${d.tags.map(t => `<span class="tag" style="margin:2px 4px 0 0">${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    ${d.notes ? `<p class="note" style="margin:0;white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
+    <div class="sec"><h4>Deals <button class="btn ghost sm" type="button" id="cAddDeal" style="margin-left:auto">＋ Deal</button></h4>
+      ${deals.length ? deals.map(x => `<div class="mini" data-opendeal="${x.id}" role="button" tabindex="0"><div class="grow"><b>${esc(x.data.title)}</b><div class="muted" style="font-size:13px">${money(x.data.value)}${x.data.closedDate ? ` · ${fdate(x.data.closedDate)}` : x.data.expectedClose ? ` · close ${fdate(x.data.expectedClose)}` : ''}</div></div><span class="stg" style="background:${STAGES[SI[x.data.stage]].c}">${STAGES[SI[x.data.stage]].l}</span></div>`).join('') : '<p class="muted" style="margin:0;font-size:14px">No deals yet.</p>'}
+    </div>
+    <div class="sec"><h4>Follow-ups</h4>
+      ${rems.map(remHtml).join('')}
+      <form class="inl" id="remForm" style="margin-top:6px"><input id="rText" aria-label="Reminder" placeholder="e.g. Send the proposal"><input id="rDate" type="date" aria-label="Reminder date" value="${addDays(3)}" style="flex:0 1 160px"><button class="btn ghost sm" type="submit" id="bRem">＋ Remind me</button></form>
+    </div>
+    <div class="sec"><h4>Activity</h4>
+      <form class="inl" id="actForm"><select id="aType" aria-label="Activity type" style="flex:0 1 130px">${Object.entries(ATYPES).map(([k, [ic, l]]) => `<option value="${k}">${ic} ${l}</option>`).join('')}</select><input id="aDate" type="date" aria-label="Activity date" value="${today()}" style="flex:0 1 160px"><textarea id="aText" aria-label="What happened?" placeholder="What happened? e.g. Called about the timeline, they want to start in March."></textarea><button class="btn sm" type="submit" id="bAct">Log activity</button></form>
+      <div class="feed" style="margin-top:6px">${acts.map((a, i, arr) => actHtml(a, i, arr, true)).join('')}</div>
+    </div>
+  </div>
+  <div class="mf"><button class="btn danger sm left" type="button" id="cDel">Delete client</button><button class="btn ghost sm" type="button" id="cEdit">Edit client</button></div>`);
+  $('cAddDeal').onclick = () => openDealForm(null, id);
+  $('cEdit').onclick = () => openClientForm(c);
+  $('remForm').onsubmit = e => {
+    e.preventDefault(); const text = $('rText').value.trim();
+    if (!text) { toast('What should I remind you about?', true); $('rText').focus(); return; }
+    act($('bRem'), async () => { const r = await C.reminders.add({ clientId: id, text, date: $('rDate').value || addDays(1), done: false }); S.rems.push(r); render(); reopen(); toast('Reminder added.'); });
+  };
+  $('actForm').onsubmit = e => {
+    e.preventDefault(); const text = $('aText').value.trim();
+    if (!text) { toast('Write a short note about what happened.', true); $('aText').focus(); return; }
+    act($('bAct'), async () => { const r = await C.activities.add({ clientId: id, type: $('aType').value, date: $('aDate').value || today(), text }); S.acts.push(r); render(); reopen(); toast('Activity logged.'); });
+  };
+  $('cDel').onclick = e => {
+    const n = deals.length + acts.length + S.rems.filter(r => r.data.clientId === id).length;
+    if (!confirm(`Delete ${d.company || d.contact}${n ? ` with ${deals.length} deal${deals.length === 1 ? '' : 's'}, ${acts.length} activit${acts.length === 1 ? 'y' : 'ies'} and its reminders` : ''}? This cannot be undone.`)) return;
+    act(e.currentTarget, async () => {
+      for (const r of S.rems.filter(r => r.data.clientId === id)) await C.reminders.remove(r.id, { version: r.version });
+      for (const a of acts) await C.activities.remove(a.id, { version: a.version });
+      for (const x of deals) await C.deals.remove(x.id, { version: x.version });
+      await C.clients.remove(c.id, { version: c.version });
+      closeModal(); await loadAll(); toast('Client deleted.');
+    });
+  };
+}
+
+function openClientForm(c) {
+  const d = (c && c.data) || {};
+  const back = openClientId; openClientId = null;
+  openModal(`<form id="clientForm" novalidate><div class="mh"><div class="grow"><h3>${c ? 'Edit client' : 'New client'}</h3></div>${xBtn}</div>
+  <div class="mb">
+    <div class="row"><label class="f">Company<input id="fCompany" value="${esc(d.company)}" autocomplete="organization" placeholder="e.g. Acme Inc."></label><label class="f">Contact person<input id="fContact" value="${esc(d.contact)}" autocomplete="name" placeholder="e.g. Sarah Chen"></label></div>
+    <div class="row"><label class="f">Email<input id="fEmail" value="${esc(d.email)}" autocomplete="email" inputmode="email"></label><label class="f">Phone<input id="fPhone" value="${esc(d.phone)}" autocomplete="tel" inputmode="tel"></label></div>
+    <label class="f">Tags (comma separated)<input id="fTags" list="tagList" value="${esc((d.tags || []).join(', '))}" placeholder="e.g. Retainer, Referral"></label>
+    <datalist id="tagList">${[...new Set(S.clients.flatMap(x => x.data.tags || []))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    <label class="f">Notes<textarea id="fNotes" placeholder="How you met, preferences, billing details…">${esc(d.notes)}</textarea></label>
+  </div>
+  <div class="mf"><button class="btn ghost" type="button" id="fCancel">Cancel</button><button class="btn" type="submit" id="bSaveClient">${c ? 'Save' : 'Add client'}</button></div></form>`, true);
+  if (!c && !matchMedia('(pointer: coarse)').matches) $('fCompany').focus();
+  $('fCancel').onclick = () => { if (back) openClient(back); else closeModal(); };
+  $('clientForm').onsubmit = e => {
+    e.preventDefault();
+    const data = { ...d, company: $('fCompany').value.trim(), contact: $('fContact').value.trim(), email: $('fEmail').value.trim(), phone: $('fPhone').value.trim(), tags: [...new Set($('fTags').value.split(',').map(t => t.trim()).filter(Boolean))], notes: $('fNotes').value.trim() };
+    if (!data.company && !data.contact) { toast('Enter a company or a contact name.', true); $('fCompany').focus(); return; }
+    act($('bSaveClient'), async () => {
+      const r = c ? await C.clients.update(c.id, data, { version: c.version }) : await C.clients.add(data);
+      await loadAll(); openClient(r.id); toast(c ? 'Client saved.' : 'Client added.');
+    });
+  };
+}
+
+function openDealForm(deal, clientId) {
+  if (!deal && needClient()) return;
+  const d = (deal && deal.data) || { stage: 'lead', clientId: clientId || '', expectedClose: addDays(30) };
+  const back = openClientId; openClientId = null;
+  openModal(`<form id="dealForm" novalidate><div class="mh"><div class="grow"><h3>${deal ? 'Deal' : 'New deal'}</h3></div>${xBtn}</div>
+  <div class="mb">
+    <label class="f">Client<select id="fClient"><option value="">Choose a client…</option>${clientOptions(d.clientId)}</select></label>
+    <label class="f">What is it?<input id="fTitle" value="${esc(d.title)}" placeholder="e.g. Website redesign"></label>
+    <div class="row"><label class="f">Value ($)<input id="fValue" inputmode="decimal" value="${d.value || ''}" placeholder="5000"></label><label class="f">Stage<select id="fStage">${STAGES.map(s => `<option value="${s.k}"${d.stage === s.k ? ' selected' : ''}>${s.l}</option>`).join('')}</select></label><label class="f" id="wClose">Expected close<input id="fClose" type="date" value="${esc(d.expectedClose)}"></label><label class="f" id="wClosed">Closed on<input id="fClosed" type="date" value="${esc(d.closedDate || today())}"></label></div>
+  </div>
+  <div class="mf">${deal ? '<button class="btn danger sm left" type="button" id="dDel">Delete</button>' : ''}<button class="btn ghost" type="button" id="fCancel">Cancel</button><button class="btn" type="submit" id="bSaveDeal">${deal ? 'Save' : 'Add deal'}</button></div></form>`, true);
+  const sync = () => { const closed = ['won', 'lost'].includes($('fStage').value); $('wClose').classList.toggle('hidden', closed); $('wClosed').classList.toggle('hidden', !closed); };
+  $('fStage').onchange = sync; sync();
+  $('fCancel').onclick = () => { if (back) openClient(back); else closeModal(); };
+  if (!deal && !matchMedia('(pointer: coarse)').matches) (d.clientId ? $('fTitle') : $('fClient')).focus();
+  if (deal) $('dDel').onclick = e => { if (!confirm(`Delete the deal “${d.title}”?`)) return; act(e.currentTarget, async () => { await C.deals.remove(deal.id, { version: deal.version }); await loadAll(); if (back) openClient(back); else closeModal(); toast('Deal deleted.'); }); };
+  $('dealForm').onsubmit = e => {
+    e.preventDefault();
+    const stage = $('fStage').value, closed = stage === 'won' || stage === 'lost';
+    const data = { ...d, clientId: $('fClient').value, title: $('fTitle').value.trim(), value: Math.round(num($('fValue').value) * 100) / 100, stage, expectedClose: closed ? '' : $('fClose').value, closedDate: closed ? ($('fClosed').value || today()) : '' };
+    if (!data.clientId) { toast('Choose the client for this deal.', true); $('fClient').focus(); return; }
+    if (!data.title) { toast('Give the deal a short name.', true); $('fTitle').focus(); return; }
+    act($('bSaveDeal'), async () => {
+      if (deal) await C.deals.update(deal.id, data, { version: deal.version }); else await C.deals.add(data);
+      await loadAll(); S.stage = stage;
+      if (back) openClient(back); else closeModal();
+      render(); toast(deal ? 'Deal saved.' : stage === 'won' ? `🎉 Won ${money(data.value)}!` : 'Deal added.');
+    });
+  };
+}
+
+function openRemForm() {
+  if (needClient()) return;
+  openClientId = null;
+  openModal(`<form id="remNew" novalidate><div class="mh"><div class="grow"><h3>New reminder</h3></div>${xBtn}</div>
+  <div class="mb"><label class="f">Client<select id="nrClient"><option value="">Choose a client…</option>${clientOptions('')}</select></label>
+  <label class="f">Remind me to…<input id="nrText" placeholder="e.g. Follow up on the proposal"></label>
+  <label class="f">When<input id="nrDate" type="date" value="${addDays(1)}"></label></div>
+  <div class="mf"><button class="btn ghost" type="button" onclick="closeModal()">Cancel</button><button class="btn" type="submit" id="bNr">Add reminder</button></div></form>`, true);
+  $('remNew').onsubmit = e => {
+    e.preventDefault(); const clientId = $('nrClient').value, text = $('nrText').value.trim();
+    if (!clientId) { toast('Choose a client.', true); return; }
+    if (!text) { toast('What should I remind you about?', true); return; }
+    act($('bNr'), async () => { await C.reminders.add({ clientId, text, date: $('nrDate').value || addDays(1), done: false }); await loadAll(); closeModal(); toast('Reminder added.'); });
+  };
+}
+
+/* ---------- settings ---------- */
+$('goalForm').onsubmit = e => {
+  e.preventDefault(); const g = Math.round(num($('goalIn').value));
+  if (!g) { toast('Enter a monthly goal in dollars.', true); return; }
+  act($('bGoal'), async () => { const s = await ensureSettings(); await C.settings.update(s.id, { ...s.data, kind: 'main', monthlyGoal: g }, { version: s.version }); await loadAll(); toast(`Monthly goal saved: ${money(g)}.`); });
+};
+$('inviteForm').onsubmit = e => {
+  e.preventDefault(); const email = $('inviteEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email.', true); return; }
+  act($('bInvite'), async () => {
+    try { await db.invite(email); } catch (err) { if (err.status === 400) { toast(err.message || 'That email is not valid.', true); return; } throw err; }
+    $('inviteEmail').value = ''; $('inviteMsg').textContent = `Invitation sent to ${email}. They must accept the email from iavica, then open this app.`; $('inviteMsg').classList.remove('hidden');
+  });
+};
+
+/* ---------- session ---------- */
+function setStatus(st) {
+  const map = { connected: 'Synced', connecting: 'Connecting…', pending: 'Check your email…', expired: 'Session expired', disconnected: 'Signed out', denied: 'Access denied', error: 'Connection problem' };
+  $('status').textContent = map[st] || st; $('dot').classList.toggle('off', st !== 'connected');
+}
+db.on('status', setStatus);
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+
+(async function start() {
+  renderToday();
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setStatus('disconnected'); return; }
+    setStatus('connected');
+    if (db.getRole() === 'owner') $('inviteCard').classList.remove('hidden');
+    await loadAll();
+    if (!S.settings && !S.clients.length && !S.deals.length) {
+      $('status').textContent = 'Setting things up…';
+      await ensureSettings(); await seed('first'); await loadAll(); setStatus('connected');
+    } else if (!S.settings) await ensureSettings();
+  } catch (e) { setStatus('error'); await handleErr(e); }
+})();
+</script>
+</body>
+</html>

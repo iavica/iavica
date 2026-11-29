@@ -18,6 +18,8 @@ prompts that created them, ready-to-use prompts, and the guide that AI assistant
 | [`examples/`](examples) | Complete apps made with iavica: the HTML, screenshots, a live demo and the prompt used. |
 | [`prompts/`](prompts) | Prompts to build your own app with any AI assistant. |
 | [`sdk/`](sdk) | Source code of the iavica SDK, the script every app loads, and every published version. |
+| [`plugins/iavica`](plugins/iavica) | The **Claude Code plugin**: Claude builds the app with iavica and publishes it after you approve by email. |
+| [`integrations/`](integrations) | Set up your AI once (ChatGPT and Claude Projects, Gemini Gems, Cursor, `AGENTS.md`) so every app it builds keeps its data. |
 | [`AI_GUIDE.md`](AI_GUIDE.md) | The rules AI assistants follow to build iavica apps (a copy of [iavica.com/llms.txt](https://iavica.com/llms.txt)). |
 
 ---
@@ -46,13 +48,27 @@ More prompts and tips for each assistant: [`prompts/`](prompts).
 
 ## Examples
 
-| | App | Live demo | What it shows |
-|---|---|---|---|
-| <img src="examples/my-invoices/screenshot-mobile.png" width="120" alt="My Invoices on a phone"> | [**My Invoices**](examples/my-invoices) | [my-invoices.iavica.app](https://my-invoices.iavica.app/) | A complete invoicing app for the US: clients, products, invoices, PDF export, mobile layout and sample data. Built by Claude Code from a single prompt. |
-| <img src="examples/shopping-list/screenshot.png" width="120" alt="Shopping list"> | [**Shopping list**](examples/shopping-list) | — | The smallest complete iavica app, with comments: the best starting point to read the code. |
+Thirteen complete apps, each built by an AI from one prompt, live and free to try. Browse them with
+screenshots at **[iavica.com/apps](https://iavica.com/apps/)** or in [`examples/`](examples):
 
-The live demo of My Invoices is a **public** app: everyone who opens it gets their own space with sample
-data, and nobody sees anyone else's data.
+| | | |
+|---|---|---|
+| [Family Budget](examples/family-budget) · [demo](https://family-budget.iavica.app/) | [Weekly Meals](examples/weekly-meals) · [demo](https://weekly-meals.iavica.app/) | [Family Chores](examples/family-chores) · [demo](https://family-chores.iavica.app/) |
+| [My Habits](examples/my-habits) · [demo](https://my-habits.iavica.app/) | [My Workouts](examples/my-workouts) · [demo](https://my-workouts.iavica.app/) | [My Plants](examples/my-plants) · [demo](https://my-plants.iavica.app/) |
+| [My Invoices](examples/my-invoices) · [demo](https://my-invoices.iavica.app/) | [My Clients](examples/my-clients) · [demo](https://my-clients.iavica.app/) | [Shop Stock](examples/shop-stock) · [demo](https://shop-stock.iavica.app/) |
+| [Wedding Guests](examples/wedding-guests) · [demo](https://wedding-guests.iavica.app/) | [Class Register](examples/class-register) · [demo](https://class-register.iavica.app/) | [My Job Search](examples/my-job-search) · [demo](https://my-job-search.iavica.app/) |
+| [My Bookshelf](examples/my-bookshelf) · [demo](https://my-bookshelf.iavica.app/) | [Shopping list](examples/shopping-list) (the smallest, commented) | |
+
+Every demo is a **public** app: everyone who opens it gets their own space with sample data, and nobody
+sees anyone else's data.
+
+## Use it from your AI tool
+
+- **Claude Code:** `claude plugin marketplace add iavica/iavica` then `claude plugin install iavica@iavica`.
+- **ChatGPT / Claude Projects, Gemini Gems, Cursor, Codex and others:** copy the instructions in
+  [`integrations/`](integrations).
+- **Not sure your app keeps its data?** Paste its HTML into the free checker at
+  [iavica.com/check](https://iavica.com/check/) (it runs in your browser).
 
 ---
 

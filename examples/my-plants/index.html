@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e4a34">
+<title>My Plants</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%B4%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f6f1e6;--card:#fffdf8;--ink:#1d2a21;--mut:#5f6b5f;--line:#e7dfcf;
+    --g:#2c7a4b;--g-d:#1e4a34;--g-l:#e4efe1;--g-xl:#f0f6ec;
+    --t:#b9512b;--t-l:#fbe6da;--sun:#e2a93b;--sun-l:#fbf0d6;--sky:#2f6f9f;--sky-l:#e3eef7;
+    --r:18px;--sh:0 1px 2px rgba(30,60,40,.06),0 6px 18px rgba(30,60,40,.07);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none!important}
+  a{color:var(--g)}
+
+  /* header */
+  .top{position:sticky;top:0;z-index:20;background:var(--g-d);color:#f4efe2;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;box-shadow:0 2px 12px rgba(20,50,35,.18)}
+  .top-in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+  .brand-mark{width:38px;height:38px;border-radius:12px;background:#2f6b4a;display:grid;place-items:center;flex-shrink:0}
+  .brand h1{font-size:19px;margin:0;letter-spacing:-.01em;line-height:1.1}
+  .brand small{display:block;font-size:12.5px;color:#b9cdb9;font-weight:500}
+  .tabs{display:flex;background:rgba(255,255,255,.1);border-radius:14px;padding:4px;gap:2px}
+  .tabs button{border:0;background:none;color:#d6e3d3;font-weight:600;font-size:14.5px;padding:9px 16px;border-radius:10px;min-height:42px;display:flex;align-items:center;gap:6px}
+  .tabs button[aria-selected=true]{background:#f6f1e6;color:var(--g-d)}
+  .tabs .n{background:var(--t);color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;min-width:20px;text-align:center}
+  .top-act{display:flex;gap:8px;align-items:center}
+  .icon-btn{border:0;background:rgba(255,255,255,.12);color:#f4efe2;border-radius:12px;min-width:42px;height:42px;display:grid;place-items:center;font-size:18px;padding:0 10px}
+  .icon-btn:hover{background:rgba(255,255,255,.2)}
+  .add-btn{border:0;background:#f2c14e;color:#3a2a06;font-weight:700;border-radius:12px;height:42px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:14.5px}
+  .add-btn:hover{background:#f5cb63}
+  @media (max-width:640px){
+    .top{padding-bottom:8px}
+    .tabs{order:3;width:100%}
+    .tabs button{flex:1;justify-content:center;padding:8px 6px}
+    .add-btn .lbl{display:none}
+    .add-btn{width:42px;justify-content:center;padding:0;font-size:22px}
+  }
+
+  main{max-width:1040px;margin:0 auto;padding:16px 16px 8px}
+  .banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--sun-l);border:1px solid #f0dca8;color:#5b4412;border-radius:14px;padding:9px 12px;margin-bottom:14px;font-size:14px}
+  .banner .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .banner.warn{background:var(--t-l);border-color:#f1c8b4;color:#7a2f15}
+  .chip-btn{border:1px solid rgba(0,0,0,.12);background:#fffdf8;border-radius:10px;padding:6px 11px;font-size:13.5px;font-weight:600;min-height:36px}
+  .chip-btn:hover{background:#fff}
+
+  .btn{border:0;border-radius:14px;font-weight:700;min-height:48px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;transition:transform .08s,background .15s}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn-water{background:var(--sky);color:#fff}
+  .btn-water:hover{background:#285f89}
+  .btn-feed{background:var(--sun-l);color:#6a4b0b;border:1px solid #efd9a2}
+  .btn-feed:hover{background:#f8e8c0}
+  .btn-pri{background:var(--g);color:#fff}
+  .btn-pri:hover{background:#246a40}
+  .btn-sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+  .btn-sec:hover{background:#fff}
+  .btn-del{background:var(--card);color:#a3361a;border:1px solid #ecc9bb}
+  .btn-sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:11px}
+  .done-pill{display:inline-flex;align-items:center;gap:6px;background:var(--g-l);color:#1f5a37;border-radius:12px;padding:0 6px 0 12px;min-height:44px;font-weight:600;font-size:14px}
+  .done-pill button{border:0;background:#fffdf8;border-radius:9px;padding:6px 10px;font-size:13px;font-weight:600;color:var(--mut);min-height:34px}
+
+  /* today */
+  .hero{background:linear-gradient(135deg,#2c7a4b,#1e4a34 70%);color:#f4efe2;border-radius:22px;padding:20px;display:flex;align-items:center;gap:18px;margin-bottom:18px;box-shadow:var(--sh);overflow:hidden;position:relative}
+  .hero h2{margin:2px 0 6px;font-size:25px;line-height:1.15;letter-spacing:-.01em}
+  .hero p{margin:0;color:#cfe0cc;font-size:14.5px}
+  .hero .date{font-size:13px;color:#a9c4a8;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .hero-txt{flex:1;min-width:0;position:relative;z-index:1}
+  .ring{flex-shrink:0;position:relative;width:84px;height:84px;z-index:1}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;line-height:1}
+  .ring b span{display:block;font-size:11px;color:#bcd3bb;font-weight:600;margin-top:2px}
+  @media (max-width:640px){.hero{padding:16px 16px 16px 18px;gap:12px}.hero h2{font-size:21px}.hero p{font-size:13.5px}.ring,.ring svg{width:72px;height:72px}.ring b{font-size:17px}
+    .banner{padding:8px 10px;font-size:13.5px}.banner .acts{width:100%;flex-wrap:nowrap}.banner .chip-btn{flex:1;font-size:13px;padding:6px 6px}}
+  .sec-h{display:flex;align-items:center;gap:8px;margin:20px 2px 10px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+  .sec-h .dot{width:9px;height:9px;border-radius:50%}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .task{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px}
+  .task.over{border-color:#efcdbd;background:linear-gradient(#fffaf6,#fffdf8)}
+  .task-head{display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;text-align:left;width:100%}
+  .task-head .txt{min-width:0;flex:1}
+  .task-head h3{margin:0;font-size:17px;line-height:1.2}
+  .sub{color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;margin-top:5px;margin-right:4px}
+  .tag.over{background:var(--t-l);color:#9a3b19}
+  .tag.today{background:var(--sky-l);color:#1f557d}
+  .tag.feed{background:var(--sun-l);color:#76540c}
+  .tag.ok{background:var(--g-l);color:#1f5a37}
+  .task-acts{display:flex;gap:8px;flex-wrap:wrap}
+  .task-acts .btn{flex:1 1 130px}
+  .art{flex-shrink:0;border-radius:16px;background:var(--g-xl);display:grid;place-items:center;overflow:hidden}
+  .art svg{width:100%;height:100%;display:block}
+  .art .emo{line-height:1}
+  .up-list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+  .up{display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;min-height:60px}
+  .up:last-child{border-bottom:0}
+  .up:hover{background:#fffaf0}
+  .up .txt{flex:1;min-width:0}
+  .up b{display:block;font-size:15px}
+  .when{font-size:13px;font-weight:700;color:var(--mut);text-align:right;white-space:nowrap}
+  .when small{display:block;font-weight:500;font-size:12px}
+  .done-row{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--line);min-height:60px}
+  .done-row:last-child{border-bottom:0}
+  .done-row .txt{flex:1;min-width:0}
+  .all-done{background:var(--card);border:1px dashed #cfdcc9;border-radius:var(--r);padding:24px;text-align:center;color:var(--mut)}
+  .all-done h3{color:var(--ink);margin:8px 0 4px;font-size:18px}
+  .tcols{display:grid;grid-template-columns:1fr;gap:0 20px;align-items:start}
+  @media (min-width:900px){.tcols.has-side{grid-template-columns:1.25fr 1fr}.tcols.has-side .grid{grid-template-columns:1fr}.tcols.has-side .task{flex-direction:row;align-items:center}.tcols.has-side .task-acts{flex:0 0 170px;flex-direction:column}.tcols.has-side .task-acts .btn{flex:none;width:100%}.tcols.has-side .task-acts .done-pill{justify-content:space-between}}
+
+  /* plants */
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--mut);min-height:40px}
+  .chip[aria-pressed=true]{background:var(--g-d);border-color:var(--g-d);color:#fff}
+  .chip .c{opacity:.7;font-weight:500;margin-left:3px}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  @media (max-width:520px){.pgrid{grid-template-columns:1fr 1fr;gap:10px}.meter-l{flex-direction:column;gap:1px}.meter-l .room{font-weight:500}footer span{flex-basis:100%}}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
+  .pcard:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(30,60,40,.12)}
+  .pcard .art{border-radius:0;width:100%!important;aspect-ratio:5/4;height:auto!important}
+  .pcard .art .emo{font-size:70px!important}
+  @media (min-width:700px){.pcard .art .emo{font-size:100px!important}}
+  .pcard .art svg{width:78%;height:auto}
+  .pcard .body{padding:10px 12px 12px;min-width:0}
+  .pcard h3{margin:0;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard .sp{font-size:13px;color:var(--mut);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meter{height:7px;border-radius:9px;background:#e9efe5;margin:9px 0 5px;overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:9px;background:var(--sky)}
+  .meter.over i{background:var(--t)}
+  .meter-l{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:var(--mut);font-weight:600}
+  .meter-l .room{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .empty{background:var(--card);border:1px dashed #cfdcc9;border-radius:var(--r);padding:30px 20px;text-align:center;color:var(--mut)}
+  .empty h3{color:var(--ink);margin:10px 0 6px}
+
+  /* settings */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  .card p{margin:0 0 12px;color:var(--mut)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:#3f4b40;flex:1;min-width:0}
+  .field input,.field select,.field textarea{font-weight:400;font-size:16px;border:1px solid #d9d0bd;border-radius:12px;padding:10px 12px;background:#fff;min-height:46px;width:100%}
+  .field textarea{min-height:76px;resize:vertical}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #8cc49c;border-color:var(--g)}
+  .hint{font-size:12.5px;color:var(--mut);font-weight:400}
+  .msg{font-size:14px;margin-top:10px;padding:8px 12px;border-radius:10px}
+  .msg.ok{background:var(--g-l);color:#1f5a37}
+  .msg.err{background:var(--t-l);color:#8d3517}
+
+  /* sheet */
+  .sheet-wrap{position:fixed;inset:0;z-index:50;background:rgba(18,34,24,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .15s}
+  .sheet{background:var(--bg);border-radius:24px;width:100%;max-width:620px;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:up .2s ease-out}
+  .sheet-top{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;gap:10px}
+  .sheet-top h2{margin:0;font-size:18px}
+  .x{border:0;background:#ebe3d2;border-radius:12px;width:42px;height:42px;font-size:20px;flex-shrink:0}
+  .sheet-body{padding:4px 16px 20px}
+  @media (max-width:640px){
+    .sheet-wrap{align-items:flex-end;padding:0}
+    .sheet{border-radius:24px 24px 0 0;max-height:94vh;padding-bottom:env(safe-area-inset-bottom,0px)}
+  }
+  @keyframes fade{from{opacity:0}}
+  @keyframes up{from{transform:translateY(30px);opacity:.4}}
+  .p-hero{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+  .p-hero h3{margin:0;font-size:22px;line-height:1.15}
+  .p-hero .sp{color:var(--mut);font-style:italic}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .fact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .fact .k{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .fact .v{font-size:15px;font-weight:700;margin-top:2px}
+  .fact .s{font-size:12.5px;color:var(--mut)}
+  .notes{background:var(--sun-l);border-radius:14px;padding:10px 12px;margin-bottom:14px;font-size:14.5px;color:#5b4412;white-space:pre-wrap}
+  .acts-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .acts-row .btn{flex:1 1 140px}
+  .h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 0 8px}
+  .timeline{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .timeline li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .timeline li:last-child{border-bottom:0}
+  .tl-i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;font-size:17px}
+  .tl-t{flex:1;min-width:0}
+  .tl-t b{font-size:14.5px}
+  .tl-t div{font-size:13px;color:var(--mut)}
+  .tl-t .nt{color:var(--ink);margin-top:2px}
+  .tl-x{border:0;background:none;color:#9a8f7a;border-radius:9px;width:36px;height:36px;font-size:16px;flex-shrink:0}
+  .tl-x:hover{background:#f3ece0;color:#a3361a}
+  .care-form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+  .care-form .row .field{flex:1 1 140px}
+
+  /* editor */
+  .seg{display:flex;background:#ebe3d2;border-radius:12px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:none;border-radius:9px;min-height:40px;font-weight:700;color:var(--mut)}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+  .style-opt{border:2px solid transparent;background:var(--card);border-radius:14px;padding:4px 2px 6px;display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;color:var(--mut);min-height:44px}
+  .style-opt svg{width:58px;height:58px}
+  .style-opt[aria-pressed=true]{border-color:var(--g);color:var(--g-d);background:var(--g-xl)}
+  .pots{display:flex;gap:8px;flex-wrap:wrap}
+  .pot{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #d9d0bd}
+  .pot[aria-pressed=true]{box-shadow:0 0 0 3px var(--g)}
+  .emos{display:flex;flex-wrap:wrap;gap:6px}
+  .emo-opt{width:46px;height:46px;border-radius:12px;border:2px solid transparent;background:var(--card);font-size:26px;line-height:1}
+  .emo-opt[aria-pressed=true]{border-color:var(--g);background:var(--g-xl)}
+  .ed-preview{display:flex;justify-content:center;margin:2px 0 12px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .full{grid-column:1/-1}
+  @media (max-width:480px){.form-grid{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}}
+  .sticky-save{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 4px;display:flex;gap:8px}
+  .sticky-save .btn{flex:1}
+
+  /* toast */
+  #toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:80;background:#1d2a21;color:#fff;border-radius:14px;padding:11px 16px;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px);width:max-content;animation:fade .2s}
+  #toast.err{background:#8d3517}
+
+  footer{max-width:1040px;margin:18px auto 0;padding:14px 16px calc(64px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:13.5px;border-top:1px solid var(--line)}
+  footer span{margin-right:auto}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;font-size:13.5px;min-height:38px}
+  .loading{padding:50px 20px;text-align:center;color:var(--mut)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 21v-8" stroke="#bfe3b8" stroke-width="2" stroke-linecap="round"/><path d="M12 13C12 8 8.5 5 4 5c0 4.5 3 8 8 8Z" fill="#8fd18f"/><path d="M12 15c0-4.5 3-7.5 8-7.5 0 4.5-3.5 7.5-8 7.5Z" fill="#5fb873"/></svg></div>
+      <div><h1>My Plants</h1><small id="status">Connecting…</small></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-act="tab" data-v="today" aria-selected="true">Today <span class="n" id="dueCount" hidden></span></button>
+      <button role="tab" data-act="tab" data-v="plants" aria-selected="false">Plants</button>
+      <button role="tab" data-act="tab" data-v="settings" aria-selected="false">Settings</button>
+    </nav>
+    <div class="top-act">
+      <button class="icon-btn" data-act="refresh" aria-label="Refresh" title="Refresh">↻</button>
+      <button class="add-btn" data-act="add" aria-label="Add plant"><span aria-hidden="true">+</span><span class="lbl">Add plant</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="expired" class="banner warn" hidden><span>🔒 Your session expired.</span><span class="acts"><button class="chip-btn" data-act="signin">Sign in again</button></span></div>
+  <div id="sampleBanner" class="banner" hidden>
+    <span>🌱 You're viewing sample plants. Tap <b>Watered</b> or add your own.</span>
+    <span class="acts"><button class="chip-btn" data-act="resetSample">Reset sample data</button><button class="chip-btn" data-act="deleteSample">Delete sample data</button></span>
+  </div>
+  <section id="v-today" aria-label="Today"><div class="loading">Connecting to your plants…</div></section>
+  <section id="v-plants" aria-label="Plants" hidden></section>
+  <section id="v-settings" aria-label="Settings" hidden></section>
+</main>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<div id="sheet" class="sheet-wrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheetBox"></div></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: 'da8e0531-fd06-4846-a347-f3adb9da7fc1',
+  appName: 'My Plants',
+  locale: 'en'
+});
+const C = { plants: db.collection('plants'), care: db.collection('care') };
+const S = { plants: [], care: [], loaded: false, view: 'today', room: 'All', sheet: null, draft: null };
+let lastLoad = 0;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const parts = s => { const [y, m, d] = s.split('-').map(Number); return [y, m - 1, d]; };
+const addDays = (s, n) => { const [y, m, d] = parts(s); return iso(new Date(y, m, d + n)); };
+const diff = (a, b) => Math.round((Date.UTC(...parts(a)) - Date.UTC(...parts(b))) / 864e5);
+const fdate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const wday = s => { const [y, m, d] = parts(s); return new Date(y, m, d).toLocaleDateString('en-US', { weekday: 'short' }); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const ago = s => { const n = diff(today(), s); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n > 0 ? `${n} days ago` : `in ${plural(-n, 'day')}`; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const plantById = id => S.plants.find(p => p.id === id);
+const LIGHT = { low: '🌥️ Low light', medium: '⛅ Medium light', 'bright indirect': '🌤️ Bright, indirect', 'direct sun': '☀️ Direct sun' };
+const CARE = {
+  water: { icon: '💧', label: 'Watered', bg: '#e3eef7' }, fertilize: { icon: '🌱', label: 'Fertilized', bg: '#fbf0d6' },
+  mist: { icon: '💦', label: 'Misted', bg: '#e6f3f1' }, repot: { icon: '🪴', label: 'Repotted', bg: '#fbe6da' },
+  note: { icon: '📝', label: 'Note', bg: '#efeae0' }
+};
+const ROOMS = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Office', 'Balcony', 'Hallway'];
+
+// Bulk writes (sample data) stay well under the 100-writes-in-10-seconds limit.
+const writeTimes = [];
+async function pace() {
+  const now = Date.now();
+  while (writeTimes.length && now - writeTimes[0] > 10000) writeTimes.shift();
+  if (writeTimes.length >= 70) { await sleep(10000 - (now - writeTimes[0]) + 50); return pace(); }
+  writeTimes.push(Date.now());
+}
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg; t.className = isErr ? 'err' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, isErr ? 6000 : 2600);
+}
+function showErr(e) {
+  if (e && e.status !== 409 && e.status !== 429) console.warn(e);
+  let m = 'Something went wrong. Please try again.';
+  if (e && e.status === 409) m = 'This was changed on another device. I reloaded it; please repeat your change.';
+  else if (e && e.status === 429) m = `Too many actions in a row. Please wait ${Math.ceil((e.details && e.details.retryAfter) || 10)} seconds.`;
+  else if (e && e.status === 403) m = "You don't have permission to do this.";
+  else if (e && e.status === 401) m = 'Your session expired. Sign in again to keep saving.';
+  else if (e && /network|fetch/i.test(e.message || '')) m = 'No connection. Check your internet and try again.';
+  toast(m, true);
+  if (e && e.status === 409) loadAll().catch(() => {});
+}
+async function act(btn, fn) {
+  if (btn) { if (btn.disabled) return; btn.disabled = true; }
+  setStatus('Saving…');
+  try { await fn(); setStatus('All changes saved'); }
+  catch (e) { setStatus('Not saved'); showErr(e); }
+  finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+function setStatus(t) { $('status').textContent = t; }
+const upsert = (list, rec) => { const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec); };
+
+/* ---------- plant illustrations (inline SVG, generated) ---------- */
+const POTS = { terracotta: ['#cf7246', '#b0582f'], cream: ['#efe5d3', '#d8c9ad'], sage: ['#a3bd9f', '#83a07f'], charcoal: ['#4a524e', '#343a36'], ocean: ['#719abf', '#5a80a6'], blush: ['#eab0a8', '#d18f86'] };
+const STYLES = { monstera: 'Monstera', snake: 'Snake plant', pothos: 'Trailing', cactus: 'Cactus', succulent: 'Succulent', fern: 'Fern', lily: 'Flowering' };
+const EMOJIS = ['🪴', '🌿', '🌵', '🌱', '🌸', '🌻', '🌷', '🌺', '🍀', '🌳', '🌴', '🎍', '🍅', '🌶️'];
+const G = ['#2f7a4c', '#3f8f5a', '#4f9f66', '#2a6a43'];
+function leaf(x, y, len, w, ang, fill, rib) {
+  const d = `M0 0C${w} ${-len * .28} ${w * .85} ${-len * .78} 0 ${-len}C${-w * .85} ${-len * .78} ${-w} ${-len * .28} 0 0Z`;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><path d="${d}" fill="${fill}"/>${rib ? `<path d="M0 -1L0 ${-len * .9}" stroke="${rib}" stroke-width="1" opacity=".45"/>` : ''}</g>`;
+}
+const rad = a => a * Math.PI / 180;
+function pot(p) {
+  const [c, d] = POTS[p] || POTS.terracotta;
+  return `<path d="M30 73H70L65.5 94.5Q65 97 62.5 97H37.5Q35 97 34.5 94.5Z" fill="${c}"/><rect x="26" y="66" width="48" height="10" rx="3.5" fill="${d}"/><path d="M33 84H67" stroke="#fff" stroke-width="1.5" opacity=".18"/>`;
+}
+function plantArt(style, potColor) {
+  let s = '';
+  if (style === 'monstera') {
+    [[-58, 16, 30, G[1]], [58, 15, 29, G[2]], [-22, 22, 34, G[0]], [24, 20, 33, G[3]], [0, 30, 30, G[1]]].forEach(([a, st, len, col]) => {
+      const tx = 50 + Math.sin(rad(a)) * st, ty = 67 - Math.cos(rad(a)) * st;
+      s += `<path d="M50 67Q${50 + Math.sin(rad(a)) * st * .3} ${67 - st * .6} ${tx.toFixed(1)} ${ty.toFixed(1)}" stroke="#3a7d4f" stroke-width="2" fill="none"/>`;
+      s += leaf(tx, ty, len, len * .55, a, col, '#cfe8cf');
+      const g = `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${a})`;
+      s += `<g transform="${g}" stroke="#eef5e9" stroke-width="2.2" stroke-linecap="round">` + [.35, .55, .72].map(k => `<path d="M${len * .5} ${-len * k}L${len * .16} ${-len * (k + .03)}"/><path d="M${-len * .5} ${-len * k}L${-len * .16} ${-len * (k + .03)}"/>`).join('') + '</g>';
+    });
+  } else if (style === 'snake') {
+    [[37, 40, -7, '#2f6b45'], [61, 44, 8, '#2f6b45'], [44, 56, -3, '#3d7f52'], [55, 50, 4, '#357548'], [50, 62, 0, '#2a6140']].forEach(([x, h, lean, col]) => {
+      s += `<path d="M${x - 5} 70Q${x - 6} ${70 - h * .55} ${x + lean} ${70 - h}Q${x + 6} ${70 - h * .5} ${x + 5} 70Z" fill="${col}" stroke="#d9c45a" stroke-width="1.6"/>`;
+      s += `<path d="M${x - 2} ${70 - h * .3}l4 -2M${x - 2.5} ${70 - h * .55}l4.5 -2M${x - 1.5} ${70 - h * .75}l3 -1.5" stroke="#9fc49a" stroke-width="1.2" opacity=".6"/>`;
+    });
+  } else if (style === 'pothos') {
+    const vine = (pts, col) => { let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i = 1; i < pts.length; i++) d += `L${pts[i][0]} ${pts[i][1]}`; return `<path d="${d}" stroke="#4d8a4e" stroke-width="1.8" fill="none" stroke-linejoin="round"/>`; };
+    s += vine([[30, 68], [24, 76], [21, 86], [18, 96]]) + vine([[70, 68], [77, 75], [80, 84], [84, 93]]);
+    [[24, 76, -120], [21, 86, 110], [18, 95, -150], [77, 75, 120], [80, 84, -110], [83, 92, 150]].forEach(([x, y, a], i) => { s += leaf(x, y, 12, 8, a, i % 2 ? '#7cb56a' : '#5aa05f', '#e5f0c8'); });
+    [[-70, 14, '#5aa05f'], [-35, 18, '#7cb56a'], [0, 20, '#4f9f66'], [35, 18, '#8cc06c'], [70, 14, '#5aa05f'], [-15, 13, '#9ccc72'], [18, 13, '#6aad63']].forEach(([a, len, col]) => { s += leaf(50 + Math.sin(rad(a)) * 6, 66, len, len * .7, a, col, '#e5f0c8'); });
+  } else if (style === 'cactus') {
+    s += `<rect x="41" y="22" width="18" height="48" rx="9" fill="#4f9a62"/><rect x="26" y="36" width="11" height="22" rx="5.5" fill="#5aa86d"/><rect x="30" y="50" width="14" height="9" rx="4.5" fill="#5aa86d"/><rect x="63" y="30" width="11" height="22" rx="5.5" fill="#5aa86d"/><rect x="56" y="44" width="14" height="9" rx="4.5" fill="#5aa86d"/>`;
+    s += `<path d="M47 26V68M53 26V68" stroke="#3e8251" stroke-width="1.2"/>`;
+    [[45, 32], [55, 40], [45, 48], [55, 56], [45, 62], [31, 42], [68, 36], [68, 46], [31, 52]].forEach(([x, y]) => { s += `<path d="M${x - 1.5} ${y}h3M${x} ${y - 1.5}v3" stroke="#e8f3d8" stroke-width="1"/>`; });
+    s += [0, 72, 144, 216, 288].map(a => `<ellipse cx="${50 + Math.sin(rad(a)) * 3.2}" cy="${21 - Math.cos(rad(a)) * 3.2}" rx="2.8" ry="4" transform="rotate(${a} ${50 + Math.sin(rad(a)) * 3.2} ${21 - Math.cos(rad(a)) * 3.2})" fill="#f08aa4"/>`).join('') + '<circle cx="50" cy="21" r="2" fill="#f6d36b"/>';
+  } else if (style === 'succulent') {
+    [-84, -63, -42, -21, 0, 21, 42, 63, 84].forEach(a => { s += leaf(50, 67, 24, 8.5, a, '#86b59a', null); s += `<g transform="translate(50 67) rotate(${a})"><path d="M0 -22C2 -23 1.5 -24 0 -24C-1.5 -24 -2 -23 0 -22Z" fill="#d98f9a"/></g>`; });
+    [-60, -30, 0, 30, 60].forEach(a => { s += leaf(50, 67, 17, 7, a, '#a3cbb0', null); });
+    [-25, 0, 25].forEach(a => { s += leaf(50, 67, 10, 5, a, '#c2ddc4', null); });
+  } else if (style === 'fern') {
+    const fronds = [[12, 70, 22, 50], [16, 44, 30, 40], [32, 22, 40, 34], [50, 14, 50, 36], [68, 22, 60, 34], [84, 44, 70, 40], [88, 70, 78, 50]];
+    fronds.forEach(([ex, ey, cx, cy], fi) => {
+      const B = t => [(1 - t) * (1 - t) * 50 + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) * (1 - t) * 67 + 2 * (1 - t) * t * cy + t * t * ey];
+      s += `<path d="M50 67Q${cx} ${cy} ${ex} ${ey}" stroke="#3f7f4a" stroke-width="1.4" fill="none"/>`;
+      for (let t = .14; t < .98; t += .095) {
+        const [x, y] = B(t), [x2, y2] = B(t + .01), ang = Math.atan2(x2 - x, -(y2 - y)) * 180 / Math.PI, sz = 9 * (1.05 - t * .7);
+        const col = fi % 2 ? '#5fa865' : '#4c9a5a';
+        s += leaf(x, y, sz, sz * .38, ang - 62, col, null) + leaf(x, y, sz, sz * .38, ang + 62, col, null);
+      }
+    });
+  } else {
+    [[-46, 30, G[0]], [46, 30, G[3]], [-20, 36, G[1]], [18, 38, G[0]], [-4, 28, G[2]]].forEach(([a, len, col]) => { s += leaf(50, 67, len, len * .3, a, col, '#cfe8cf'); });
+    [[44, 24, -8], [60, 30, 10]].forEach(([x, y, a]) => {
+      s += `<path d="M50 67Q${(50 + x) / 2} 46 ${x} ${y + 4}" stroke="#4b8a55" stroke-width="1.6" fill="none"/>`;
+      s += leaf(x, y + 6, 15, 7, a, '#fbfaf3', null) + `<g transform="translate(${x} ${y + 6}) rotate(${a})"><path d="M0 -2L0 -15" stroke="#e3e3d5" stroke-width="1"/><rect x="-1.6" y="-11" width="3.2" height="8" rx="1.6" fill="#ecd36a"/></g>`;
+    });
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${s}${pot(potColor)}</svg>`;
+}
+function artBox(p, size) {
+  const look = (p && p.look) || { kind: 'emoji', emoji: '🪴' };
+  const inner = look.kind === 'art' ? plantArt(look.style, look.pot) : `<span class="emo" style="font-size:${Math.round(size * .58)}px">${esc(look.emoji || '🪴')}</span>`;
+  return `<div class="art" style="width:${size}px;height:${size}px">${inner}</div>`;
+}
+
+/* ---------- care schedule ---------- */
+function info(p) {
+  const t = today(), d = p.data, recs = S.care.filter(c => c.data.plantId === p.id);
+  const last = type => recs.filter(c => c.data.type === type && c.data.date <= t).reduce((m, c) => c.data.date > m ? c.data.date : m, '');
+  const lw = last('water'), lf = last('fertilize');
+  const every = Math.max(1, Number(d.waterEveryDays) || 7);
+  const nextW = addDays(lw || d.baseWatered || addDays(t, -every), every);
+  const wIn = diff(nextW, t);
+  const fw = Math.max(0, Number(d.fertilizeEveryWeeks) || 0);
+  let nextF = null, fIn = null;
+  if (fw) { nextF = addDays(lf || d.baseFertilized || d.added || t, fw * 7); fIn = diff(nextF, t); }
+  return {
+    lw: lw || d.baseWatered || '', lf, every, nextW, wIn, fw, nextF, fIn, recs,
+    wToday: recs.find(c => c.data.type === 'water' && c.data.date === t),
+    fToday: recs.find(c => c.data.type === 'fertilize' && c.data.date === t)
+  };
+}
+const dueText = n => n < 0 ? `${plural(-n, 'day')} overdue` : n === 0 ? 'Due today' : n === 1 ? 'Tomorrow' : `In ${n} days`;
+
+/* ---------- loading ---------- */
+async function loadAll() {
+  const [p, c] = await Promise.all([C.plants.listAll(), C.care.listAll()]);
+  S.plants = p.sort((a, b) => (a.data.name || '').localeCompare(b.data.name || ''));
+  S.care = c; S.loaded = true; lastLoad = Date.now();
+  render();
+}
+
+/* ---------- sample data ---------- */
+async function seedSample(run) {
+  const t = today();
+  const defs = [
+    { name: 'Monty', species: 'Monstera deliciosa', room: 'Living room', look: { kind: 'art', style: 'monstera', pot: 'terracotta' }, w: 7, f: 4, light: 'bright indirect', notes: 'Wipe the big leaves with a damp cloth once a month. Rotate a quarter turn when watering.', lw: 7, lf: 20, x: [{ type: 'repot', ago: 34, note: 'Moved to a 12-inch pot with chunky aroid mix.' }] },
+    { name: 'Fernando', species: 'Boston fern', room: 'Bathroom', look: { kind: 'art', style: 'fern', pot: 'sage' }, w: 3, f: 4, light: 'medium', notes: 'Loves humidity. Keep the soil evenly moist, never soggy.', lw: 5, lf: 29, x: [{ type: 'mist', ago: 2, note: 'Heater is on, fronds looked a bit crispy.' }] },
+    { name: 'Basil', species: 'Sweet basil', room: 'Kitchen', look: { kind: 'emoji', emoji: '🌿' }, w: 2, f: 0, light: 'direct sun', notes: 'Pinch the tops so it grows bushy. Pesto in summer!', lw: 3, lf: null, x: [] },
+    { name: 'Lily', species: 'Peace lily', room: 'Living room', look: { kind: 'art', style: 'lily', pot: 'ocean' }, w: 5, f: 6, light: 'low', notes: 'She droops dramatically when thirsty and perks up within hours.', lw: 5, lf: 42, x: [{ type: 'note', ago: 16, note: 'Two new flowers opening 🌼' }] },
+    { name: 'Golden Pothos', species: 'Epipremnum aureum', room: 'Kitchen', look: { kind: 'art', style: 'pothos', pot: 'cream' }, w: 7, f: 4, light: 'medium', notes: 'Trailing from the top shelf. Cuttings root easily in water.', lw: 0, lf: 24, x: [] },
+    { name: 'Rosie', species: 'Echeveria', room: 'Kitchen', look: { kind: 'art', style: 'succulent', pot: 'blush' }, w: 10, f: 0, light: 'direct sun', notes: 'Water only when the soil is completely dry.', lw: 7, lf: null, x: [{ type: 'note', ago: 12, note: 'Baby offset growing at the base 🌱' }] },
+    { name: 'Spike', species: 'Golden barrel cactus', room: 'Office', look: { kind: 'art', style: 'cactus', pot: 'terracotta' }, w: 21, f: 0, light: 'direct sun', notes: 'Barely any water in winter.', lw: 17, lf: null, x: [] },
+    { name: 'Sir Hiss', species: 'Snake plant', room: 'Bedroom', look: { kind: 'art', style: 'snake', pot: 'charcoal' }, w: 14, f: 8, light: 'low', notes: 'Nearly unkillable. Cleans the bedroom air.', lw: 9, lf: 40, x: [] }
+  ];
+  const pre = `sample:${run}:`;
+  const care = [];
+  for (let i = 0; i < defs.length; i++) {
+    const d = defs[i];
+    await pace();
+    const rec = await C.plants.add({
+      name: d.name, species: d.species, room: d.room, look: d.look, waterEveryDays: d.w, fertilizeEveryWeeks: d.f,
+      light: d.light, notes: d.notes, added: addDays(t, -120), sample: true
+    }, { idempotencyKey: pre + 'plant:' + i });
+    let ago = d.lw;
+    for (let j = 0; j < 4 && ago <= 45; j++) { care.push({ k: `${i}:w${j}`, data: { plantId: rec.id, type: 'water', date: addDays(t, -ago), sample: true } }); ago += d.w + (j % 2); }
+    if (d.lf != null) care.push({ k: `${i}:f`, data: { plantId: rec.id, type: 'fertilize', date: addDays(t, -d.lf), sample: true } });
+    d.x.forEach((x, j) => care.push({ k: `${i}:x${j}`, data: { plantId: rec.id, type: x.type, date: addDays(t, -x.ago), note: x.note, sample: true } }));
+  }
+  for (let i = 0; i < care.length; i += 5) {
+    const chunk = care.slice(i, i + 5);
+    for (let j = 0; j < chunk.length; j++) await pace();
+    await Promise.all(chunk.map(c => C.care.add(c.data, { idempotencyKey: pre + 'care:' + c.k })));
+  }
+}
+const isSamplePlant = id => { const p = plantById(id); return !!(p && p.data.sample); };
+async function removeSample() {
+  const care = S.care.filter(c => c.data.sample || isSamplePlant(c.data.plantId));
+  for (const c of care) { await pace(); await C.care.remove(c.id, { version: c.version }); }
+  for (const p of S.plants.filter(x => x.data.sample)) { await pace(); await C.plants.remove(p.id, { version: p.version }); }
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.loaded) return;
+  $('sampleBanner').hidden = !S.plants.some(p => p.data.sample);
+  const dueN = S.plants.filter(p => { const i = info(p); return i.wIn <= 0 || (i.fIn !== null && i.fIn <= 0); }).length;
+  $('dueCount').hidden = !dueN; $('dueCount').textContent = dueN;
+  renderToday(); renderPlants(); renderSettings();
+  if (S.sheet && S.sheet.kind === 'plant') { if (plantById(S.sheet.id)) openPlant(S.sheet.id, true); else closeSheet(); }
+}
+function showView(v) {
+  S.view = v;
+  ['today', 'plants', 'settings'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  window.scrollTo(0, 0);
+}
+
+function ringSVG(done, total) {
+  const r = 34, c = 2 * Math.PI * r, f = total ? done / total : 1;
+  return `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" stroke="rgba(255,255,255,.18)" stroke-width="8" fill="none"/><circle cx="42" cy="42" r="${r}" stroke="#f2c14e" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`;
+}
+function taskCard(p, i) {
+  const over = i.wIn < 0 || (i.fIn !== null && i.fIn < 0);
+  const tags = [];
+  if (i.wIn <= 0) tags.push(`<span class="tag ${i.wIn < 0 ? 'over' : 'today'}">💧 ${i.wIn < 0 ? 'Water · ' + dueText(i.wIn).toLowerCase() : 'Water today'}</span>`);
+  if (i.fIn !== null && i.fIn <= 0) tags.push(`<span class="tag feed">🌱 ${i.fIn < 0 ? 'Feed · ' + dueText(i.fIn).toLowerCase() : 'Fertilize today'}</span>`);
+  const btns = [];
+  if (i.wIn <= 0) btns.push(`<button class="btn btn-water" data-act="water" data-id="${p.id}" aria-label="Watered ${esc(p.data.name)}">💧 Watered</button>`);
+  else if (i.wToday) btns.push(`<span class="done-pill">✓ Watered <button data-act="undo" data-type="water" data-id="${p.id}" aria-label="Undo watering ${esc(p.data.name)}">Undo</button></span>`);
+  if (i.fIn !== null && i.fIn <= 0) btns.push(`<button class="btn btn-feed" data-act="feed" data-id="${p.id}" aria-label="Fertilized ${esc(p.data.name)}">🌱 Fertilized</button>`);
+  else if (i.fToday) btns.push(`<span class="done-pill">✓ Fed <button data-act="undo" data-type="fertilize" data-id="${p.id}" aria-label="Undo fertilizing ${esc(p.data.name)}">Undo</button></span>`);
+  return `<article class="task${over ? ' over' : ''}" data-plant="${esc(p.data.name)}">
+    <button class="task-head" data-act="open" data-id="${p.id}">${artBox(p.data, 64)}<div class="txt"><h3>${esc(p.data.name)}</h3><div class="sub">${esc(p.data.room || 'No room')} · ${esc(p.data.species || 'Plant')}</div><div>${tags.join('')}</div></div></button>
+    <div class="task-acts">${btns.join('')}</div></article>`;
+}
+function renderToday() {
+  const el = $('v-today'), t = today();
+  if (!S.plants.length) {
+    el.innerHTML = `<div class="empty"><div style="font-size:54px">🪴</div><h3>No plants yet</h3><p>Add your first plant and how often it needs water. We'll tell you every day what's thirsty.</p><button class="btn btn-pri" data-act="add">+ Add your first plant</button></div>`;
+    return;
+  }
+  const rows = S.plants.map(p => ({ p, i: info(p) }));
+  const due = r => r.i.wIn <= 0 || (r.i.fIn !== null && r.i.fIn <= 0);
+  const overdue = rows.filter(r => due(r) && (r.i.wIn < 0 || (r.i.fIn !== null && r.i.fIn < 0))).sort((a, b) => Math.min(a.i.wIn, a.i.fIn ?? 99) - Math.min(b.i.wIn, b.i.fIn ?? 99));
+  const dueToday = rows.filter(r => due(r) && !overdue.includes(r));
+  const done = rows.filter(r => !due(r) && (r.i.wToday || r.i.fToday));
+  const upcoming = [];
+  rows.forEach(r => {
+    if (r.i.wIn > 0 && r.i.wIn <= 7) upcoming.push({ r, n: r.i.wIn, what: 'Water', date: r.i.nextW });
+    if (r.i.fIn !== null && r.i.fIn > 0 && r.i.fIn <= 7) upcoming.push({ r, n: r.i.fIn, what: 'Fertilize', date: r.i.nextF });
+  });
+  upcoming.sort((a, b) => a.n - b.n || a.r.p.data.name.localeCompare(b.r.p.data.name));
+  const thirsty = rows.filter(r => r.i.wIn <= 0).length, hungry = rows.filter(r => r.i.fIn !== null && r.i.fIn <= 0).length;
+  const pendingTasks = thirsty + hungry;
+  const doneTasks = S.care.filter(c => c.data.date === t && (c.data.type === 'water' || c.data.type === 'fertilize') && plantById(c.data.plantId)).length;
+  const hour = new Date().getHours(), hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const head = thirsty ? `${plural(thirsty, 'plant')} ${thirsty === 1 ? 'is' : 'are'} thirsty` : hungry ? `${plural(hungry, 'plant')} to fertilize` : 'Everyone is happy 🌿';
+  const bits = [];
+  if (overdue.length) bits.push(`${overdue.length} overdue`);
+  if (hungry) bits.push(`${hungry} to fertilize`);
+  bits.push(`${plural(S.plants.length, 'plant')} in ${plural(new Set(S.plants.map(p => p.data.room || '')).size, 'room')}`);
+  let h = `<div class="hero"><div class="hero-txt"><div class="date">${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div><h2>${head}</h2><p>${hello}! ${bits.join(' · ')}</p></div>
+    <div class="ring" aria-label="${doneTasks} of ${doneTasks + pendingTasks} care tasks done today">${ringSVG(doneTasks, doneTasks + pendingTasks)}<b><div>${doneTasks}/${doneTasks + pendingTasks}<span>done</span></div></b></div>
+</div>`;
+  let main = '';
+  if (overdue.length) main += `<div class="sec-h"><span class="dot" style="background:var(--t)"></span>Overdue</div><div class="grid">${overdue.map(r => taskCard(r.p, r.i)).join('')}</div>`;
+  if (dueToday.length) main += `<div class="sec-h"><span class="dot" style="background:var(--sky)"></span>Due today</div><div class="grid">${dueToday.map(r => taskCard(r.p, r.i)).join('')}</div>`;
+  if (!overdue.length && !dueToday.length) {
+    const next = upcoming[0];
+    main += `<div class="all-done"><div style="font-size:44px">🌞</div><h3>All done for today</h3><p>${next ? `Next up: ${esc(next.what.toLowerCase())} ${esc(next.r.p.data.name)} ${next.n === 1 ? 'tomorrow' : 'in ' + plural(next.n, 'day')}.` : 'Nothing due this week. Enjoy the green.'}</p></div>`;
+  }
+  let side = '';
+  if (done.length) side += `<div><div class="sec-h"><span class="dot" style="background:var(--g)"></span>Done today</div><div class="up-list">${done.map(r => `<div class="done-row">${artBox(r.p.data, 44)}<div class="txt"><b>${esc(r.p.data.name)}</b><div class="sub">${[r.i.wToday && '💧 Watered', r.i.fToday && '🌱 Fertilized'].filter(Boolean).join(' · ')}</div></div><button class="chip-btn" data-act="undo" data-type="${r.i.wToday ? 'water' : 'fertilize'}" data-id="${r.p.id}" aria-label="Undo ${esc(r.p.data.name)}">Undo</button></div>`).join('')}</div></div>`;
+  if (upcoming.length) side += `<div><div class="sec-h"><span class="dot" style="background:var(--sun)"></span>Coming up this week</div><div class="up-list">${upcoming.map(u => `<button class="up" data-act="open" data-id="${u.r.p.id}">${artBox(u.r.p.data, 44)}<div class="txt"><b>${esc(u.r.p.data.name)}</b><div class="sub">${u.what === 'Water' ? '💧' : '🌱'} ${u.what} · ${esc(u.r.p.data.room || '')}</div></div><div class="when">${u.n === 1 ? 'Tomorrow' : wday(u.date)}<small>${u.n === 1 ? fdate(u.date) : 'in ' + plural(u.n, 'day')}</small></div></button>`).join('')}</div></div>`;
+  h += `<div class="tcols${side ? ' has-side' : ''}"><div>${main}</div><div>${side}</div></div>`;
+  el.innerHTML = h;
+}
+
+function renderPlants() {
+  const el = $('v-plants');
+  const rooms = [...new Set(S.plants.map(p => p.data.room || 'No room'))].sort();
+  if (S.room !== 'All' && !rooms.includes(S.room)) S.room = 'All';
+  const list = S.plants.filter(p => S.room === 'All' || (p.data.room || 'No room') === S.room);
+  let h = `<div class="bar"><div class="chips" role="group" aria-label="Filter by room">${['All', ...rooms].map(r => `<button class="chip" data-act="room" data-v="${esc(r)}" aria-pressed="${S.room === r}">${esc(r)}<span class="c">${r === 'All' ? S.plants.length : S.plants.filter(p => (p.data.room || 'No room') === r).length}</span></button>`).join('')}</div></div>`;
+  if (!S.plants.length) h += `<div class="empty"><div style="font-size:54px">🌱</div><h3>Your jungle starts here</h3><p>Add a plant with its watering rhythm, room and light.</p><button class="btn btn-pri" data-act="add">+ Add plant</button></div>`;
+  else h += `<div class="pgrid">${list.map(p => {
+    const i = info(p), f = Math.min(1, Math.max(0.04, 1 - i.wIn / i.every));
+    return `<button class="pcard" data-act="open" data-id="${p.id}" aria-label="${esc(p.data.name)}, ${esc(dueText(i.wIn))}">${artBox(p.data, 100)}<div class="body"><h3>${esc(p.data.name)}</h3><div class="sp">${esc(p.data.species || '—')}</div>
+      <div class="meter${i.wIn < 0 ? ' over' : ''}"><i style="width:${(f * 100).toFixed(0)}%"></i></div><div class="meter-l"><span>💧 ${esc(dueText(i.wIn))}</span><span class="room">${esc(p.data.room || '')}</span></div></div></button>`;
+  }).join('')}</div>`;
+  el.innerHTML = h;
+}
+
+function renderSettings() {
+  const el = $('v-settings');
+  if (el.dataset.ready) { $('inviteCard').hidden = db.getRole() !== 'owner'; $('memberCard').hidden = db.getRole() === 'owner'; return; }
+  el.dataset.ready = '1';
+  el.innerHTML = `
+    <div class="card" id="inviteCard"><h2>🏡 Share with your housemate</h2><p>Invite your housemate, partner or plant-sitter so whoever waters ticks it. You both see the same plants and history.</p>
+      <form id="inviteForm" class="row" novalidate><label class="field" style="flex:1 1 220px">Their email<input id="inviteEmail" type="email" autocomplete="email" placeholder="housemate@example.com" required></label><button class="btn btn-pri" type="submit" id="inviteBtn">Send invite</button></form>
+      <div id="inviteMsg" class="msg" hidden></div></div>
+    <div class="card" id="memberCard" hidden><h2>🏡 Shared plants</h2><p>You're using a shared space. Only its owner can invite more people.</p></div>
+    <div class="card"><h2>🌱 Sample data</h2><p>The app starts with sample plants so you can try it. Deleting them keeps every plant you added yourself.</p>
+      <div class="row"><button class="btn btn-sec" data-act="resetSample">Reset sample data</button><button class="btn btn-del" data-act="deleteSample">Delete sample data</button></div></div>
+    <div class="card"><h2>💡 How reminders work</h2><p style="margin:0">Each plant has a rhythm: water every few days, fertilize every few weeks. When you tap <b>Watered</b>, the clock restarts. A plant shows up in <b>Today</b> when it's due, and in red when it's overdue. Open the app every morning (add it to your home screen) and you'll never forget a plant again.</p></div>`;
+  renderSettings();
+}
+
+/* ---------- sheet ---------- */
+function openSheet(html) {
+  $('sheetBox').innerHTML = html; $('sheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeSheet() { S.sheet = null; S.draft = null; $('sheet').hidden = true; $('sheetBox').innerHTML = ''; document.body.style.overflow = ''; }
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+
+function openPlant(id, keepScroll) {
+  const p = plantById(id); if (!p) return;
+  const d = p.data, i = info(p), box = $('sheetBox'), top = box.scrollTop;
+  const careForm = S.sheet && S.sheet.id === id && keepScroll ? { type: $('cType') && $('cType').value, date: $('cDate') && $('cDate').value } : null;
+  S.sheet = { kind: 'plant', id };
+  const hist = [...i.recs].sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
+  const waterBtn = i.wToday ? `<button class="btn btn-sec" data-act="undo" data-type="water" data-id="${p.id}">✓ Watered today · Undo</button>` : `<button class="btn btn-water" data-act="water" data-id="${p.id}">💧 Watered today</button>`;
+  const feedBtn = !i.fw ? '' : i.fToday ? `<button class="btn btn-sec" data-act="undo" data-type="fertilize" data-id="${p.id}">✓ Fed today · Undo</button>` : `<button class="btn btn-feed" data-act="feed" data-id="${p.id}">🌱 Fertilized today</button>`;
+  openSheet(`<div class="sheet-top"><h2 id="sheetTitle">${esc(d.name)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+  <div class="sheet-body">
+    <div class="p-hero">${artBox(d, 116)}<div><h3>${esc(d.name)}</h3><div class="sp">${esc(d.species || '')}</div><div style="margin-top:6px"><span class="tag ok">📍 ${esc(d.room || 'No room')}</span><span class="tag feed">${esc(LIGHT[d.light] || LIGHT.medium)}</span></div></div></div>
+    <div class="facts">
+      <div class="fact"><div class="k">Next water</div><div class="v" style="color:${i.wIn < 0 ? 'var(--t)' : 'inherit'}">${esc(dueText(i.wIn))}</div><div class="s">${fdate(i.nextW)} · every ${plural(i.every, 'day')}</div></div>
+      <div class="fact"><div class="k">Next fertilizer</div><div class="v">${i.fw ? esc(dueText(i.fIn)) : 'Not needed'}</div><div class="s">${i.fw ? fdate(i.nextF) + ' · every ' + plural(i.fw, 'week') : 'Set a rhythm in Edit'}</div></div>
+      <div class="fact"><div class="k">Last watered</div><div class="v">${i.lw ? esc(ago(i.lw)) : 'Not yet'}</div><div class="s">${i.lw ? fdate(i.lw) : '—'}</div></div>
+      <div class="fact"><div class="k">Care log</div><div class="v">${plural(hist.length, 'entry').replace('entrys', 'entries')}</div><div class="s">${hist.length ? 'since ' + fdate(hist[hist.length - 1].data.date) : 'Nothing yet'}</div></div>
+    </div>
+    ${d.notes ? `<div class="notes">📝 ${esc(d.notes)}</div>` : ''}
+    <div class="acts-row">${waterBtn}${feedBtn}</div>
+    <div class="acts-row"><button class="btn btn-sec btn-sm" data-act="edit" data-id="${p.id}">✏️ Edit plant</button><button class="btn btn-del btn-sm" data-act="del" data-id="${p.id}">🗑 Delete plant</button></div>
+    <div class="h4">Log other care</div>
+    <form class="care-form" id="careForm" data-id="${p.id}" novalidate><div class="row">
+      <label class="field">What<select id="cType">${Object.entries(CARE).map(([k, v]) => `<option value="${k}">${v.icon} ${k === 'note' ? 'Note' : v.label}</option>`).join('')}</select></label>
+      <label class="field">Date<input id="cDate" type="date" value="${today()}" max="${today()}"></label></div>
+      <div class="row" style="margin-top:8px"><label class="field" style="flex:1 1 200px">Note (optional)<input id="cNote" maxlength="200" placeholder="e.g. new leaf unfurling"></label><button class="btn btn-pri" type="submit">Add to history</button></div></form>
+    <div class="h4">History</div>
+    ${hist.length ? `<ul class="timeline">${hist.map(c => { const k = CARE[c.data.type] || CARE.note; return `<li><div class="tl-i" style="background:${k.bg}">${k.icon}</div><div class="tl-t"><b>${k.label}</b><div>${wday(c.data.date)} ${fdate(c.data.date)} · ${esc(ago(c.data.date))}</div>${c.data.note ? `<div class="nt">${esc(c.data.note)}</div>` : ''}</div><button class="tl-x" data-act="delcare" data-id="${c.id}" aria-label="Remove ${k.label} on ${fdate(c.data.date)}">✕</button></li>`; }).join('')}</ul>` : '<div class="empty" style="padding:18px">No care logged yet.</div>'}
+  </div>`);
+  if (careForm) { if (careForm.type) $('cType').value = careForm.type; if (careForm.date) $('cDate').value = careForm.date; }
+  if (keepScroll) box.scrollTop = top; else box.scrollTop = 0;
+}
+
+function openEditor(id) {
+  const p = id ? plantById(id) : null, d = p ? p.data : {};
+  S.sheet = { kind: 'edit', id: id || null };
+  S.draft = { look: d.look ? JSON.parse(JSON.stringify(d.look)) : { kind: 'art', style: 'monstera', pot: 'terracotta' } };
+  if (!S.draft.look.style) S.draft.look.style = 'monstera';
+  if (!S.draft.look.pot) S.draft.look.pot = 'terracotta';
+  if (!S.draft.look.emoji) S.draft.look.emoji = '🪴';
+  const rooms = [...new Set([...ROOMS, ...S.plants.map(x => x.data.room).filter(Boolean)])];
+  openSheet(`<div class="sheet-top"><h2 id="sheetTitle">${p ? 'Edit ' + esc(d.name) : 'New plant'}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+  <form class="sheet-body" id="plantForm" novalidate>
+    <div class="ed-preview" id="edPreview"></div>
+    <div class="seg" role="group" aria-label="Picture" style="margin-bottom:10px"><button type="button" data-act="lookKind" data-v="art">Illustration</button><button type="button" data-act="lookKind" data-v="emoji">Emoji</button></div>
+    <div id="artPick"><div class="styles" role="group" aria-label="Plant style">${Object.entries(STYLES).map(([k, v]) => `<button type="button" class="style-opt" data-act="pickStyle" data-v="${k}" aria-label="${v}">${plantArt(k, 'cream')}${v}</button>`).join('')}</div>
+      <div class="field" style="margin-top:10px">Pot color<div class="pots" role="group" aria-label="Pot color">${Object.entries(POTS).map(([k, v]) => `<button type="button" class="pot" data-act="pickPot" data-v="${k}" style="background:${v[0]}" aria-label="${k} pot"></button>`).join('')}</div></div></div>
+    <div id="emoPick" class="emos" role="group" aria-label="Emoji">${EMOJIS.map(e => `<button type="button" class="emo-opt" data-act="pickEmoji" data-v="${e}" aria-label="${e}">${e}</button>`).join('')}</div>
+    <div class="form-grid" style="margin-top:16px">
+      <label class="field">Name<input id="fName" required maxlength="60" value="${esc(d.name || '')}" placeholder="e.g. Monty"></label>
+      <label class="field">Species<input id="fSpecies" maxlength="80" value="${esc(d.species || '')}" placeholder="e.g. Monstera deliciosa"></label>
+      <label class="field">Room<input id="fRoom" list="roomList" maxlength="40" value="${esc(d.room || '')}" placeholder="e.g. Living room"><datalist id="roomList">${rooms.map(r => `<option value="${esc(r)}">`).join('')}</datalist></label>
+      <label class="field">Light<select id="fLight">${Object.entries(LIGHT).map(([k, v]) => `<option value="${k}"${(d.light || 'medium') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="field">Water every (days)<input id="fWater" type="number" inputmode="numeric" min="1" max="90" value="${esc(d.waterEveryDays || 7)}"></label>
+      <label class="field">Fertilize every (weeks)<input id="fFert" type="number" inputmode="numeric" min="0" max="52" value="${esc(d.fertilizeEveryWeeks ?? 4)}"><span class="hint">0 = never</span></label>
+      ${p ? '' : `<label class="field">Last watered<input id="fLastW" type="date" value="${today()}" max="${today()}"><span class="hint">Leave empty if you're not sure: it will be due today.</span></label>
+      <label class="field">Last fertilized<input id="fLastF" type="date" max="${today()}"><span class="hint">Optional</span></label>`}
+      <label class="field full">Notes<textarea id="fNotes" maxlength="500" placeholder="Care tips, where you bought it, quirks…">${esc(d.notes || '')}</textarea></label>
+    </div>
+    <div id="formMsg" class="msg err" hidden></div>
+    <div class="sticky-save"><button type="button" class="btn btn-sec" data-act="${p ? 'open' : 'close'}" data-id="${p ? p.id : ''}">Cancel</button><button type="submit" class="btn btn-pri" id="saveBtn">${p ? 'Save changes' : 'Add plant'}</button></div>
+  </form>`);
+  syncEditor();
+}
+function syncEditor() {
+  const L = S.draft.look;
+  $('edPreview').innerHTML = artBox(L.kind === 'art' ? { look: L } : { look: { kind: 'emoji', emoji: L.emoji } }, 110);
+  document.querySelectorAll('[data-act=lookKind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === L.kind)));
+  document.querySelectorAll('[data-act=pickStyle]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === L.style)));
+  document.querySelectorAll('[data-act=pickPot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === L.pot)));
+  document.querySelectorAll('[data-act=pickEmoji]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === L.emoji)));
+  $('artPick').hidden = L.kind !== 'art'; $('emoPick').hidden = L.kind !== 'emoji';
+}
+
+/* ---------- actions ---------- */
+async function logCare(btn, id, type) {
+  await act(btn, async () => {
+    const date = today();
+    const data = { plantId: id, type, date };
+    let rec;
+    try { rec = await C.care.add(data, { idempotencyKey: `${type}:${id}@${date}` }); }
+    catch (e) { if (e.code === 'IDEMPOTENCY_KEY_REUSED') { await loadAll(); return; } throw e; }
+    upsert(S.care, rec);
+    render();
+    const p = plantById(id);
+    toast(`${type === 'water' ? '💧' : '🌱'} ${p ? p.data.name : 'Plant'} ${type === 'water' ? 'watered' : 'fertilized'}. Next: ${dueText(type === 'water' ? info(p).wIn : info(p).fIn).toLowerCase()}.`);
+  });
+}
+async function undoCare(btn, id, type) {
+  const recs = S.care.filter(c => c.data.plantId === id && c.data.type === type && c.data.date === today());
+  if (!recs.length) return;
+  await act(btn, async () => {
+    for (const r of recs) {
+      try { await C.care.remove(r.id, { version: r.version }); }
+      catch (e) { if (e.status !== 404) throw e; }
+      S.care = S.care.filter(c => c.id !== r.id);
+    }
+    render();
+  });
+}
+async function savePlant(form) {
+  const name = $('fName').value.trim();
+  const msg = $('formMsg');
+  if (!name) { msg.textContent = 'Please give your plant a name.'; msg.hidden = false; $('fName').focus(); return; }
+  const water = Math.round(Number($('fWater').value));
+  if (!(water >= 1 && water <= 90)) { msg.textContent = 'Water every: enter a number of days between 1 and 90.'; msg.hidden = false; $('fWater').focus(); return; }
+  const fert = Math.max(0, Math.min(52, Math.round(Number($('fFert').value) || 0)));
+  const L = S.draft.look;
+  const look = L.kind === 'art' ? { kind: 'art', style: L.style, pot: L.pot } : { kind: 'emoji', emoji: L.emoji };
+  const data = { name, species: $('fSpecies').value.trim(), room: $('fRoom').value.trim(), look, waterEveryDays: water, fertilizeEveryWeeks: fert, light: $('fLight').value, notes: $('fNotes').value.trim() };
+  const id = S.sheet && S.sheet.id;
+  await act($('saveBtn'), async () => {
+    if (id) {
+      const p = plantById(id);
+      const rec = await C.plants.update(id, { ...p.data, ...data }, { version: p.version });
+      upsert(S.plants, rec);
+      S.plants.sort((a, b) => (a.data.name || '').localeCompare(b.data.name || ''));
+      render(); openPlant(id); toast('Saved ✓');
+    } else {
+      data.added = today();
+      const lw = $('fLastW').value, lf = $('fLastF').value;
+      if (lw) data.baseWatered = lw;
+      if (lf) data.baseFertilized = lf;
+      const rec = await C.plants.add(data);
+      upsert(S.plants, rec);
+      S.plants.sort((a, b) => (a.data.name || '').localeCompare(b.data.name || ''));
+      closeSheet(); render(); toast(`🪴 ${name} added`);
+    }
+  });
+}
+async function deletePlant(btn, id) {
+  const p = plantById(id); if (!p) return;
+  if (!confirm(`Delete ${p.data.name} and its care history? This cannot be undone.`)) return;
+  await act(btn, async () => {
+    for (const c of S.care.filter(c => c.data.plantId === id)) {
+      try { await C.care.remove(c.id, { version: c.version }); } catch (e) { if (e.status !== 404) throw e; }
+      S.care = S.care.filter(x => x.id !== c.id);
+    }
+    await C.plants.remove(p.id, { version: p.version });
+    S.plants = S.plants.filter(x => x.id !== id);
+    closeSheet(); render(); toast(`${p.data.name} deleted`);
+  });
+}
+async function addCareEntry(form) {
+  const id = form.dataset.id, type = $('cType').value, date = $('cDate').value || today(), note = $('cNote').value.trim();
+  if (date > today()) { toast('Pick today or a past date.', true); return; }
+  await act(form.querySelector('[type=submit]'), async () => {
+    const data = { plantId: id, type, date };
+    if (note) data.note = note;
+    // Plain water/fertilize entries share the one-tap key, so the same day is never logged twice.
+    const opts = !note && (type === 'water' || type === 'fertilize') ? { idempotencyKey: `${type}:${id}@${date}` } : {};
+    let rec;
+    try { rec = await C.care.add(data, opts); }
+    catch (e) { if (e.code === 'IDEMPOTENCY_KEY_REUSED') { await loadAll(); return; } throw e; }
+    upsert(S.care, rec); render(); toast(`${(CARE[type] || CARE.note).icon} Added to history`);
+  });
+}
+async function deleteCare(btn, cid) {
+  const c = S.care.find(x => x.id === cid); if (!c) return;
+  if (!confirm(`Remove "${(CARE[c.data.type] || CARE.note).label}" on ${fdate(c.data.date)} from the history?`)) return;
+  await act(btn, async () => {
+    try { await C.care.remove(c.id, { version: c.version }); } catch (e) { if (e.status !== 404) throw e; }
+    S.care = S.care.filter(x => x.id !== cid); render();
+  });
+}
+async function resetSample(btn) {
+  if (!confirm('Load fresh sample plants? Old sample plants are replaced; plants you added yourself stay.')) return;
+  await act(btn, async () => {
+    setStatus('Loading sample data…');
+    await removeSample(); await loadAll();
+    await seedSample('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    await loadAll(); closeSheet(); showView('today');
+  });
+}
+async function deleteSample(btn) {
+  if (!confirm('Delete all sample plants and their history? Plants you added yourself stay.')) return;
+  await act(btn, async () => { await removeSample(); await loadAll(); closeSheet(); toast('Sample data deleted. Add your own plants with “+”.'); });
+}
+async function invite(form) {
+  const email = $('inviteEmail').value.trim(), msg = $('inviteMsg');
+  msg.hidden = true;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.className = 'msg err'; msg.textContent = 'Please enter a valid email address.'; msg.hidden = false; return; }
+  const btn = $('inviteBtn'); btn.disabled = true;
+  try {
+    await db.invite(email);
+    msg.className = 'msg ok'; msg.textContent = `Invitation sent to ${email}. They must accept the email from iavica, then open this app.`; $('inviteEmail').value = '';
+  } catch (e) {
+    msg.className = 'msg err';
+    msg.textContent = e.status === 429 ? `Too many invitations in a row. Please wait ${Math.ceil((e.details && e.details.retryAfter) || 10)} seconds.` : e.status === 403 ? 'Only the owner can invite people.' : (e.message || 'Could not send the invitation.');
+  } finally { msg.hidden = false; btn.disabled = false; }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id, v = b.dataset.v;
+  switch (b.dataset.act) {
+    case 'tab': showView(v); break;
+    case 'room': S.room = v; renderPlants(); break;
+    case 'open': openPlant(id); break;
+    case 'close': closeSheet(); break;
+    case 'add': if (S.loaded) openEditor(null); break;
+    case 'edit': openEditor(id); break;
+    case 'del': deletePlant(b, id); break;
+    case 'water': logCare(b, id, 'water'); break;
+    case 'feed': logCare(b, id, 'fertilize'); break;
+    case 'undo': undoCare(b, id, b.dataset.type); break;
+    case 'delcare': deleteCare(b, id); break;
+    case 'lookKind': S.draft.look.kind = v; syncEditor(); break;
+    case 'pickStyle': S.draft.look.style = v; syncEditor(); break;
+    case 'pickPot': S.draft.look.pot = v; syncEditor(); break;
+    case 'pickEmoji': S.draft.look.emoji = v; syncEditor(); break;
+    case 'resetSample': resetSample(b); break;
+    case 'deleteSample': deleteSample(b); break;
+    case 'refresh': act(b, loadAll); break;
+    case 'signin': signIn(b); break;
+    case 'reload': location.reload(); break;
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'plantForm') savePlant(e.target);
+  else if (e.target.id === 'careForm') addCareEntry(e.target);
+  else if (e.target.id === 'inviteForm') invite(e.target);
+});
+
+/* ---------- session ---------- */
+db.on('status', s => {
+  if (s === 'expired') { $('expired').hidden = false; setStatus('Session expired'); }
+  else if (s === 'connected') { $('expired').hidden = true; }
+  else if (s === 'offline') setStatus('Offline');
+});
+async function signIn(btn) {
+  btn.disabled = true;
+  try { await db.ready(); $('expired').hidden = true; await loadAll(); setStatus('All changes saved'); }
+  catch (e) { showErr(e); }
+  finally { btn.disabled = false; }
+}
+$('logout').addEventListener('click', async () => { await db.logout(); location.reload(); });
+$('switchProject').addEventListener('click', async () => { await db.logout(); location.reload(); });
+// Pick up what your housemate logged while the app was in the background.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.loaded && db.isConnected() && Date.now() - lastLoad > 60000) loadAll().catch(() => {});
+});
+
+(async function start() {
+  try {
+    await db.ready();
+    setStatus('Loading…');
+    await loadAll();
+    if (!S.plants.length && !S.care.length) {
+      setStatus('Planting sample data…');
+      await seedSample('first');
+      await loadAll();
+    }
+    setStatus(db.getProjectName() ? 'All changes saved' : 'Connected');
+  } catch (e) {
+    setStatus('Not connected');
+    $('v-today').innerHTML = `<div class="empty"><div style="font-size:44px">🥀</div><h3>Couldn't load your plants</h3><p>Check your connection and try again.</p><button class="btn btn-pri" data-act="reload">Try again</button></div>`;
+    showErr(e);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wedding Guests</title>
+<meta name="theme-color" content="#faf6f0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%8D%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{--bg:#faf6f0;--card:#fffdf9;--ink:#2d2427;--mut:#76686c;--line:#ece2d6;--acc:#9a4a57;--acc-d:#7d3542;--acc-l:#f6e7e8;--gold:#b8924a;--gold-l:#f5ecdb;
+    --att:#4f7d5c;--att-l:#e5f0e7;--dec:#8b5a5a;--dec-l:#f3e6e4;--inv:#9a7424;--inv-l:#f8efd9;--nor:#6f6585;--nor-l:#ece9f3;
+    --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;--r:16px;--sh:0 1px 2px rgba(60,30,30,.05),0 6px 20px rgba(60,30,30,.05)}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink)}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:var(--ink)}
+  [hidden]{display:none!important}
+  .wrap{max-width:1140px;margin:0 auto;padding-left:16px;padding-right:16px}
+
+  header.top{background:rgba(250,246,240,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);position:sticky;top:0;z-index:30;border-bottom:1px solid var(--line)}
+  .brand-row{display:flex;align-items:center;gap:14px;padding-top:14px}
+  .mono{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center;font-family:var(--serif);font-size:17px;color:var(--acc);flex:none;background:radial-gradient(circle at 50% 35%,#fff,#f8efe3);box-shadow:0 0 0 4px var(--bg),0 0 0 5px #e6d6bd;letter-spacing:.02em}
+  .brand{min-width:0}
+  .brand h1{font-family:var(--serif);font-weight:500;font-size:25px;margin:0;line-height:1.15;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small b{color:var(--acc);font-weight:600}
+  .when-short{display:none}
+  .hdr-r{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .sync{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
+  .dot.ok{background:var(--att)}.dot.bad{background:#c0392b}
+  .btn-new{background:var(--acc);color:#fff;border:0;border-radius:99px;padding:10px 18px;font-weight:650;white-space:nowrap;box-shadow:0 2px 8px rgba(154,74,87,.3)}
+  .btn-new:hover{background:var(--acc-d)}
+  nav.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{background:none;border:0;color:var(--mut);padding:9px 14px 11px;font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;border-bottom:2px solid transparent;white-space:nowrap}
+  nav.tabs button.on{color:var(--acc);border-color:var(--acc)}
+
+  main.wrap{padding-top:18px;padding-bottom:10px;min-height:60vh}
+  .banner{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:var(--gold-l);border:1px solid #ead9b6;color:#6b5220;border-radius:12px;padding:9px 14px;margin-bottom:16px;font-size:13.5px}
+  .banner span{flex:1;min-width:220px}
+  .banner .lnk{background:none;border:0;color:#6b5220;font-weight:650;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
+  .alert{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fbe9e7;border:1px solid #f0c3bd;color:#7d1d0c;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+
+  /* counts */
+  .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:10px}
+  .cnt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);min-width:0}
+  .cnt .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);font-weight:650}
+  .cnt .v{font-family:var(--serif);font-size:34px;line-height:1.1;margin-top:4px}
+  .cnt .s{font-size:12.5px;color:var(--mut)}
+  .cnt.a .v{color:var(--att)}.cnt.p .v{color:var(--inv)}.cnt.d .v{color:var(--dec)}.cnt.t .v{color:var(--acc)}
+  .rbar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:#efe6da;margin:4px 0 18px}
+  .rbar i{display:block;height:100%}
+  .meals-strip{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 18px}
+  .meal-chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--mut)}
+  .meal-chip b{color:var(--ink);font-weight:700;margin-right:3px}
+
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .search{flex:1 1 240px;position:relative;min-width:0}
+  .search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:10px 14px 10px 40px;font-size:15px;outline:none}
+  .search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 13px;font-size:13.5px;font-weight:600;color:var(--mut);min-height:36px;white-space:nowrap}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip .n{opacity:.7;font-weight:500;margin-left:3px}
+
+  /* parties */
+  .parties{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px;align-items:start}
+  .party{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+  .party-h{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid #f1e9de}
+  .pname{flex:1;min-width:0;text-align:left;background:none;border:0;padding:2px 0}
+  .pname span{display:block;font-family:var(--serif);font-size:18.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pname small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pname:hover span{color:var(--acc)}
+  .side{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:3px 9px;white-space:nowrap}
+  .side.a{background:#f6e7e8;color:#8a3d4a}.side.b{background:#e6edf5;color:#3c5878}.side.both{background:var(--gold-l);color:#7a5a1c}
+  .edit-btn{background:none;border:1px solid var(--line);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;color:var(--mut);flex:none}
+  .edit-btn:hover{color:var(--acc);border-color:#e0c6c9}
+  .glist{list-style:none;margin:0;padding:4px 0}
+  .g{display:flex;align-items:center;gap:10px;padding:8px 14px}
+  .g + .g{border-top:1px dashed #f0e7dc}
+  .gtxt{flex:1;min-width:0}
+  .gtxt b{font-weight:600}
+  .gtxt small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{white-space:nowrap;display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);border:1px solid #e6d3ad;border-radius:99px;padding:0 6px;margin-left:4px;vertical-align:2px}
+  .pill{border:0;border-radius:99px;padding:6px 10px 6px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:4px;min-height:34px;flex:none}
+  .pill::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:3px;opacity:.7}
+  .pill.attending{background:var(--att-l);color:var(--att)}
+  .pill.declined{background:var(--dec-l);color:var(--dec)}
+  .pill.invited{background:var(--inv-l);color:var(--inv)}
+  .pill.noreply{background:var(--nor-l);color:var(--nor)}
+  .empty{text-align:center;color:var(--mut);padding:40px 16px;background:var(--card);border:1px dashed #e0d2c0;border-radius:var(--r);grid-column:1/-1}
+  .empty b{display:block;color:var(--ink);font-family:var(--serif);font-size:20px;font-weight:500;margin-bottom:4px}
+
+  /* popover */
+  #pop{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px rgba(50,20,20,.18);padding:6px;display:flex;flex-direction:column;min-width:170px}
+  #pop button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:9px;font-weight:600;display:flex;align-items:center;gap:9px;min-height:42px}
+  #pop button:hover,#pop button.on{background:#f8f2ea}
+  #pop i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+  /* tables */
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 14px;flex-wrap:wrap}
+  .sec-h h2{font-family:var(--serif);font-weight:500;font-size:24px;margin:0}
+  .sec-h span{color:var(--mut);font-size:13.5px}
+  .tables-wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
+  .tcard.full{border-color:#cfe0d3}
+  .tcard.over{border-color:#e7b4ad}
+  .t-h{display:flex;align-items:center;gap:8px}
+  .t-h button.tname{background:none;border:0;padding:0;font-family:var(--serif);font-size:19px;text-align:left;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-h button.tname:hover{color:var(--acc)}
+  .t-cap{font-size:12.5px;font-weight:700;color:var(--mut);background:#f4ede3;border-radius:99px;padding:2px 9px;white-space:nowrap}
+  .full .t-cap{background:var(--att-l);color:var(--att)}
+  .over .t-cap{background:#fbe3df;color:#a13a2a}
+  .t-svg{display:block;margin:6px auto 4px;width:150px;height:118px}
+  .seated{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+  .seated li{background:#f7f1e8;border-radius:99px;font-size:12.5px;padding:3px 4px 3px 10px;display:flex;align-items:center;gap:2px}
+  .seated li button{background:none;border:0;width:24px;height:24px;border-radius:50%;color:var(--mut);font-size:15px;line-height:1;display:grid;place-items:center}
+  .seated li button:hover{background:#ecdfcf;color:var(--ink)}
+  .t-empty{font-size:13px;color:var(--mut);margin:0 0 10px;text-align:center}
+  .btn-line{width:100%;border:1px dashed #d8c3a3;background:none;color:#7a5a1c;border-radius:11px;padding:9px;font-weight:650;min-height:42px}
+  .btn-line:hover{background:var(--gold-l)}
+  .unseated{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px;position:sticky;top:130px}
+  .unseated h3{font-family:var(--serif);font-weight:500;font-size:19px;margin:0 0 2px}
+  .unseated p{margin:0 0 10px;color:var(--mut);font-size:13px}
+  .us-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed #f0e7dc}
+  .us-row span{flex:1;min-width:0;font-size:14px}
+  .us-row small{display:block;color:var(--mut);font-size:12px}
+  .us-row select{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff;font-size:13px;max-width:120px;min-height:36px}
+
+  /* summary */
+  .sum-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh);margin-bottom:14px}
+  .card h2{font-family:var(--serif);font-weight:500;font-size:21px;margin:0 0 4px}
+  .card p{margin:2px 0 12px;color:var(--mut);font-size:14px}
+  .hb{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 36px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+  .hb .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb .tr{height:10px;background:#f1e9de;border-radius:9px;overflow:hidden}
+  .hb .tr i{display:block;height:100%;background:linear-gradient(90deg,#c58c95,var(--acc));border-radius:9px}
+  .hb b{text-align:right;font-variant-numeric:tabular-nums}
+  .diet{list-style:none;margin:0;padding:0}
+  .diet li{padding:8px 0;border-top:1px dashed #f0e7dc;font-size:14px}
+  .diet li:first-child{border-top:0}
+  .diet small{color:var(--mut)}
+  .donut-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .legend{display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+  .legend b{margin-left:6px}
+
+  /* settings */
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .row label{flex:1;min-width:200px}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650;color:#4c3f43}
+  label.f input,label.f select,label.f textarea{border:1px solid #e2d5c6;border-radius:11px;padding:10px 12px;font-size:15px;background:#fff;width:100%;outline:none;min-height:44px}
+  label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  label.f{min-width:0}
+  label.f input,label.f select{min-width:0}
+  .grid2 .full{grid-column:1/-1}
+  .btn{border-radius:99px;padding:10px 18px;font-weight:650;border:1px solid transparent;min-height:44px;white-space:nowrap}
+  .btn.primary{background:var(--acc);color:#fff}
+  .btn.primary:hover{background:var(--acc-d)}
+  .btn.ghost{background:#fff;border-color:#e2d5c6}
+  .btn.ghost:hover{background:#fbf6ef}
+  .btn.danger{background:#a8382b;color:#fff}
+  .btn.dangerline{background:#fff;color:#a8382b;border-color:#efc9c2}
+  .btn:disabled{opacity:.55;cursor:default}
+  .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+  .ok-msg{color:var(--att)}
+
+  /* dialogs */
+  dialog.sheet{border:0;border-radius:20px;padding:0;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 40px);box-shadow:0 24px 70px rgba(40,10,10,.28);color:var(--ink);background:var(--card)}
+  dialog.sheet.small{width:min(430px,calc(100vw - 32px))}
+  dialog::backdrop{background:rgba(45,25,30,.42)}
+  dialog form{padding:20px}
+  .sh-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .sh-head h3{margin:0;font-family:var(--serif);font-weight:500;font-size:23px}
+  .sh-head p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+  .x{margin-left:auto;background:#f4ede3;border:0;border-radius:50%;width:38px;height:38px;font-size:20px;line-height:1;flex:none}
+  .seg{display:flex;background:#f2ebe1;border-radius:99px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:none;border-radius:99px;padding:8px 10px;font-weight:650;color:var(--mut);min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .glabel{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);font-weight:700;margin:18px 0 8px}
+  .gedit{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+  .gedit .top{display:flex;gap:8px;align-items:flex-end}
+  .gedit .top label{flex:1}
+  .gedit .rm{background:none;border:1px solid #efd5d0;color:#a8382b;border-radius:10px;width:44px;height:44px;flex:none;font-size:18px}
+  .gedit .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .checks{display:flex;gap:16px;margin-top:8px;font-size:13.5px;color:var(--mut)}
+  .checks label{display:flex;align-items:center;gap:6px;min-height:32px}
+  .checks input{width:18px;height:18px;accent-color:var(--acc)}
+  .add-row{display:flex;gap:8px;flex-wrap:wrap}
+  .acts{display:flex;gap:8px;margin-top:18px;align-items:center;flex-wrap:wrap}
+  .acts .sp{flex:1}
+  .pick{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .pick li label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #f3ece2;min-height:48px}
+  .pick li:first-child label{border-top:0}
+  .pick li.gh{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);font-weight:700;padding:10px 12px 4px;background:#fbf7f1}
+  .pick input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+  .pick span{flex:1;min-width:0}
+  .pick small{display:block;color:var(--mut);font-size:12px}
+  .pick-cnt{font-size:13.5px;color:var(--mut);margin:0 0 10px}
+
+  #toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2d2427;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:#8c2a1e;border-radius:14px}
+  .skel{height:150px;border-radius:var(--r);background:linear-gradient(90deg,#f1e9de,#f9f4ee,#f1e9de);background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+
+  footer{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);padding-top:18px;padding-bottom:56px;border-top:1px solid var(--line);margin-top:22px}
+  footer a{font-weight:700;text-decoration:none}
+  footer .sp{flex:1}
+  footer button{background:none;border:1px solid #e2d5c6;border-radius:99px;padding:7px 14px;font-size:13px;min-height:36px}
+
+  @media (max-width:900px){
+    .tables-wrap{grid-template-columns:1fr}
+    .unseated{position:static;order:-1}
+  }
+  @media (max-width:640px){
+    .wrap{padding-left:12px;padding-right:12px}
+    .brand-row{gap:11px}
+    .mono{width:44px;height:44px;font-size:14px}
+    .brand h1{font-size:21px}
+    .sync .lbl{display:none}
+    .btn-new{padding:10px 14px}
+    .btn-new .long{display:none}
+    nav.tabs button{padding:9px 10px 11px;letter-spacing:.06em}
+    .counts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .cnt{padding:10px 8px;text-align:center;border-radius:13px}
+    .cnt .k{font-size:9.5px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cnt .v{font-size:26px}
+    .cnt .s{display:none}
+    .sum-grid{grid-template-columns:1fr}
+    .hb{grid-template-columns:minmax(0,120px) minmax(0,1fr) 30px}
+    .toolbar .chips{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .toolbar .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none}
+    dialog.sheet,dialog.sheet.small{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:92vh}
+    dialog form{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+    .gedit .grid3{grid-template-columns:1fr 1fr}
+    .gedit .grid3 .diet-in{grid-column:1/-1}
+    .banner{font-size:13px;padding:8px 12px}
+    .banner span{min-width:100%}
+    .meals-strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
+    .meals-strip::-webkit-scrollbar{display:none}
+    .meal-chip{flex:none}
+    .when-long{display:none}
+    .when-short{display:inline}
+    .tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .tcard{padding:12px 10px}
+    .t-h button.tname{font-size:17px}
+    .t-svg{width:100%;max-width:150px;height:auto}
+    .seated li{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand-row">
+      <div class="mono" id="mono" aria-hidden="true">💍</div>
+      <div class="brand"><h1 id="couple">Wedding Guests</h1><small id="when">Guest list &amp; RSVPs</small></div>
+      <div class="hdr-r">
+        <div class="sync" role="status"><span class="dot" id="syncDot"></span><span class="lbl" id="syncLbl">Connecting…</span></div>
+        <button class="btn-new" id="bNew" type="button">＋<span class="long"> Add guests</span></button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Views">
+      <button type="button" data-v="guests" class="on">Guests</button>
+      <button type="button" data-v="tables">Tables</button>
+      <button type="button" data-v="summary">Summary</button>
+      <button type="button" data-v="settings">Settings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="alert" id="expired" hidden><span style="flex:1">Your session has expired. Sign in again to keep saving.</span><button class="btn ghost" id="bRelogin" type="button">Sign in again</button></div>
+  <div class="banner" id="demo" hidden>
+    <span>💐 This is a sample wedding. Change RSVPs, seat guests, then make it yours.</span>
+    <button class="lnk" type="button" id="bReset">Reset sample data</button>
+    <button class="lnk" type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <div id="countsBox">
+    <section class="counts" id="counts" aria-label="Live counts"></section>
+    <div class="rbar" id="rbar" aria-hidden="true"></div>
+  </div>
+
+  <!-- GUESTS -->
+  <section id="v-guests">
+    <div class="meals-strip" id="mealsStrip" aria-label="Meal choices so far"></div>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search guests or households" aria-label="Search guests" autocomplete="off">
+      </div>
+      <div class="chips" id="sideF" role="group" aria-label="Side"></div>
+    </div>
+    <div class="toolbar"><div class="chips" id="rsvpF" role="group" aria-label="RSVP status"></div></div>
+    <div class="parties" id="plist"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </section>
+
+  <!-- TABLES -->
+  <section id="v-tables" hidden>
+    <div class="sec-h"><div><h2>Seating</h2><span id="tSum"></span></div><button class="btn ghost" type="button" id="bAddTable">＋ Add table</button></div>
+    <div class="tables-wrap">
+      <div class="tgrid" id="tgrid"></div>
+      <aside class="unseated" id="unseated"></aside>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="v-summary" hidden>
+    <div class="sum-grid">
+      <div class="card"><h2>Responses</h2><p id="respTxt"></p><div class="donut-row" id="donut"></div></div>
+      <div class="card"><h2>Meals for the caterer</h2><p>Attending guests only.</p><div id="mealBars"></div></div>
+      <div class="card"><h2>By side</h2><p>Attending out of invited.</p><div id="sideBars"></div></div>
+      <div class="card"><h2>Dietary notes</h2><p id="dietTxt"></p><ul class="diet" id="dietList"></ul></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <div class="card">
+      <h2>The wedding</h2>
+      <p>Names, date and the meal options your guests choose from.</p>
+      <form id="setForm" novalidate>
+        <div class="grid2">
+          <label class="f">Partner A<input id="sA" maxlength="40" placeholder="e.g. Emma"></label>
+          <label class="f">Partner B<input id="sB" maxlength="40" placeholder="e.g. James"></label>
+          <label class="f">Wedding date<input id="sDate" type="date"></label>
+          <label class="f">RSVP by<input id="sRsvp" type="date"></label>
+          <label class="f full">Venue<input id="sVenue" maxlength="80" placeholder="Where it happens"></label>
+          <label class="f full">Meal options (one per line)<textarea id="sMeals" rows="4"></textarea></label>
+        </div>
+        <div class="acts"><span class="sp"></span><button class="btn primary" type="submit" id="bSaveSet">Save</button></div>
+      </form>
+    </div>
+    <div class="card" id="teamCard">
+      <h2>Plan it together</h2>
+      <p id="teamTxt">Invite your partner or your wedding planner. They see the same guest list and can update RSVPs and seating.</p>
+      <form class="row" id="invForm" novalidate>
+        <label class="f">Email address<input id="invEmail" type="email" placeholder="name@example.com" autocomplete="email" inputmode="email"></label>
+        <button class="btn primary" type="submit" id="bInvite">Send invite</button>
+      </form>
+      <p class="hint" id="invMsg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>Sample data</h2>
+      <p>Bring back the sample wedding, or remove it and keep only the guests you added yourself.</p>
+      <div class="row"><button class="btn ghost" type="button" id="bReset2">Reset sample data</button><button class="btn dangerline" type="button" id="bClear2">Delete sample data</button></div>
+    </div>
+    <div class="card"><h2>Account</h2><p id="acct">—</p></div>
+  </section>
+
+  <footer>
+    <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+    <span class="sp"></span>
+    <button type="button" id="switch">Switch project</button>
+    <button type="button" id="logout">Log out</button>
+  </footer>
+</main>
+
+<div id="pop" hidden role="menu"></div>
+
+<!-- party dialog -->
+<dialog class="sheet" id="pDlg" aria-labelledby="pTitle">
+  <form id="pForm" novalidate>
+    <div class="sh-head"><div><h3 id="pTitle">New household</h3><p>A household is everyone on one invitation.</p></div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="grid2">
+      <label class="f full">Household name<input id="pName" maxlength="70" placeholder="e.g. The Johnson Family" autocomplete="off"></label>
+      <div class="full"><div class="f" style="font-size:13px;font-weight:650;color:#4c3f43;margin-bottom:5px">Side</div><div class="seg" id="pSide" role="group" aria-label="Side"></div></div>
+      <label class="f">Email<input id="pEmail" type="email" maxlength="80" autocomplete="off"></label>
+      <label class="f">Phone<input id="pPhone" type="tel" maxlength="30" autocomplete="off"></label>
+      <label class="f full">Notes<input id="pNotes" maxlength="160" placeholder="Address, who to ask, anything to remember"></label>
+    </div>
+    <div class="glabel">Guests</div>
+    <div id="gRows"></div>
+    <div class="add-row">
+      <button type="button" class="btn ghost" id="bAddGuest">＋ Guest</button>
+      <button type="button" class="btn ghost" id="bAddPlus">＋ Plus-one</button>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn dangerline" id="pDel">Delete</button>
+      <span class="sp"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="pSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- table dialog -->
+<dialog class="sheet small" id="tDlg" aria-labelledby="tTitle">
+  <form id="tForm" novalidate>
+    <div class="sh-head"><div><h3 id="tTitle">New table</h3></div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="grid2">
+      <label class="f">Table name<input id="tName" maxlength="40" autocomplete="off"></label>
+      <label class="f">Seats<input id="tCap" type="number" min="1" max="40" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="acts"><button type="button" class="btn dangerline" id="tDel">Delete</button><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary" id="tSave">Save</button></div>
+  </form>
+</dialog>
+
+<!-- seat picker -->
+<dialog class="sheet small" id="sDlg" aria-labelledby="sTitle">
+  <form id="sForm" novalidate>
+    <div class="sh-head"><div><h3 id="sTitle">Seat guests</h3><p>Tick who sits at this table.</p></div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <p class="pick-cnt" id="sCnt"></p>
+    <ul class="pick" id="sList"></ul>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary" id="sSave">Save seating</button></div>
+  </form>
+</dialog>
+
+<!-- confirm -->
+<dialog class="sheet small" id="askDlg" aria-labelledby="askTitle">
+  <form id="askForm">
+    <div class="sh-head"><div><h3 id="askTitle"></h3><p id="askText"></p></div></div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="submit" class="btn danger" id="askOk">Delete</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '19490173-f57c-4586-94c0-b54ece43c3fe',
+  appName: 'Wedding Guests',
+  locale: 'en'
+});
+const C = {
+  parties: db.collection('parties'),
+  tables: db.collection('tables'),
+  settings: db.collection('settings')
+};
+const S = { parties: [], tables: [], settings: null, view: 'guests', side: 'all', rsvp: 'all', q: '', loaded: false };
+const DEFAULT_MEALS = ['Filet mignon', 'Herb-crusted salmon', 'Wild mushroom risotto', "Kids' chicken tenders"];
+const RSVP = { attending: 'Attending', invited: 'Invited', noreply: 'No reply', declined: 'Declined' };
+const RSVP_COLOR = { attending: 'var(--att)', invited: 'var(--inv)', noreply: 'var(--nor)', declined: 'var(--dec)' };
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const longDate = s => parseDay(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const daysUntil = s => Math.round((parseDay(s) - parseDay(isoDay(new Date()))) / 86400000);
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const uid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const replace = (arr, rec) => { const i = arr.findIndex(x => x.id === rec.id); if (i >= 0) arr[i] = rec; else arr.push(rec); };
+const set = () => (S.settings && S.settings.data) || {};
+const meals = () => (Array.isArray(set().meals) && set().meals.length ? set().meals : DEFAULT_MEALS);
+const nameA = () => set().partnerA || 'Partner A';
+const nameB = () => set().partnerB || 'Partner B';
+const sideName = s => s === 'a' ? nameA() : s === 'b' ? nameB() : 'Both';
+const guestsOf = p => Array.isArray(p.data.guests) ? p.data.guests : [];
+const allGuests = () => S.parties.flatMap(p => guestsOf(p).map(g => ({ p, g })));
+const tableById = id => S.tables.find(t => t.id === id);
+const sortedTables = () => [...S.tables].sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99) || String(a.data.name).localeCompare(String(b.data.name), 'en', { numeric: true }));
+const guestName = g => g.name || (g.plusOne ? 'Plus-one (name TBD)' : 'Guest');
+const seatedAt = (tid) => allGuests().filter(x => x.g.table === tid && x.g.rsvp !== 'declined');
+const initials = s => String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+/* ---------- toast + confirm ---------- */
+let toastT;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), err ? 5200 : 2600);
+}
+function ask(title, text, okLabel = 'Delete', danger = true) {
+  return new Promise(res => {
+    const d = $('#askDlg');
+    $('#askTitle').textContent = title; $('#askText').textContent = text;
+    const ok = $('#askOk'); ok.textContent = okLabel; ok.className = 'btn ' + (danger ? 'danger' : 'primary');
+    const done = v => { if (d.open) d.close(); res(v); };
+    $('#askForm').onsubmit = e => { e.preventDefault(); done(true); };
+    $('#askNo').onclick = () => done(false);
+    d.oncancel = () => res(false);
+    d.showModal(); ok.focus();
+  });
+}
+
+/* ---------- errors (401 / 409 / 429) ---------- */
+let pausedUntil = 0;
+function handleError(e) {
+  const st = e && e.status;
+  if (st === 409) {
+    toast('Someone else changed this at the same time. I reloaded the latest list. Please try again.', true);
+    loadAll().catch(() => {});
+  } else if (st === 429) {
+    const secs = Math.max(5, Math.ceil(Number(e.details && e.details.retryAfter) || 30));
+    pausedUntil = Date.now() + secs * 1000;
+    toast(`Too many changes in a short time. Please wait ${secs} seconds and try again.`, true);
+  } else if (st === 401) {
+    $('#expired').hidden = false;
+    toast('Your session has expired. Please sign in again.', true);
+  } else if (st === 403) {
+    toast('You do not have access to do this. Ask the owner of the list.', true);
+  } else if (st === 404) {
+    toast('That was deleted on another device. I reloaded the list.', true);
+    loadAll().catch(() => {});
+  } else if (e instanceof TypeError || !navigator.onLine) {
+    toast('Could not save: no connection. Check your internet and try again.', true);
+  } else {
+    toast((e && e.message) || 'Something went wrong. Please try again.', true);
+  }
+  console.warn('[wedding-guests]', e);
+}
+function paused() {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, true); return true; }
+  return false;
+}
+async function guard(btn, fn) {
+  if (paused()) return;
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { handleError(e); } finally { if (btn) btn.disabled = false; }
+}
+// One write at a time per household, so quick taps always send the latest version.
+const queues = {};
+function enqueue(id, fn) { const p = (queues[id] || Promise.resolve()).then(fn, fn); queues[id] = p.catch(() => {}); return p; }
+async function updateParty(id, mutate) {
+  return enqueue(id, async () => {
+    const cur = S.parties.find(p => p.id === id);
+    if (!cur) throw Object.assign(new Error('Not found'), { status: 404 });
+    const data = JSON.parse(JSON.stringify(cur.data));
+    mutate(data);
+    const rec = await C.parties.update(cur.id, data, { version: cur.version });
+    replace(S.parties, rec);
+    return rec;
+  });
+}
+
+/* ---------- connection ---------- */
+function setSync(state) {
+  $('#syncDot').className = 'dot' + (state === 'connected' ? ' ok' : state === 'expired' || state === 'disconnected' ? ' bad' : '');
+  $('#syncLbl').textContent = { connected: 'Saved', connecting: 'Connecting…', expired: 'Session expired', disconnected: 'Not connected' }[state] || state;
+  if (state === 'expired') $('#expired').hidden = false;
+  if (state === 'connected') $('#expired').hidden = true;
+}
+db.on('status', setSync);
+
+async function loadAll() {
+  const [pa, ta, st] = await Promise.all([C.parties.listAll(), C.tables.listAll(), C.settings.listAll()]);
+  S.parties = pa; S.tables = ta; S.settings = st[0] || null; S.loaded = true;
+  render();
+}
+
+/* ---------- sample data ---------- */
+// [household, side, notes, [[name, rsvp, meal index (-1 none), dietary, child, plusOne, table index (-1 none)]]]
+const SAMPLE_TABLES = [['Head Table', 6], ['Table 1', 8], ['Table 2', 8], ['Table 3', 8], ['Table 4', 8], ['Table 5', 8], ['Table 6', 8]];
+const SAMPLE_PARTIES = [
+  ['The Carter Family', 'a', "Emma's parents", [['Robert Carter', 'attending', 0, '', 0, 0, 1], ['Linda Carter', 'attending', 1, 'No shellfish', 0, 0, 1]]],
+  ['The Bennett Family', 'b', "James's parents", [['Michael Bennett', 'attending', 0, '', 0, 0, 2], ['Susan Bennett', 'attending', 2, 'Vegetarian', 0, 0, 2]]],
+  ['Sophie Turner', 'a', 'Maid of honor', [['Sophie Turner', 'attending', 1, '', 0, 0, 0], ['Daniel Reyes', 'attending', 0, '', 0, 1, 0]]],
+  ['Ryan Brooks', 'b', 'Best man', [['Ryan Brooks', 'attending', 0, '', 0, 0, 0], ['', 'invited', -1, '', 0, 1, -1]]],
+  ['The Nguyen Family', 'a', '', [['Kevin Nguyen', 'attending', 0, '', 0, 0, 3], ['Amy Nguyen', 'attending', 1, 'Gluten-free', 0, 0, 3], ['Lily Nguyen', 'attending', 3, '', 1, 0, 3], ['Max Nguyen', 'attending', 3, 'Peanut allergy', 1, 0, 3]]],
+  ['Grandma Rose', 'a', 'Needs a seat near the exit', [['Rose Carter', 'attending', 2, 'Soft foods, no nuts', 0, 0, 1]]],
+  ['The Patel Family', 'b', '', [['Raj Patel', 'attending', 0, '', 0, 0, 4], ['Priya Patel', 'attending', 2, 'Vegetarian', 0, 0, 4]]],
+  ['Olivia & Ethan Price', 'a', 'College friends', [['Olivia Price', 'attending', 1, '', 0, 0, 3], ['Ethan Price', 'attending', 0, '', 0, 0, 3]]],
+  ['Marcus Johnson', 'b', '', [['Marcus Johnson', 'attending', 0, '', 0, 0, 4], ['Jasmine Lee', 'attending', 1, 'Dairy-free', 0, 1, 4]]],
+  ['The Garcia Family', 'both', 'Neighbors', [['Carlos Garcia', 'invited', -1, '', 0, 0, -1], ['Maria Garcia', 'invited', -1, '', 0, 0, -1], ['Sofia Garcia', 'invited', -1, '', 1, 0, -1]]],
+  ['Hannah Kim', 'a', 'Studying abroad', [['Hannah Kim', 'declined', -1, '', 0, 0, -1]]],
+  ['Uncle Tom & Aunt Carol', 'b', '', [['Tom Bennett', 'attending', 0, '', 0, 0, 2], ['Carol Bennett', 'attending', 1, '', 0, 0, 2]]],
+  ['Chloe Martin', 'a', '', [['Chloe Martin', 'invited', -1, '', 0, 0, -1], ['', 'invited', -1, '', 0, 1, -1]]],
+  ['The Wilsons', 'b', 'Sent a reminder text', [['David Wilson', 'noreply', -1, '', 0, 0, -1], ['Karen Wilson', 'noreply', -1, '', 0, 0, -1]]],
+  ['Jake & Megan Foster', 'both', '', [['Jake Foster', 'attending', 0, '', 0, 0, 5], ['Megan Foster', 'attending', 2, 'Vegan', 0, 0, 5]]],
+  ['Prof. Alan Hughes', 'b', '', [['Alan Hughes', 'declined', -1, '', 0, 0, -1]]],
+  ['Zoe Adams', 'a', 'Bridesmaid', [['Zoe Adams', 'attending', 1, '', 0, 0, 0]]],
+  ['The Rivera Family', 'b', '', [['Luis Rivera', 'attending', 0, '', 0, 0, -1], ['Ana Rivera', 'attending', -1, '', 0, 0, -1]]],
+  ['Noah Clark', 'b', 'Work friend', [['Noah Clark', 'invited', -1, '', 0, 0, -1]]],
+  ['Emily & Sam Ward', 'a', '', [['Emily Ward', 'declined', -1, '', 0, 0, -1], ['Sam Ward', 'declined', -1, '', 0, 0, -1]]]
+];
+async function chunked(items, fn, size = 10) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
+  return out;
+}
+async function seedSample(run) {
+  const pre = `sample:${run}:`;
+  const wd = new Date(); wd.setDate(wd.getDate() + 80); wd.setDate(wd.getDate() + ((6 - wd.getDay() + 7) % 7)); // a Saturday ~12 weeks out
+  const rsvp = new Date(wd); rsvp.setDate(rsvp.getDate() - 42);
+  const settings = { partnerA: 'Emma', partnerB: 'James', date: isoDay(wd), rsvpBy: isoDay(rsvp), venue: 'Rosewood Manor, Napa Valley', meals: DEFAULT_MEALS, sample: true };
+  if (S.settings) S.settings = await C.settings.update(S.settings.id, { ...S.settings.data, ...settings }, { version: S.settings.version });
+  else S.settings = await C.settings.add(settings, { idempotencyKey: pre + 'settings' });
+  const tables = await chunked(SAMPLE_TABLES.map((t, i) => [t, i]), ([t, i]) => C.tables.add({ name: t[0], capacity: t[1], order: i, sample: true }, { idempotencyKey: pre + 'table:' + i }));
+  await chunked(SAMPLE_PARTIES.map((p, i) => [p, i]), ([p, i]) => C.parties.add({
+    name: p[0], side: p[1], email: '', phone: '', notes: p[2], sample: true,
+    guests: p[3].map((g, j) => ({ id: `s${i}_${j}`, name: g[0], rsvp: g[1], meal: g[2] >= 0 ? DEFAULT_MEALS[g[2]] : '', diet: g[3], child: !!g[4], plusOne: !!g[5], table: g[6] >= 0 ? tables[g[6]].id : '' }))
+  }, { idempotencyKey: pre + 'party:' + i }));
+}
+async function removeSample() {
+  await chunked(S.parties.filter(r => r.data.sample), r => C.parties.remove(r.id, { version: r.version }));
+  const gone = S.tables.filter(r => r.data.sample);
+  await chunked(gone, r => C.tables.remove(r.id, { version: r.version }));
+  // un-seat your own guests from sample tables that no longer exist
+  const ids = new Set(gone.map(t => t.id));
+  for (const p of S.parties.filter(r => !r.data.sample && guestsOf(r).some(g => ids.has(g.table)))) {
+    await updateParty(p.id, d => d.guests.forEach(g => { if (ids.has(g.table)) g.table = ''; }));
+  }
+  // keep the settings record (it also tells the app not to seed again)
+  if (S.settings && S.settings.data.sample) S.settings = await C.settings.update(S.settings.id, { partnerA: '', partnerB: '', date: '', rsvpBy: '', venue: '', meals: DEFAULT_MEALS, sample: false }, { version: S.settings.version });
+}
+let lastReset = 0;
+async function resetSample(btn) {
+  if (Date.now() - lastReset < 20000) { toast('Sample data was just reset. Give it a few seconds.'); return; }
+  if (!await ask('Reset sample data?', 'The sample wedding (Emma & James) comes back with fresh guests and tables. Households you added yourself stay.', 'Reset', false)) return;
+  await guard(btn, async () => {
+    lastReset = Date.now(); setSync('connecting');
+    await removeSample(); await loadAll();
+    await seedSample('r' + Date.now().toString(36));
+    await loadAll(); setSync('connected');
+    S.side = 'all'; S.rsvp = 'all'; S.q = ''; $('#q').value = ''; show('guests');
+    toast('Sample wedding restored');
+  });
+  setSync(db.isConnected() ? 'connected' : 'disconnected');
+}
+async function clearSample(btn) {
+  if (!await ask('Delete sample data?', 'The sample households, tables and names are removed. Anything you added yourself stays.', 'Delete sample data')) return;
+  await guard(btn, async () => {
+    await removeSample(); await loadAll();
+    show('settings');
+    toast('Sample data deleted. Start by adding your names and date.');
+  });
+}
+
+/* ---------- rendering ---------- */
+function counts() {
+  const all = allGuests().map(x => x.g);
+  const c = { total: all.length, attending: 0, invited: 0, noreply: 0, declined: 0 };
+  for (const g of all) c[g.rsvp in c ? g.rsvp : 'invited']++;
+  c.pending = c.invited + c.noreply;
+  c.seated = allGuests().filter(x => x.g.rsvp === 'attending' && tableById(x.g.table)).length;
+  return c;
+}
+function render() {
+  if (!S.loaded) return;
+  const st = set();
+  const anySample = S.parties.some(r => r.data.sample) || S.tables.some(r => r.data.sample) || !!st.sample;
+  $('#demo').hidden = !anySample;
+  const named = st.partnerA || st.partnerB;
+  $('#couple').textContent = named ? `${nameA()} & ${nameB()}` : 'Our Wedding';
+  $('#mono').textContent = named ? `${initials(nameA())[0]}&${initials(nameB())[0]}` : '💍';
+  let when = 'Add your names and date in Settings';
+  if (st.date) {
+    const d = daysUntil(st.date);
+    when = `${longDate(st.date)}${st.venue ? ' · ' + st.venue : ''}`;
+    const short = parseDay(st.date).toLocaleDateString('en-US', { weekday: 'short' }) + ', ' + fmtDate(st.date);
+    $('#when').innerHTML = `<span class="when-long">${esc(when)}</span><span class="when-short">${esc(short)}</span>` + (d > 0 ? ` · <b>${plural(d, 'day')} to go</b>` : d === 0 ? ' · <b>Today!</b>' : '');
+  } else $('#when').textContent = when;
+  document.title = (named ? `${nameA()} & ${nameB()} · ` : '') + 'Wedding Guests';
+  renderCounts();
+  $('#countsBox').hidden = S.view === 'settings';
+  if (S.view === 'guests') renderGuests();
+  if (S.view === 'tables') renderTables();
+  if (S.view === 'summary') renderSummary();
+  if (S.view === 'settings') renderSettings();
+}
+function renderCounts() {
+  const c = counts(), st = set();
+  const dl = st.rsvpBy ? daysUntil(st.rsvpBy) : null;
+  $('#counts').innerHTML = `
+    <div class="cnt a"><div class="k">Attending</div><div class="v">${c.attending}</div><div class="s">of ${plural(c.total, 'guest')} invited</div></div>
+    <div class="cnt p"><div class="k">Awaiting</div><div class="v">${c.pending}</div><div class="s">${dl !== null && dl >= 0 ? `RSVP by ${fmtDate(st.rsvpBy)} · ${plural(dl, 'day')} left` : c.noreply ? `${c.noreply} marked no reply` : 'no answer yet'}</div></div>
+    <div class="cnt d"><div class="k">Declined</div><div class="v">${c.declined}</div><div class="s">can't make it</div></div>
+    <div class="cnt t"><div class="k">Seated</div><div class="v">${c.seated}<span style="font-size:.55em;color:var(--mut)">/${c.attending}</span></div><div class="s">${plural(S.tables.length, 'table')} · ${S.tables.reduce((t, r) => t + (+r.data.capacity || 0), 0)} seats</div></div>`;
+  const pct = n => c.total ? (n / c.total * 100).toFixed(2) + '%' : '0';
+  $('#rbar').innerHTML = `<i style="width:${pct(c.attending)};background:var(--att)"></i><i style="width:${pct(c.declined)};background:#c79c9a"></i><i style="width:${pct(c.noreply)};background:#a69cc0"></i>`;
+}
+function mealCounts() {
+  const m = {}; let none = 0;
+  for (const { g } of allGuests()) if (g.rsvp === 'attending') { if (g.meal) m[g.meal] = (m[g.meal] || 0) + 1; else none++; }
+  return { m, none };
+}
+function renderGuests() {
+  // filters
+  const sides = [['all', 'Everyone'], ['a', nameA() + "'s side"], ['b', nameB() + "'s side"], ['both', 'Both']];
+  $('#sideF').innerHTML = sides.map(([k, l]) => `<button type="button" class="chip ${S.side === k ? 'on' : ''}" data-side="${k}">${esc(l)}</button>`).join('');
+  const c = counts();
+  const rs = [['all', 'All', c.total], ['attending', 'Attending', c.attending], ['pending', 'Awaiting reply', c.pending], ['declined', 'Declined', c.declined], ['noreply', 'No reply', c.noreply]];
+  $('#rsvpF').innerHTML = rs.map(([k, l, n]) => `<button type="button" class="chip ${S.rsvp === k ? 'on' : ''}" data-rsvp="${k}">${l}<span class="n">${n}</span></button>`).join('');
+  const { m, none } = mealCounts();
+  $('#mealsStrip').innerHTML = meals().filter(x => m[x]).map(x => `<span class="meal-chip"><b>${m[x]}</b>${esc(x)}</span>`).join('') + (none ? `<span class="meal-chip"><b>${none}</b>meal not chosen</span>` : '');
+
+  const q = norm(S.q.trim());
+  const match = g => S.rsvp === 'all' || (S.rsvp === 'pending' ? (g.rsvp === 'invited' || g.rsvp === 'noreply') : g.rsvp === S.rsvp);
+  const list = S.parties.filter(p => {
+    if (S.side !== 'all' && p.data.side !== S.side) return false;
+    const gs = guestsOf(p);
+    if (S.rsvp !== 'all' && !gs.some(match)) return false;
+    if (q && !norm([p.data.name, p.data.notes, ...gs.map(g => g.name)].join(' ')).includes(q)) return false;
+    return true;
+  }).sort((a, b) => String(a.data.name).replace(/^the\s+/i, '').localeCompare(String(b.data.name).replace(/^the\s+/i, '')));
+  const el = $('#plist');
+  if (!S.parties.length) { el.innerHTML = `<div class="empty"><b>Your guest list is empty</b>Add the first household: a couple, a family or a single friend.<br><br><button class="btn primary" type="button" data-new>＋ Add guests</button></div>`; return; }
+  if (!list.length) { el.innerHTML = `<div class="empty"><b>No one matches</b>Try another search or filter.</div>`; return; }
+  el.innerHTML = list.map(p => {
+    const gs = guestsOf(p).filter(g => S.rsvp === 'all' || match(g));
+    const all = guestsOf(p), att = all.filter(g => g.rsvp === 'attending').length;
+    return `<article class="party" data-pid="${p.id}">
+      <div class="party-h">
+        <button type="button" class="pname" data-act="edit"><span>${esc(p.data.name || 'Unnamed')}</span><small>${plural(all.length, 'guest')}${att ? ` · ${att} attending` : ''}${p.data.notes ? ' · ' + esc(p.data.notes) : ''}</small></button>
+        <span class="side ${esc(p.data.side || 'both')}">${esc(sideName(p.data.side))}</span>
+        <button type="button" class="edit-btn" data-act="edit" aria-label="Edit ${esc(p.data.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      </div>
+      <ul class="glist">${gs.map(g => {
+        const t = tableById(g.table);
+        const bits = [];
+        if (g.rsvp === 'attending') bits.push(g.meal ? '🍽 ' + esc(g.meal) : '<i>meal not chosen</i>');
+        if (g.diet) bits.push(esc(g.diet));
+        if (t && g.rsvp !== 'declined') bits.push('🪑 ' + esc(t.data.name));
+        return `<li class="g"><div class="gtxt"><b>${esc(guestName(g))}</b>${g.plusOne ? '<span class="badge">Plus-one</span>' : ''}${g.child ? '<span class="badge">Child</span>' : ''}<small>${bits.join(' · ') || '&nbsp;'}</small></div>
+          <button type="button" class="pill ${esc(g.rsvp)}" data-g="${esc(g.id)}" aria-haspopup="menu" aria-label="RSVP for ${esc(guestName(g))}: ${RSVP[g.rsvp] || ''}">${RSVP[g.rsvp] || 'Invited'}</button></li>`;
+      }).join('')}</ul>
+    </article>`;
+  }).join('');
+}
+function tableSvg(t, n) {
+  const cap = Math.max(1, +t.data.capacity || 0), head = /head/i.test(t.data.name || '');
+  let seats = '';
+  const col = i => i < n ? (i < cap ? 'var(--acc)' : '#c0392b') : '#fff';
+  const total = Math.max(cap, n);
+  if (head) {
+    const top = Math.ceil(total / 2);
+    for (let i = 0; i < total; i++) {
+      const row = i < top ? 0 : 1, k = row ? i - top : i, cnt = row ? total - top : top;
+      const x = 75 - (cnt - 1) * 11 + k * 22, y = row ? 92 : 26;
+      seats += `<circle cx="${x}" cy="${y}" r="8" fill="${col(i)}" stroke="#c9a96e" stroke-width="1.5"/>`;
+    }
+    return `<svg class="t-svg" viewBox="0 0 150 118" aria-hidden="true"><rect x="${75 - Math.max(30, top * 11 + 4)}" y="42" width="${2 * Math.max(30, top * 11 + 4)}" height="34" rx="8" fill="#fbf4e8" stroke="#c9a96e" stroke-width="1.5"/>${seats}</svg>`;
+  }
+  for (let i = 0; i < total; i++) {
+    const a = -Math.PI / 2 + i / total * Math.PI * 2;
+    seats += `<circle cx="${(75 + Math.cos(a) * 46).toFixed(1)}" cy="${(59 + Math.sin(a) * 46).toFixed(1)}" r="8" fill="${col(i)}" stroke="#c9a96e" stroke-width="1.5"/>`;
+  }
+  return `<svg class="t-svg" viewBox="0 0 150 118" aria-hidden="true"><circle cx="75" cy="59" r="30" fill="#fbf4e8" stroke="#c9a96e" stroke-width="1.5"/><text x="75" y="64" text-anchor="middle" font-size="15" fill="#9a4a57" font-family="Georgia,serif">${n}/${cap}</text>${seats}</svg>`;
+}
+function renderTables() {
+  const tabs = sortedTables(), c = counts();
+  const seats = S.tables.reduce((t, r) => t + (+r.data.capacity || 0), 0);
+  $('#tSum').textContent = `${c.seated} of ${c.attending} attending guests seated · ${plural(tabs.length, 'table')} · ${seats} seats`;
+  $('#tgrid').innerHTML = tabs.length ? tabs.map(t => {
+    const sat = seatedAt(t.id), cap = +t.data.capacity || 0;
+    const cls = sat.length > cap ? 'over' : sat.length === cap ? 'full' : '';
+    return `<div class="tcard ${cls}" data-tid="${t.id}">
+      <div class="t-h"><button type="button" class="tname" data-act="tedit">${esc(t.data.name)}</button><span class="t-cap">${sat.length > cap ? `${sat.length - cap} over` : sat.length === cap ? 'Full' : `${cap - sat.length} free`}</span></div>
+      ${tableSvg(t, sat.length)}
+      ${sat.length ? `<ul class="seated">${sat.map(x => `<li>${esc(guestName(x.g))}<button type="button" data-unseat="${x.p.id}|${esc(x.g.id)}" aria-label="Remove ${esc(guestName(x.g))} from ${esc(t.data.name)}">×</button></li>`).join('')}</ul>` : '<p class="t-empty">No one seated yet</p>'}
+      <button type="button" class="btn-line" data-act="seat">＋ Seat guests</button>
+    </div>`;
+  }).join('') : `<div class="empty"><b>No tables yet</b>Add your tables with how many seats each has, then seat your guests.</div>`;
+  const un = allGuests().filter(x => x.g.rsvp === 'attending' && !tableById(x.g.table));
+  const opts = tabs.map(t => `<option value="${t.id}">${esc(t.data.name)} (${seatedAt(t.id).length}/${t.data.capacity})</option>`).join('');
+  $('#unseated').innerHTML = `<h3>Not seated yet</h3><p>${un.length ? `${plural(un.length, 'attending guest')} without a table.` : 'Every attending guest has a seat. 🎉'}</p>` +
+    un.map(x => `<div class="us-row"><span>${esc(guestName(x.g))}<small>${esc(x.p.data.name)}</small></span>${tabs.length ? `<select data-seat="${x.p.id}|${esc(x.g.id)}" aria-label="Table for ${esc(guestName(x.g))}"><option value="">Seat at…</option>${opts}</select>` : ''}</div>`).join('');
+}
+function renderSummary() {
+  const c = counts();
+  $('#respTxt').textContent = c.total ? `${Math.round((c.attending + c.declined) / c.total * 100)}% of guests have answered.` : 'No guests yet.';
+  // donut
+  const parts = [['attending', c.attending], ['declined', c.declined], ['invited', c.invited], ['noreply', c.noreply]];
+  let off = 0, arcs = '';
+  const R = 15.9155;
+  for (const [k, n] of parts) {
+    if (!n || !c.total) continue;
+    const pct = n / c.total * 100;
+    arcs += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${RSVP_COLOR[k]}" stroke-width="5.5" stroke-dasharray="${pct.toFixed(2)} ${(100 - pct).toFixed(2)}" stroke-dashoffset="${(25 - off).toFixed(2)}"/>`;
+    off += pct;
+  }
+  $('#donut').innerHTML = `<svg viewBox="0 0 42 42" width="150" height="150" role="img" aria-label="${c.attending} attending of ${c.total}"><circle cx="21" cy="21" r="${R}" fill="none" stroke="#f1e9de" stroke-width="5.5"/>${arcs}<text x="21" y="21" text-anchor="middle" font-size="8" font-family="Georgia,serif" fill="#2d2427">${c.attending}</text><text x="21" y="27" text-anchor="middle" font-size="3.2" fill="#76686c">attending</text></svg>
+    <div class="legend">${parts.map(([k, n]) => `<div><i style="background:${RSVP_COLOR[k]}"></i>${RSVP[k]}<b>${n}</b></div>`).join('')}</div>`;
+  const { m, none } = mealCounts();
+  const rows = meals().map(x => [x, m[x] || 0]).concat(Object.keys(m).filter(x => !meals().includes(x)).map(x => [x, m[x]]));
+  if (none) rows.push(['Not chosen yet', none]);
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  $('#mealBars').innerHTML = rows.map(([l, n]) => `<div class="hb"><span class="l" title="${esc(l)}">${esc(l)}</span><span class="tr"><i style="width:${n / max * 100}%"></i></span><b>${n}</b></div>`).join('');
+  const sides = ['a', 'b', 'both'].map(s => {
+    const gs = S.parties.filter(p => (p.data.side || 'both') === s).flatMap(guestsOf);
+    return [sideName(s) + (s === 'both' ? '' : "'s side"), gs.filter(g => g.rsvp === 'attending').length, gs.length];
+  });
+  $('#sideBars').innerHTML = sides.map(([l, a, t]) => `<div class="hb"><span class="l">${esc(l)}</span><span class="tr"><i style="width:${t ? a / t * 100 : 0}%"></i></span><b>${a}/${t}</b></div>`).join('');
+  const diets = allGuests().filter(x => x.g.diet && x.g.rsvp !== 'declined');
+  $('#dietTxt').textContent = diets.length ? `${plural(diets.length, 'guest')} with notes to pass on.` : 'No dietary notes yet.';
+  $('#dietList').innerHTML = diets.map(x => `<li><b>${esc(guestName(x.g))}</b>: ${esc(x.g.diet)}<br><small>${esc(x.g.meal || 'meal not chosen')}${tableById(x.g.table) ? ' · ' + esc(tableById(x.g.table).data.name) : ''} · ${RSVP[x.g.rsvp]}</small></li>`).join('');
+}
+function renderSettings() {
+  const st = set();
+  if (!$('#setForm').contains(document.activeElement)) {
+    $('#sA').value = st.partnerA || ''; $('#sB').value = st.partnerB || '';
+    $('#sDate').value = st.date || ''; $('#sRsvp').value = st.rsvpBy || ''; $('#sVenue').value = st.venue || '';
+    $('#sMeals').value = meals().join('\n');
+  }
+  const role = db.getRole();
+  $('#invForm').hidden = role !== 'owner';
+  $('#teamTxt').textContent = role === 'owner'
+    ? 'Invite your partner or your wedding planner. They see the same guest list and can update RSVPs and seating.'
+    : 'This guest list was shared with you. Only its owner can invite more people.';
+  $('#acct').textContent = `Project: ${db.getProjectName() || '—'} · You are ${role === 'owner' ? 'the owner' : role === 'editor' ? 'a collaborator' : 'not signed in'}.`;
+}
+
+/* ---------- navigation & filters ---------- */
+function show(v) {
+  S.view = v;
+  ['guests', 'tables', 'summary', 'settings'].forEach(x => { $('#v-' + x).hidden = x !== v; });
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  closePop(); render();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { show(b.dataset.v); window.scrollTo({ top: 0 }); } });
+$('#sideF').addEventListener('click', e => { const b = e.target.closest('[data-side]'); if (b) { S.side = b.dataset.side; renderGuests(); } });
+$('#rsvpF').addEventListener('click', e => { const b = e.target.closest('[data-rsvp]'); if (b) { S.rsvp = b.dataset.rsvp; renderGuests(); } });
+$('#q').addEventListener('input', e => { S.q = e.target.value; renderGuests(); });
+
+/* ---------- RSVP popover ---------- */
+let popFor = null;
+function closePop() { $('#pop').hidden = true; popFor = null; }
+function openPop(btn, pid, gid) {
+  const p = S.parties.find(x => x.id === pid); const g = p && guestsOf(p).find(x => x.id === gid); if (!g) return;
+  popFor = { pid, gid };
+  const pop = $('#pop');
+  pop.innerHTML = Object.keys(RSVP).map(k => `<button type="button" role="menuitem" data-r="${k}" class="${g.rsvp === k ? 'on' : ''}"><i style="background:${RSVP_COLOR[k]}"></i>${RSVP[k]}</button>`).join('');
+  pop.hidden = false;
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = r.right + window.scrollX - w, top = r.bottom + window.scrollY + 6;
+  if (r.bottom + h + 10 > window.innerHeight) top = r.top + window.scrollY - h - 6;
+  pop.style.left = Math.max(8, left) + 'px'; pop.style.top = top + 'px';
+  pop.querySelector('.on, button').focus();
+}
+$('#pop').addEventListener('click', e => {
+  const b = e.target.closest('[data-r]'); if (!b || !popFor) return;
+  const { pid, gid } = popFor, val = b.dataset.r; closePop();
+  if (paused()) return;
+  updateParty(pid, d => {
+    const g = d.guests.find(x => x.id === gid); if (!g) return;
+    g.rsvp = val;
+    if (val === 'declined') g.table = '';
+    if (val === 'attending' && !g.meal && g.child && meals().some(m => /kid/i.test(m))) g.meal = meals().find(m => /kid/i.test(m));
+  }).then(rec => {
+    render();
+    const g = guestsOf(rec).find(x => x.id === gid);
+    toast(`${guestName(g)}: ${RSVP[val]}${val === 'attending' && !g.meal ? ' · choose a meal with ✎' : ''}`);
+  }).catch(handleError);
+});
+document.addEventListener('click', e => { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('[data-g]')) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+window.addEventListener('resize', closePop);
+
+$('main').addEventListener('click', e => {
+  if (e.target.closest('[data-new]')) { openParty(null); return; }
+  const pill = e.target.closest('[data-g]');
+  if (pill) { const pid = pill.closest('[data-pid]').dataset.pid; if (popFor && popFor.gid === pill.dataset.g) closePop(); else openPop(pill, pid, pill.dataset.g); return; }
+  const un = e.target.closest('[data-unseat]');
+  if (un) { const [pid, gid] = un.dataset.unseat.split('|'); seatGuest(pid, gid, ''); return; }
+  const act = e.target.closest('[data-act]'); if (!act) return;
+  const pEl = act.closest('[data-pid]'), tEl = act.closest('[data-tid]');
+  if (act.dataset.act === 'edit' && pEl) openParty(S.parties.find(p => p.id === pEl.dataset.pid));
+  if (act.dataset.act === 'tedit' && tEl) openTable(tableById(tEl.dataset.tid));
+  if (act.dataset.act === 'seat' && tEl) openSeat(tableById(tEl.dataset.tid));
+});
+$('main').addEventListener('change', e => {
+  const s = e.target.closest('[data-seat]'); if (!s || !s.value) return;
+  const [pid, gid] = s.dataset.seat.split('|'); seatGuest(pid, gid, s.value);
+});
+function seatGuest(pid, gid, tid) {
+  if (paused()) return;
+  updateParty(pid, d => { const g = d.guests.find(x => x.id === gid); if (g) g.table = tid; })
+    .then(rec => { render(); const g = guestsOf(rec).find(x => x.id === gid); toast(tid ? `${guestName(g)} → ${tableById(tid).data.name}` : `${guestName(g)} removed from the table`); })
+    .catch(handleError);
+}
+
+/* ---------- household dialog ---------- */
+let editP = null, eGuests = [], eSide = 'a';
+function sideSeg() {
+  $('#pSide').innerHTML = [['a', nameA()], ['b', nameB()], ['both', 'Both']].map(([k, l]) => `<button type="button" data-s="${k}" class="${eSide === k ? 'on' : ''}">${esc(l)}</button>`).join('');
+}
+$('#pSide').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { eSide = b.dataset.s; sideSeg(); } });
+function gRows() {
+  const tabs = sortedTables();
+  $('#gRows').innerHTML = eGuests.map((g, i) => `<div class="gedit" data-i="${i}">
+    <div class="top"><label class="f">${g.plusOne ? 'Plus-one name' : 'Guest name'}<input data-k="name" value="${esc(g.name)}" maxlength="60" placeholder="${g.plusOne ? 'Leave empty if not known yet' : 'Full name'}" autocomplete="off"></label>
+      <button type="button" class="rm" data-rm="${i}" aria-label="Remove guest">×</button></div>
+    <div class="grid3">
+      <label class="f">RSVP<select data-k="rsvp">${Object.keys(RSVP).map(k => `<option value="${k}" ${g.rsvp === k ? 'selected' : ''}>${RSVP[k]}</option>`).join('')}</select></label>
+      <label class="f">Meal<select data-k="meal"><option value="">Not chosen</option>${[...new Set(meals().concat(g.meal ? [g.meal] : []))].map(m => `<option ${g.meal === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+      <label class="f">Table<select data-k="table"><option value="">No table</option>${tabs.map(t => `<option value="${t.id}" ${g.table === t.id ? 'selected' : ''}>${esc(t.data.name)}</option>`).join('')}</select></label>
+      <label class="f diet-in" style="grid-column:1/-1">Dietary notes<input data-k="diet" value="${esc(g.diet)}" maxlength="80" placeholder="Allergies, vegetarian…" autocomplete="off"></label>
+    </div>
+    <div class="checks"><label><input type="checkbox" data-k="child" ${g.child ? 'checked' : ''}> Child</label><label><input type="checkbox" data-k="plusOne" ${g.plusOne ? 'checked' : ''}> Plus-one</label></div>
+  </div>`).join('') || '<p class="hint" style="margin:0 0 10px">No guests yet: add at least one.</p>';
+}
+$('#gRows').addEventListener('input', e => {
+  const k = e.target.dataset.k, box = e.target.closest('[data-i]'); if (!k || !box) return;
+  const g = eGuests[+box.dataset.i];
+  g[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+});
+$('#gRows').addEventListener('change', e => { if (e.target.dataset.k === 'plusOne') gRows(); });
+$('#gRows').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { eGuests.splice(+b.dataset.rm, 1); gRows(); } });
+const blankGuest = plus => ({ id: uid(), name: '', rsvp: 'invited', meal: '', diet: '', child: false, plusOne: !!plus, table: '' });
+$('#bAddGuest').onclick = () => { eGuests.push(blankGuest(false)); gRows(); const ins = $$('#gRows input[data-k="name"]'); ins[ins.length - 1].focus(); };
+$('#bAddPlus').onclick = () => { eGuests.push(blankGuest(true)); gRows(); };
+function openParty(p) {
+  editP = p || null;
+  const d = p ? p.data : { name: '', side: S.side !== 'all' ? S.side : 'a', email: '', phone: '', notes: '' };
+  eGuests = p ? JSON.parse(JSON.stringify(guestsOf(p))) : [blankGuest(false)];
+  eSide = d.side || 'both';
+  $('#pTitle').textContent = p ? 'Edit household' : 'New household';
+  $('#pName').value = d.name || ''; $('#pEmail').value = d.email || ''; $('#pPhone').value = d.phone || ''; $('#pNotes').value = d.notes || '';
+  $('#pDel').hidden = !p;
+  sideSeg(); gRows();
+  $('#pDlg').showModal();
+  if (!p) $('#pName').focus();
+}
+$('#pDlg').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('#pDlg').close(); });
+$('#pForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const guests = eGuests.map(g => ({ ...g, name: g.name.trim(), diet: (g.diet || '').trim(), table: g.rsvp === 'declined' ? '' : g.table }))
+    .filter(g => g.name || g.plusOne);
+  let name = $('#pName').value.trim();
+  if (!name && guests.length === 1) name = guests[0].name;
+  if (!name) { toast('Give the household a name', true); $('#pName').focus(); return; }
+  if (!guests.length) { toast('Add at least one guest with a name', true); return; }
+  const data = { name, side: eSide, email: $('#pEmail').value.trim(), phone: $('#pPhone').value.trim(), notes: $('#pNotes').value.trim(), guests };
+  guard($('#pSave'), async () => {
+    if (editP) await updateParty(editP.id, d => Object.assign(d, data));
+    else replace(S.parties, await C.parties.add(data));
+    $('#pDlg').close(); render();
+    toast(editP ? 'Saved' : `${name} added`);
+  });
+});
+$('#pDel').addEventListener('click', async () => {
+  const p = editP && S.parties.find(x => x.id === editP.id); if (!p) return;
+  $('#pDlg').close();
+  if (!await ask(`Delete “${p.data.name}”?`, `${plural(guestsOf(p).length, 'guest')} will be removed from your list and their seats freed.`)) return;
+  guard(null, async () => {
+    await C.parties.remove(p.id, { version: p.version });
+    S.parties = S.parties.filter(x => x.id !== p.id);
+    render(); toast('Household deleted');
+  });
+});
+
+/* ---------- tables ---------- */
+let editT = null;
+function openTable(t) {
+  editT = t || null;
+  $('#tTitle').textContent = t ? 'Edit table' : 'New table';
+  $('#tName').value = t ? t.data.name : `Table ${S.tables.filter(x => !/head/i.test(x.data.name || '')).length + 1}`;
+  $('#tCap').value = t ? t.data.capacity : 8;
+  $('#tDel').hidden = !t;
+  $('#tDlg').showModal();
+}
+$('#bAddTable').onclick = () => openTable(null);
+$('#tDlg').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('#tDlg').close(); });
+$('#tForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#tName').value.trim(), cap = Math.max(1, Math.min(40, parseInt($('#tCap').value, 10) || 0));
+  if (!name) { toast('Give the table a name', true); return; }
+  guard($('#tSave'), async () => {
+    if (editT) { const cur = tableById(editT.id); replace(S.tables, await C.tables.update(cur.id, { ...cur.data, name, capacity: cap }, { version: cur.version })); }
+    else replace(S.tables, await C.tables.add({ name, capacity: cap, order: S.tables.reduce((m, t) => Math.max(m, (t.data.order ?? 0) + 1), 0) }));
+    $('#tDlg').close(); render(); toast(editT ? 'Table saved' : `${name} added`);
+  });
+});
+$('#tDel').addEventListener('click', async () => {
+  const t = editT && tableById(editT.id); if (!t) return;
+  $('#tDlg').close();
+  const n = allGuests().filter(x => x.g.table === t.id).length;
+  if (!await ask(`Delete ${t.data.name}?`, n ? `${plural(n, 'guest')} seated here will go back to “Not seated yet”.` : 'This table has no one seated.')) return;
+  guard(null, async () => {
+    for (const p of S.parties.filter(p => guestsOf(p).some(g => g.table === t.id))) await updateParty(p.id, d => d.guests.forEach(g => { if (g.table === t.id) g.table = ''; }));
+    await C.tables.remove(t.id, { version: t.version });
+    S.tables = S.tables.filter(x => x.id !== t.id);
+    render(); toast('Table deleted');
+  });
+});
+
+/* ---------- seat picker ---------- */
+let seatT = null;
+function openSeat(t) {
+  seatT = t;
+  $('#sTitle').textContent = `Seat guests · ${t.data.name}`;
+  const cand = allGuests().filter(x => x.g.rsvp !== 'declined' && (!tableById(x.g.table) || x.g.table === t.id));
+  const groups = [['Attending', cand.filter(x => x.g.rsvp === 'attending')], ['Still awaiting a reply', cand.filter(x => x.g.rsvp !== 'attending')]];
+  $('#sList').innerHTML = groups.filter(g => g[1].length).map(([h, xs]) => `<li class="gh">${h}</li>` + xs.map(x => `<li><label><input type="checkbox" value="${x.p.id}|${esc(x.g.id)}" ${x.g.table === t.id ? 'checked' : ''}><span>${esc(guestName(x.g))}<small>${esc(x.p.data.name)}${x.g.meal ? ' · ' + esc(x.g.meal) : ''}</small></span></label></li>`).join('')).join('')
+    || '<li class="gh" style="text-transform:none;letter-spacing:0;font-weight:500;padding:16px">Everyone is already seated at another table.</li>';
+  updSeatCnt();
+  $('#sDlg').showModal();
+}
+function updSeatCnt() {
+  const n = $$('#sList input:checked').length, cap = +seatT.data.capacity || 0;
+  $('#sCnt').innerHTML = `<b>${n}</b> of ${cap} seats${n > cap ? ` · <span style="color:#a8382b">${n - cap} over capacity</span>` : ''}`;
+}
+$('#sList').addEventListener('change', updSeatCnt);
+$('#sDlg').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('#sDlg').close(); });
+$('#sForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const tid = seatT.id, want = new Map();
+  $$('#sList input').forEach(i => { const [pid, gid] = i.value.split('|'); if (!want.has(pid)) want.set(pid, {}); want.get(pid)[gid] = i.checked; });
+  guard($('#sSave'), async () => {
+    let n = 0;
+    for (const [pid, gs] of want) {
+      const p = S.parties.find(x => x.id === pid);
+      const changes = guestsOf(p).filter(g => g.id in gs && (gs[g.id] ? g.table !== tid : g.table === tid));
+      if (!changes.length) continue;
+      await updateParty(pid, d => d.guests.forEach(g => { if (g.id in gs) { if (gs[g.id]) g.table = tid; else if (g.table === tid) g.table = ''; } }));
+      n += changes.length;
+    }
+    $('#sDlg').close(); render();
+    toast(n ? `Seating saved for ${seatT.data.name}` : 'No changes');
+  });
+});
+
+/* ---------- settings ---------- */
+$('#setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const ml = $('#sMeals').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const data = { ...set(), partnerA: $('#sA').value.trim(), partnerB: $('#sB').value.trim(), date: $('#sDate').value, rsvpBy: $('#sRsvp').value, venue: $('#sVenue').value.trim(), meals: ml.length ? ml : DEFAULT_MEALS };
+  guard($('#bSaveSet'), async () => {
+    S.settings = S.settings ? await C.settings.update(S.settings.id, data, { version: S.settings.version }) : await C.settings.add(data);
+    document.activeElement.blur(); render(); toast('Wedding details saved');
+  });
+});
+$('#invForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('#invEmail').value.trim(), msg = $('#invMsg');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; msg.className = 'hint'; $('#invEmail').focus(); return; }
+  guard($('#bInvite'), async () => {
+    try { await db.invite(email); }
+    catch (err) { if (err.status === 400 || err.status === 403) { msg.textContent = err.message; msg.className = 'hint'; return; } throw err; }
+    msg.textContent = `Invitation sent to ${email}. They need to accept the email from iavica, then open this app.`;
+    msg.className = 'hint ok-msg'; $('#invEmail').value = '';
+  });
+});
+$('#bReset').onclick = e => resetSample(e.currentTarget);
+$('#bReset2').onclick = e => resetSample(e.currentTarget);
+$('#bClear').onclick = e => clearSample(e.currentTarget);
+$('#bClear2').onclick = e => clearSample(e.currentTarget);
+$('#bNew').onclick = () => openParty(null);
+$('#bRelogin').onclick = () => guard($('#bRelogin'), async () => { await db.ready(); if (db.isConnected()) { $('#expired').hidden = true; await loadAll(); } });
+$('#logout').onclick = async () => { await db.logout(); location.reload(); };
+$('#switch').onclick = async () => { await db.logout(); location.reload(); };
+document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
+
+/* ---------- start ---------- */
+(async () => {
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setSync('disconnected'); $('#plist').innerHTML = `<div class="empty"><b>Not connected</b>Sign in with your email to see your guest list.<br><br><button class="btn primary" type="button" data-reload>Sign in</button></div>`; return; }
+    await loadAll();
+    if (!S.parties.length && !S.tables.length && !S.settings) {
+      setSync('connecting');
+      await seedSample('first');
+      await loadAll();
+      setSync('connected');
+    }
+  } catch (e) {
+    handleError(e);
+    $('#plist').innerHTML = `<div class="empty"><b>Could not load your guest list</b>Check your connection and reload the page.</div>`;
+  }
+})();
+</script>
+</body>
+</html>

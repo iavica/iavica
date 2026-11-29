@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weekly Meals</title>
+<meta name="theme-color" content="#fbf7f1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%97%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#fbf7f1;--card:#fff;--ink:#2a1f1a;--mut:#776860;--line:#eee3d6;--soft:#f6efe6;
+    --acc:#c0264b;--acc-d:#8f1736;--acc-l:#fbe7ec;--herb:#3f7d3a;--herb-l:#e7f3e3;
+    --b:#b86e00;--b-l:#fff1d6;--l:#2f7a4f;--l-l:#e3f4ea;--d:#4b49b6;--d-l:#e9e8fb;
+    --serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sh:0 1px 2px rgba(60,30,10,.05),0 8px 22px rgba(60,30,10,.05);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none!important}
+  .wrap{max-width:1180px;margin:0 auto;padding-left:20px;padding-right:20px}
+
+  .hdr .wrap{display:flex;align-items:center;gap:14px;padding-top:18px;padding-bottom:10px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+  .logo{width:46px;height:46px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-size:25px;box-shadow:0 4px 12px rgba(192,38,75,.28);flex:none}
+  .brand h1{font-family:var(--serif);font-size:26px;margin:0;letter-spacing:-.01em;line-height:1.1}
+  .brand small{display:block;color:var(--mut);font-size:12.5px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:9px 18px;font-weight:600;font-size:14.5px;min-height:44px;white-space:nowrap}
+  .btn:hover{background:var(--acc-d)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;color:var(--acc);border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--acc)}
+  .btn.danger{background:#fff;color:#b42318;border-color:#f2c9c4}
+  .btn.sm{min-height:36px;padding:6px 13px;font-size:13.5px}
+  .week{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .week button{width:38px;height:38px;border:0;background:transparent;border-radius:50%;font-size:20px;color:var(--mut)}
+  .week button:hover{background:var(--soft);color:var(--ink)}
+  .week span{min-width:150px;text-align:center;font-weight:650;font-size:14.5px}
+  .week .today{width:auto;border-radius:999px;font-size:13px;font-weight:600;padding:0 12px;color:var(--acc)}
+
+  .tabs{position:sticky;top:0;z-index:20;background:rgba(251,247,241,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .tabs .wrap{display:flex;gap:22px}
+  .tabs button{border:0;background:none;padding:12px 2px;font-weight:650;color:var(--mut);border-bottom:3px solid transparent;display:flex;gap:7px;align-items:center;font-size:15px}
+  .tabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+  .tabs .count{background:var(--acc);color:#fff;font-size:11.5px;border-radius:99px;padding:1px 7px;font-weight:700}
+
+  .demo{margin:14px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px dashed #e5c7a5;border-radius:14px;padding:8px 10px 8px 14px;font-size:14px;color:#6d4c2f}
+  .demo p{margin:0;flex:1;min-width:200px}
+  .demo .btn{min-height:34px;padding:5px 12px;font-size:13px;background:#fff;color:#6d4c2f;border-color:#ead3b8}
+  .notice{margin:14px auto 0;background:#fdecec;border:1px solid #f3c4c4;color:#8a1c1c;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+  main{padding-top:18px;padding-bottom:40px}
+  h2.sect{font-family:var(--serif);font-size:22px;margin:0;letter-spacing:-.01em}
+  .bar-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .bar-title p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+  .muted{color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh)}
+
+  /* planner */
+  .plan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:var(--sh)}
+  .day.today{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-l),var(--sh)}
+  .dhead{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 4px}
+  .dhead b{font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .dhead span{font-family:var(--serif);font-size:22px;font-weight:700;line-height:1}
+  .day.today .dhead b{color:var(--acc)}
+  .slot{border:0;border-radius:12px;padding:8px 9px;text-align:left;min-height:66px;display:flex;flex-direction:column;gap:2px;width:100%;position:relative}
+  .slot .k{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+  .slot .n{font-weight:600;font-size:13.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .slot .e{font-size:19px;line-height:1}
+  .slot .row1{display:flex;align-items:center;justify-content:space-between;gap:4px}
+  .slot.breakfast{background:var(--b-l)} .slot.breakfast .k{color:var(--b)}
+  .slot.lunch{background:var(--l-l)} .slot.lunch .k{color:var(--l)}
+  .slot.dinner{background:var(--d-l)} .slot.dinner .k{color:var(--d)}
+  .slot.empty{background:#fff;border:1.5px dashed var(--line);color:var(--mut)}
+  .slot.empty .n{font-weight:500;color:#a8968a}
+  .slot.note .n{font-style:italic;font-weight:500}
+  .slot:hover{filter:brightness(.97)}
+  .weekfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--mut)}
+  .stat b{font-size:18px;color:var(--ink)}
+  .glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+  .gcard{padding:14px 16px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;width:100%;font-size:14px}
+  button.gcard:hover{border-color:#e6cdb3}
+  .gcard .gi{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:var(--soft)}
+  .gcard small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+  .gcard b{display:block;font-family:var(--serif);font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gcard span.s{color:var(--mut);font-size:13px}
+  .gcard .pbar{height:6px;margin-top:6px}
+  .empty{text-align:center;color:var(--mut);padding:40px 12px}
+  .empty .e{font-size:40px;display:block;margin-bottom:6px}
+
+  /* shopping */
+  .shop{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .prog{padding:16px 18px;margin-bottom:14px}
+  .prog .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
+  .prog .top b{font-size:17px}
+  .pbar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--herb);border-radius:99px;transition:width .3s}
+  .aisles{columns:2 300px;column-gap:16px}
+  .aisle{break-inside:avoid;margin-bottom:16px;padding:6px 6px 8px}
+  .aisle h3{font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:8px 10px 4px;color:var(--mut);display:flex;justify-content:space-between}
+  .item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer;min-height:48px}
+  .item:hover{background:#fdfaf6}
+  .item input{appearance:none;-webkit-appearance:none;width:24px;height:24px;border:2px solid #d8c8b6;border-radius:8px;margin:0;display:grid;place-items:center;cursor:pointer;background:#fff}
+  .item input:checked{background:var(--herb);border-color:var(--herb)}
+  .item input:checked::after{content:"";width:7px;height:12px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+  .item input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .item .nm{font-weight:600;overflow-wrap:anywhere}
+  .item .q{color:var(--acc-d);font-weight:700;margin-right:4px}
+  .item .for{display:block;font-size:12px;color:var(--mut);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item.done .nm{text-decoration:line-through;color:#a8968a}
+  .item.done .q{color:#a8968a}
+  .tag-extra{font-size:10.5px;background:var(--soft);color:var(--mut);border-radius:6px;padding:1px 6px;font-weight:700}
+  .x{border:0;background:none;color:#b8a79a;width:34px;height:34px;border-radius:10px;font-size:15px}
+  .x:hover{background:#fdecec;color:#b42318}
+  .side{padding:16px;position:sticky;top:62px}
+  .side h3{margin:0 0 4px;font-family:var(--serif);font-size:18px}
+  .field{display:grid;gap:5px;margin-bottom:12px}
+  .field>span{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .field input,.field select,.field textarea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;background:#fff;width:100%}
+  .field textarea{min-height:120px;resize:vertical;line-height:1.5}
+  input:focus,select:focus,textarea:focus{outline:2px solid #f2b8c6;border-color:var(--acc)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .toggle{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+  .toggle input{width:18px;height:18px;accent-color:var(--herb)}
+
+  /* recipes */
+  .rtools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .rtools input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;background:#fff}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;min-height:36px;font-weight:600;color:var(--mut)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .rcard{text-align:left;padding:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);background:#fff;border-radius:18px;box-shadow:var(--sh);width:100%}
+  .rcard:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(60,30,10,.06),0 12px 28px rgba(60,30,10,.08)}
+  .rcard .art{height:96px;display:grid;place-items:center;font-size:50px}
+  .rcard .body{padding:12px 14px 14px;display:grid;gap:4px}
+  .rcard .t{font-family:var(--serif);font-weight:700;font-size:17px;line-height:1.2}
+  .rcard .m{font-size:12.5px;color:var(--mut)}
+  .tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+  .tags span{font-size:11px;font-weight:700;background:var(--soft);color:#6d4c2f;border-radius:6px;padding:2px 7px}
+
+  /* sheets */
+  .scrim{position:fixed;inset:0;background:rgba(42,31,26,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sheet{background:#fff;border-radius:22px;width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .sheet h3{margin:0 0 12px;font-family:var(--serif);font-size:22px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .close{border:0;background:var(--soft);min-width:36px;height:36px;border-radius:50%;font-size:17px;color:var(--mut);font-family:system-ui,sans-serif}
+  .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+  .plist{display:grid;gap:6px;max-height:46vh;overflow:auto;margin:10px 0}
+  .popt{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:#fff;text-align:left;width:100%}
+  .popt:hover,.popt.on{border-color:var(--acc);background:#fff8f9}
+  .popt .e{font-size:26px;text-align:center}
+  .popt b{display:block;font-weight:650}
+  .popt small{color:var(--mut)}
+  .rd-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13.5px;margin:-4px 0 12px}
+  .rd h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:16px 0 6px}
+  .rd ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+  .rd ul li{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .rd ul li b{min-width:74px;color:var(--acc-d)}
+  .rd ul li small{margin-left:auto;color:var(--mut)}
+  .rd ol{margin:0;padding-left:22px;display:grid;gap:8px}
+  .ingrow{display:grid;grid-template-columns:64px 72px minmax(0,1fr) 120px 34px;gap:6px;margin-bottom:6px}
+  .ingrow input,.ingrow select{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px;min-width:0;width:100%;background:#fff;font-size:14px}
+  .inghead{display:grid;grid-template-columns:64px 72px minmax(0,1fr) 120px 34px;gap:6px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:80;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .toast.warn{background:#7a4d00}.toast.err{background:#9b1c1c}
+  .loading{padding:60px 10px;text-align:center;color:var(--mut)}
+
+  footer{max-width:1180px;margin:0 auto;padding:18px 20px 64px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+  footer a{font-weight:600}
+  footer button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;min-height:38px;color:var(--ink)}
+
+  @media (max-width:1000px){
+    .plan{grid-template-columns:minmax(0,1fr)}
+    .day{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));align-items:stretch;gap:8px}
+    .glance{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .dhead{flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0}
+    .shop{grid-template-columns:minmax(0,1fr)}
+    .side{position:static}
+  }
+  @media (max-width:640px){
+    .wrap{padding-left:14px;padding-right:14px}
+    .hdr .wrap{padding-top:14px;gap:10px}
+    .brand h1{font-size:22px}
+    .logo{width:40px;height:40px;font-size:22px}
+    .week{order:3;width:100%;justify-content:space-between}
+    .week span{flex:1;min-width:0}
+    .tabs .wrap{gap:0}
+    .tabs button{flex:1;justify-content:center;font-size:14px;padding:11px 2px;white-space:nowrap;gap:5px}
+    .tabs .count{font-size:10.5px;padding:1px 6px}
+    #bShare{min-height:38px;padding:5px 12px;font-size:13.5px}
+    #goShop{display:none}
+    .glance{grid-template-columns:minmax(0,1fr);gap:10px}
+    .slot .k{font-size:9.5px;letter-spacing:.04em}
+    .slot .e{font-size:15px}
+    .day{grid-template-columns:minmax(0,1fr);padding:10px}
+    .dhead{flex-direction:row;justify-content:flex-start;align-items:baseline;gap:8px;padding:2px 4px}
+    .dhead span{font-size:17px}
+    .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .slot{min-height:76px;padding:7px}
+    .slot .n{font-size:12.5px;-webkit-line-clamp:3}
+    .ingrow,.inghead{grid-template-columns:54px 72px minmax(0,1fr) 36px}
+    .ingrow .in,.inghead .in-h{grid-column:3/5}
+    .ingrow .aisle-sel{grid-column:1/4}
+    .inghead .aisle-h,.inghead .x-h{display:none}
+    .rtools .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}
+    .rtools .chip{flex:none}
+    .rcard .ni{display:none}
+    .ingrow{padding-bottom:8px;border-bottom:1px dashed var(--line);margin-bottom:8px}
+    .scrim{align-items:flex-end;padding:0}
+    .sheet{border-radius:22px 22px 0 0;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+    .demo{padding:10px}
+    .demo p{min-width:100%;font-size:13.5px}
+    .demo .btn{flex:1 1 0;padding:5px 8px}
+    .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .rcard .art{height:76px;font-size:40px}
+    .rcard .t{font-size:15px}
+    footer{gap:8px 10px;font-size:13.5px}
+  }
+  @media (min-width:641px) and (max-width:1000px){ .day .slots{display:contents} }
+  @media (min-width:1001px){ .day .slots{display:flex;flex-direction:column;gap:8px} }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🥗</div>
+      <div><h1>Weekly Meals</h1><small id="status">Connecting…</small></div>
+    </div>
+    <div class="week" role="group" aria-label="Week">
+      <button type="button" id="wPrev" aria-label="Previous week">‹</button>
+      <span id="wLabel" aria-live="polite"></span>
+      <button type="button" id="wNext" aria-label="Next week">›</button>
+      <button type="button" id="wToday" class="today" hidden>Today</button>
+    </div>
+    <button type="button" class="btn ghost" id="bShare">👪 Family</button>
+  </div>
+</header>
+<nav class="tabs" aria-label="Views">
+  <div class="wrap" id="tabs">
+    <button type="button" data-v="plan" class="on">🗓️ Plan</button>
+    <button type="button" data-v="shop">🛒 Shopping <span class="count" id="shopCount" hidden></span></button>
+    <button type="button" data-v="recipes">📖 Recipes</button>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="demo" id="demoBanner" hidden>
+    <p>👋 This is a sample week. Try planning a meal, then make it yours.</p>
+    <button class="btn" type="button" id="bResetDemo">Reset sample data</button>
+    <button class="btn" type="button" id="bClearDemo">Delete sample data</button>
+  </div>
+  <div class="notice" id="expired" hidden>
+    <span>Your session has expired. Sign in again to keep saving.</span>
+    <button class="btn sm" type="button" id="bRelogin">Sign in again</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="loading" id="loading">Loading your meal plan…</div>
+
+  <section id="v-plan" hidden>
+    <div class="bar-title">
+      <div><h2 class="sect" id="planTitle">This week</h2><p id="planSub"></p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn ghost sm" id="bCopyWeek">Copy last week</button>
+        <button type="button" class="btn sm" data-go="shop" id="goShop">🛒 Shopping list</button>
+      </div>
+    </div>
+    <div class="plan" id="plan"></div>
+    <div class="glance" id="glance"></div>
+  </section>
+
+  <section id="v-shop" hidden>
+    <div class="shop">
+      <div>
+        <div class="card prog">
+          <div class="top"><b id="shopTitle">Shopping list</b><span class="muted" id="shopProg"></span></div>
+          <div class="pbar"><i id="shopBar" style="width:0"></i></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <label class="toggle"><input type="checkbox" id="hideDone"> Hide checked items</label>
+            <button type="button" class="btn ghost sm" id="bUncheck">Uncheck all</button>
+          </div>
+        </div>
+        <div class="aisles" id="aisles"></div>
+      </div>
+      <form class="card side" id="extraForm" novalidate>
+        <h3>Add an extra item</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:13.5px">Things you need that are not in a recipe: coffee, paper towels…</p>
+        <label class="field"><span>Item</span><input id="exName" maxlength="60" placeholder="e.g. Coffee beans" required></label>
+        <div class="two">
+          <label class="field"><span>Quantity</span><input id="exQty" maxlength="20" placeholder="e.g. 2 bags"></label>
+          <label class="field"><span>Aisle</span><select id="exAisle"></select></label>
+        </div>
+        <button type="submit" class="btn" id="bAddExtra" style="width:100%">＋ Add to list</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-recipes" hidden>
+    <div class="bar-title">
+      <div><h2 class="sect">Recipes</h2><p id="recSub"></p></div>
+      <button type="button" class="btn" id="bNewRecipe">＋ New recipe</button>
+    </div>
+    <div class="rtools">
+      <input type="search" id="rq" placeholder="Search recipes or ingredients…" aria-label="Search recipes">
+      <div class="chips" id="rtags"></div>
+    </div>
+    <div class="rgrid" id="rgrid"></div>
+  </section>
+</main>
+
+<!-- meal picker -->
+<div class="scrim" id="pickScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <h3><span id="pickTitle">Pick a meal</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <input type="search" id="pickQ" placeholder="Search recipes…" aria-label="Search recipes" style="width:100%;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px">
+    <div class="plist" id="pickList"></div>
+    <form id="noteForm" class="two" style="grid-template-columns:minmax(0,1fr) auto;align-items:end" novalidate>
+      <label class="field" style="margin:0"><span>Or just write it</span><input id="pickNote" maxlength="50" placeholder="Leftovers, eat out, pizza delivery…"></label>
+      <button type="submit" class="btn ghost" id="bPickNote">Save</button>
+    </form>
+    <div class="acts" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="bPickClear" hidden>Clear this meal</button>
+      <button type="button" class="btn ghost" id="bPickOpen" hidden>View recipe</button>
+    </div>
+  </div>
+</div>
+
+<!-- recipe detail -->
+<div class="scrim" id="rdScrim" hidden>
+  <div class="sheet rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+    <h3><span id="rdTitle"></span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div class="rd-meta" id="rdMeta"></div>
+    <div id="rdBody"></div>
+    <div class="acts" style="justify-content:space-between;margin-top:18px">
+      <button type="button" class="btn danger" id="bRdDelete">Delete</button>
+      <div style="display:flex;gap:8px"><button type="button" class="btn ghost" id="bRdEdit">Edit</button><button type="button" class="btn" id="bRdPlan">＋ Add to plan</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- recipe editor -->
+<div class="scrim" id="reScrim" hidden>
+  <form class="sheet" id="reForm" role="dialog" aria-modal="true" aria-labelledby="reTitle" novalidate>
+    <h3><span id="reTitle">New recipe</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div class="two" style="grid-template-columns:76px minmax(0,1fr)">
+      <label class="field"><span>Emoji</span><input id="reEmoji" maxlength="4" style="text-align:center;font-size:22px"></label>
+      <label class="field"><span>Name</span><input id="reName" maxlength="60" required placeholder="e.g. Lemon chicken"></label>
+    </div>
+    <div class="two" style="grid-template-columns:1fr 1fr 1.4fr">
+      <label class="field"><span>Minutes</span><input id="reMin" type="number" min="0" inputmode="numeric"></label>
+      <label class="field"><span>Serves</span><input id="reServ" type="number" min="1" inputmode="numeric"></label>
+      <label class="field"><span>Tags</span><input id="reTags" placeholder="Dinner, Quick"></label>
+    </div>
+    <div class="field"><span>Ingredients</span>
+      <div class="inghead"><span>Qty</span><span>Unit</span><span class="in-h">Ingredient</span><span class="aisle-h">Aisle</span><span class="x-h"></span></div>
+      <div id="ingRows"></div>
+      <button type="button" class="btn ghost sm" id="bAddIng" style="justify-self:start">＋ Ingredient</button>
+    </div>
+    <label class="field"><span>Steps (one per line)</span><textarea id="reSteps" placeholder="Preheat the oven to 400°F.&#10;…"></textarea></label>
+    <div class="acts"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn" id="bReSave">Save recipe</button></div>
+  </form>
+</div>
+
+<!-- plan a recipe: choose day and meal -->
+<div class="scrim" id="whenScrim" hidden>
+  <form class="sheet" id="whenForm" role="dialog" aria-modal="true" aria-labelledby="whenTitle" novalidate style="max-width:420px">
+    <h3><span id="whenTitle">Add to plan</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div class="two">
+      <label class="field"><span>Day</span><select id="whenDay"></select></label>
+      <label class="field"><span>Meal</span><select id="whenSlot"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option></select></label>
+    </div>
+    <p class="muted" id="whenWarn" style="font-size:13.5px;margin:0 0 8px"></p>
+    <div class="acts"><button type="submit" class="btn" id="bWhenSave">Add to plan</button></div>
+  </form>
+</div>
+
+<!-- family / share -->
+<div class="scrim" id="shareScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle" style="max-width:460px">
+    <h3><span id="shareTitle">👪 Plan together</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div id="inviteBox" hidden>
+      <p class="muted" style="margin:0 0 12px">Invite your family. They get an email from iavica; once they accept and open this app, they see and edit the same plan and shopping list.</p>
+      <form id="inviteForm" class="two" style="grid-template-columns:minmax(0,1fr) auto;align-items:end" novalidate>
+        <label class="field" style="margin:0"><span>Email</span><input id="inviteEmail" type="email" autocomplete="email" placeholder="name@example.com"></label>
+        <button type="submit" class="btn" id="bInvite">Send invite</button>
+      </form>
+      <p id="inviteMsg" class="muted" style="font-size:13.5px;margin:10px 0 0"></p>
+    </div>
+    <p id="memberNote" class="muted" hidden style="margin:0">You are using a shared plan. Only its owner can invite more people.</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <p style="margin:0 0 10px;font-weight:650">Sample data</p>
+    <p class="muted" style="margin:0 0 12px;font-size:13.5px">Sample recipes and meals are marked as such. Deleting them keeps everything you added yourself.</p>
+    <div class="acts" style="justify-content:flex-start">
+      <button type="button" class="btn ghost" id="bResetDemo2">Reset sample data</button>
+      <button type="button" class="btn danger" id="bClearDemo2">Delete sample data</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '50d5c3ff-5e6a-4513-ac33-6d0cc35a1efa',
+  appName: 'Weekly Meals',
+  locale: 'en'
+});
+const C = {
+  recipes: db.collection('recipes'),
+  meals: db.collection('meals'),
+  checks: db.collection('shopping_checks'),
+  extras: db.collection('shopping_extras')
+};
+const S = { recipes: [], meals: [], checks: [], extras: [], ready: false };
+const UI = { view: 'plan', week: '', rq: '', rtag: '', hideDone: false };
+const SLOTS = ['breakfast', 'lunch', 'dinner'];
+const SLOT_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' };
+const AISLES = ['Produce', 'Meat & fish', 'Dairy & eggs', 'Bakery', 'Pantry', 'Spices', 'Frozen', 'Drinks', 'Household', 'Other'];
+const AISLE_EMOJI = { 'Produce': '🥦', 'Meat & fish': '🥩', 'Dairy & eggs': '🧀', 'Bakery': '🥖', 'Pantry': '🥫', 'Spices': '🧂', 'Frozen': '🧊', 'Drinks': '🧃', 'Household': '🧻', 'Other': '🛍️' };
+const ART_BG = ['#fff1d6', '#e3f4ea', '#e9e8fb', '#fbe7ec', '#e6f1fb', '#f6efe6'];
+let pausedUntil = 0;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const today = () => isoDay(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return isoDay(d); };
+const weekOf = s => { const d = parse(s); d.setDate(d.getDate() - d.getDay()); return isoDay(d); }; // weeks start on Sunday
+const weekDays = w => Array.from({ length: 7 }, (_, i) => addDays(w, i));
+const fmt = (s, o) => parse(s).toLocaleDateString('en-US', o);
+const weekLabel = w => { const e = addDays(w, 6); return `${fmt(w, { month: 'short', day: 'numeric' })} – ${fmt(e, parse(w).getMonth() === parse(e).getMonth() ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const upsert = (arr, r) => { const i = arr.findIndex(x => x.id === r.id); if (i < 0) arr.push(r); else arr[i] = r; };
+const drop = (arr, id) => { const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1); };
+const norm = s => String(s || '').trim().toLowerCase();
+const UFRAC = { '¼': '.25', '½': '.5', '¾': '.75', '⅓': '.3333', '⅔': '.6667', '⅛': '.125' };
+const num = v => { const s = String(v ?? '').trim().replace(/(\d*)\s*([¼½¾⅓⅔⅛])/g, (m, w, f) => (w || '0') + UFRAC[f]); if (!s) return 0; const f = s.match(/^(\d+)\s*\/\s*(\d+)$/); if (f) return +f[1] / +f[2]; const m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/); if (m) return +m[1] + +m[2] / +m[3]; const n = parseFloat(s); return isFinite(n) ? n : 0; };
+function qtyText(q) {
+  if (!q) return '';
+  const whole = Math.floor(q + 1e-9), frac = q - whole;
+  const F = [[0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']];
+  const hit = F.find(([v]) => Math.abs(frac - v) < 0.02);
+  if (frac < 0.02) return String(whole);
+  if (hit) return (whole ? whole : '') + hit[1];
+  return String(Math.round(q * 100) / 100);
+}
+const recipeById = id => S.recipes.find(r => r.id === id);
+const PLURAL = { cup: 'cups', slice: 'slices', can: 'cans', clove: 'cloves', head: 'heads', pint: 'pints', box: 'boxes', bag: 'bags', jar: 'jars', bunch: 'bunches', package: 'packages', pack: 'packs', bottle: 'bottles', stick: 'sticks', loaf: 'loaves' };
+const unitText = (q, u) => { u = (u || '').trim(); return q > 1 && PLURAL[u.toLowerCase()] ? PLURAL[u.toLowerCase()] : u; };
+
+/* ---------- messages & errors ---------- */
+let toastTimer;
+function toast(msg, kind) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'toast' + (kind ? ' ' + kind : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+function fail(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('This was changed on another device. I reloaded it, please try again.', 'warn'); loadAll().catch(() => {}); }
+  else if (st === 429) {
+    const s = Math.max(1, Math.ceil(Number(e.details && e.details.retryAfter) || 30));
+    pausedUntil = Date.now() + s * 1000;
+    toast(`Too many changes at once. Please wait ${s} seconds and try again.`, 'warn');
+  }
+  else if (st === 401) showExpired();
+  else if (st === 403) toast('You no longer have access to this plan. Ask the owner to invite you again.', 'err');
+  else if (st === 404) { toast('That item no longer exists. I reloaded the plan.', 'warn'); loadAll().catch(() => {}); }
+  else toast(navigator.onLine === false ? 'You are offline. Your change was not saved.' : 'Something went wrong. Please try again.', 'err');
+  console.warn(e);
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, 'warn'); return; }
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { fail(e); } finally { if (btn) btn.disabled = false; }
+}
+function showExpired() { $('expired').hidden = false; $('status').textContent = 'Session expired'; }
+db.on('status', s => { if (s === 'expired') showExpired(); if (s === 'offline') $('status').textContent = 'Offline'; if (s === 'connected') $('status').textContent = statusText(); });
+$('bRelogin').onclick = () => act($('bRelogin'), async () => { await db.ready(); $('expired').hidden = true; await loadAll(); });
+function statusText() { return db.getRole() === 'editor' ? `Shared plan · ${db.getProjectName() || ''}` : 'Saved automatically'; }
+
+const writeLog = [];
+async function paced() {
+  for (;;) {
+    const now = Date.now();
+    while (writeLog.length && now - writeLog[0] > 10500) writeLog.shift();
+    if (writeLog.length < 85) { writeLog.push(now); return; }
+    await sleep(10600 - (now - writeLog[0]));
+  }
+}
+async function pool(tasks, n = 4) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const t = tasks[i++]; await paced(); await t(); } }));
+}
+async function removeQuiet(col, r) {
+  try { await col.remove(r.id, { version: r.version }); }
+  catch (e) { if (e.status !== 404) throw e; }
+}
+
+async function loadAll() {
+  const [r, m, c, x] = await Promise.all([C.recipes.listAll(), C.meals.listAll(), C.checks.listAll(), C.extras.listAll()]);
+  S.recipes = r; S.meals = m; S.checks = c; S.extras = x;
+  render();
+}
+
+/* ---------- sample data ---------- */
+const I = (qty, unit, name, aisle) => ({ qty, unit, name, aisle });
+const SAMPLE_RECIPES = [
+  { name: 'Buttermilk Pancakes', emoji: '🥞', minutes: 25, servings: 4, tags: ['Breakfast', 'Kid favorite'],
+    ingredients: [I(2, 'cup', 'all-purpose flour', 'Pantry'), I(2, 'cup', 'buttermilk', 'Dairy & eggs'), I(2, '', 'eggs', 'Dairy & eggs'), I(3, 'tbsp', 'butter', 'Dairy & eggs'), I(2, 'tbsp', 'sugar', 'Pantry'), I(2, 'tsp', 'baking powder', 'Pantry'), I(1, 'cup', 'blueberries', 'Produce'), I(0.5, 'cup', 'maple syrup', 'Pantry')],
+    steps: ['Whisk the flour, sugar and baking powder in a big bowl.', 'Beat in the buttermilk, eggs and melted butter until just combined.', 'Cook ¼-cup scoops on a hot buttered griddle, adding a few blueberries to each.', 'Flip when bubbles form and serve warm with maple syrup.'] },
+  { name: 'Overnight Oats', emoji: '🥣', minutes: 5, servings: 4, tags: ['Breakfast', 'Quick', 'Vegetarian'],
+    ingredients: [I(2, 'cup', 'rolled oats', 'Pantry'), I(2, 'cup', 'milk', 'Dairy & eggs'), I(1, 'cup', 'Greek yogurt', 'Dairy & eggs'), I(2, 'tbsp', 'chia seeds', 'Pantry'), I(2, '', 'bananas', 'Produce'), I(2, 'tbsp', 'honey', 'Pantry')],
+    steps: ['Stir oats, milk, yogurt, chia seeds and honey in a bowl.', 'Divide into 4 jars and refrigerate overnight.', 'Top with sliced banana in the morning.'] },
+  { name: 'Veggie Breakfast Burritos', emoji: '🌯', minutes: 20, servings: 4, tags: ['Breakfast', 'Vegetarian'],
+    ingredients: [I(6, '', 'eggs', 'Dairy & eggs'), I(1, '', 'red bell pepper', 'Produce'), I(2, 'cup', 'baby spinach', 'Produce'), I(1, 'cup', 'shredded cheddar', 'Dairy & eggs'), I(4, '', 'flour tortillas', 'Bakery'), I(0.5, 'cup', 'salsa', 'Pantry')],
+    steps: ['Sauté the diced pepper until soft, then wilt the spinach.', 'Scramble in the beaten eggs and fold in the cheese.', 'Spoon into warm tortillas with salsa and roll up.'] },
+  { name: 'Turkey Club Wraps', emoji: '🥪', minutes: 10, servings: 4, tags: ['Lunch', 'Quick'],
+    ingredients: [I(4, '', 'flour tortillas', 'Bakery'), I(0.75, 'lb', 'sliced turkey', 'Meat & fish'), I(6, 'slice', 'bacon', 'Meat & fish'), I(1, 'head', 'romaine lettuce', 'Produce'), I(2, '', 'tomatoes', 'Produce'), I(1, '', 'avocado', 'Produce')],
+    steps: ['Cook the bacon until crisp.', 'Layer turkey, bacon, lettuce, tomato and avocado on each tortilla.', 'Roll tightly, cut in half and pack for lunch.'] },
+  { name: 'Greek Chicken Salad', emoji: '🥗', minutes: 25, servings: 4, tags: ['Lunch', 'Healthy'],
+    ingredients: [I(1, 'lb', 'chicken breast', 'Meat & fish'), I(1, 'head', 'romaine lettuce', 'Produce'), I(1, '', 'cucumber', 'Produce'), I(1, 'pint', 'cherry tomatoes', 'Produce'), I(4, 'oz', 'feta cheese', 'Dairy & eggs'), I(0.5, 'cup', 'kalamata olives', 'Pantry'), I(0.5, '', 'red onion', 'Produce')],
+    steps: ['Season the chicken with oregano, salt and pepper; grill and slice.', 'Chop the lettuce, cucumber, tomatoes and onion.', 'Toss with olives, feta and a lemon-olive oil dressing; top with chicken.'] },
+  { name: 'Sheet-Pan Chicken Fajitas', emoji: '🌮', minutes: 35, servings: 4, tags: ['Dinner', 'Kid favorite'],
+    ingredients: [I(1.5, 'lb', 'chicken breast', 'Meat & fish'), I(3, '', 'bell peppers', 'Produce'), I(1, '', 'yellow onion', 'Produce'), I(8, '', 'flour tortillas', 'Bakery'), I(1, 'cup', 'sour cream', 'Dairy & eggs'), I(2, 'tbsp', 'fajita seasoning', 'Spices'), I(2, '', 'limes', 'Produce')],
+    steps: ['Heat the oven to 425°F.', 'Slice the chicken, peppers and onion; toss with oil and seasoning on a sheet pan.', 'Roast 20–22 minutes, squeeze lime over the top.', 'Serve in warm tortillas with sour cream.'] },
+  { name: 'Spaghetti & Meatballs', emoji: '🍝', minutes: 45, servings: 6, tags: ['Dinner', 'Kid favorite'],
+    ingredients: [I(1, 'lb', 'ground beef', 'Meat & fish'), I(1, 'lb', 'spaghetti', 'Pantry'), I(24, 'oz', 'marinara sauce', 'Pantry'), I(0.5, 'cup', 'grated parmesan', 'Dairy & eggs'), I(0.5, 'cup', 'breadcrumbs', 'Pantry'), I(1, '', 'eggs', 'Dairy & eggs'), I(3, 'clove', 'garlic', 'Produce')],
+    steps: ['Mix beef, breadcrumbs, egg, half the parmesan and minced garlic; roll into balls.', 'Brown the meatballs, then simmer in marinara for 20 minutes.', 'Cook the spaghetti, toss with sauce and top with the rest of the parmesan.'] },
+  { name: 'Honey-Garlic Salmon', emoji: '🐟', minutes: 25, servings: 4, tags: ['Dinner', 'Healthy'],
+    ingredients: [I(4, '', 'salmon fillets', 'Meat & fish'), I(3, 'tbsp', 'honey', 'Pantry'), I(3, 'tbsp', 'soy sauce', 'Pantry'), I(4, 'clove', 'garlic', 'Produce'), I(2, 'head', 'broccoli', 'Produce'), I(1.5, 'cup', 'jasmine rice', 'Pantry')],
+    steps: ['Start the rice.', 'Whisk honey, soy sauce and minced garlic.', 'Sear the salmon 4 minutes per side, then glaze with the sauce.', 'Steam the broccoli and serve everything together.'] },
+  { name: 'Turkey Chili', emoji: '🍲', minutes: 50, servings: 6, tags: ['Dinner', 'Make ahead'],
+    ingredients: [I(1, 'lb', 'ground turkey', 'Meat & fish'), I(2, 'can', 'kidney beans', 'Pantry'), I(2, 'can', 'diced tomatoes', 'Pantry'), I(1, '', 'yellow onion', 'Produce'), I(2, 'tbsp', 'chili powder', 'Spices'), I(1, 'cup', 'shredded cheddar', 'Dairy & eggs'), I(1, 'box', 'cornbread mix', 'Pantry')],
+    steps: ['Brown the turkey with the diced onion.', 'Add beans, tomatoes and chili powder; simmer 30 minutes.', 'Bake the cornbread while the chili simmers.', 'Serve topped with cheddar.'] },
+  { name: 'Homemade Pizza Night', emoji: '🍕', minutes: 30, servings: 4, tags: ['Dinner', 'Kid favorite'],
+    ingredients: [I(1, 'lb', 'pizza dough', 'Bakery'), I(1, 'cup', 'pizza sauce', 'Pantry'), I(8, 'oz', 'mozzarella', 'Dairy & eggs'), I(3, 'oz', 'pepperoni', 'Meat & fish'), I(1, '', 'green bell pepper', 'Produce')],
+    steps: ['Heat the oven to 475°F.', 'Stretch the dough, spread the sauce and add the toppings.', 'Bake 12–15 minutes until bubbly. Let everyone build their own!'] },
+  { name: 'Chickpea Coconut Curry', emoji: '🍛', minutes: 30, servings: 4, tags: ['Dinner', 'Vegetarian'],
+    ingredients: [I(2, 'can', 'chickpeas', 'Pantry'), I(1, 'can', 'coconut milk', 'Pantry'), I(4, 'cup', 'baby spinach', 'Produce'), I(1, '', 'yellow onion', 'Produce'), I(3, 'clove', 'garlic', 'Produce'), I(2, 'tbsp', 'curry powder', 'Spices'), I(1.5, 'cup', 'jasmine rice', 'Pantry')],
+    steps: ['Sauté onion and garlic, then stir in the curry powder.', 'Add chickpeas and coconut milk; simmer 15 minutes.', 'Stir in the spinach until wilted and serve over rice.'] }
+];
+// [day 0–6 (Sunday first), slot, recipe index or note text]
+const SAMPLE_PLAN = [
+  [0, 'breakfast', 0], [0, 'lunch', 4], [0, 'dinner', 7],
+  [1, 'breakfast', 1], [1, 'lunch', 3], [1, 'dinner', 5],
+  [2, 'breakfast', 2], [2, 'lunch', 'Leftover fajitas'], [2, 'dinner', 8],
+  [3, 'breakfast', 1], [3, 'lunch', 3], [3, 'dinner', 10],
+  [4, 'breakfast', 2], [4, 'lunch', 'Leftover chili'], [4, 'dinner', 6],
+  [5, 'breakfast', 1], [5, 'dinner', 9],
+  [6, 'breakfast', 0], [6, 'lunch', 'Brunch at Grandma’s']
+];
+const SAMPLE_EXTRAS = [['Coffee beans', '2 bags', 'Drinks'], ['Paper towels', '1 pack', 'Household'], ['Sparkling water', '12-pack', 'Drinks'], ['Apples', '6', 'Produce']];
+const SAMPLE_CHECKS = ['rolled oats|cup', 'soy sauce|tbsp', 'honey|tbsp', 'chili powder|tbsp'];
+async function seedSample(run) {
+  $('status').textContent = 'Adding sample data…';
+  const w = weekOf(today());
+  const recs = [];
+  await pool(SAMPLE_RECIPES.map((r, i) => async () => { const rec = await C.recipes.add({ ...r, sample: true }, { idempotencyKey: `sample:${run}:recipe:${i}` }); recs[i] = rec; upsert(S.recipes, rec); }));
+  const tasks = SAMPLE_PLAN.map(([d, slot, what], i) => async () => {
+    const data = { date: addDays(w, d), slot, sample: true };
+    if (typeof what === 'number') data.recipeId = recs[what].id; else data.note = what;
+    upsert(S.meals, await C.meals.add(data, { idempotencyKey: `sample:${run}:meal:${i}` }));
+  });
+  SAMPLE_EXTRAS.forEach(([name, qty, aisle], i) => tasks.push(async () => upsert(S.extras, await C.extras.add({ week: w, name, qty, aisle, checked: i === 3, sample: true }, { idempotencyKey: `sample:${run}:extra:${i}` }))));
+  SAMPLE_CHECKS.forEach((key, i) => tasks.push(async () => upsert(S.checks, await C.checks.add({ week: w, key, sample: true }, { idempotencyKey: `sample:${run}:check:${i}` }))));
+  await pool(tasks);
+  $('status').textContent = statusText();
+}
+async function clearSampleData() {
+  const keep = new Set(S.meals.filter(m => !m.data.sample && m.data.recipeId).map(m => m.data.recipeId));
+  const tasks = [];
+  [['meals', C.meals], ['extras', C.extras], ['checks', C.checks], ['recipes', C.recipes]].forEach(([k, col]) => {
+    S[k].filter(r => r.data.sample && !(k === 'recipes' && keep.has(r.id))).forEach(r => tasks.push(async () => { await removeQuiet(col, r); drop(S[k], r.id); }));
+  });
+  await pool(tasks);
+  // sample recipes you planned yourself become yours
+  const mine = S.recipes.filter(r => r.data.sample && keep.has(r.id));
+  await pool(mine.map(r => async () => { const { sample, ...rest } = r.data; upsert(S.recipes, await C.recipes.update(r.id, rest, { version: r.version })); }));
+}
+async function resetSample(btn) {
+  if (!confirm('Load a fresh sample week? Old sample recipes and meals are replaced. Everything you added yourself stays.')) return;
+  await act(btn, async () => { await clearSampleData(); await seedSample('r' + Date.now().toString(36)); UI.week = weekOf(today()); closeSheets(); render(); toast('Fresh sample week loaded.'); });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete the sample recipes, meals and shopping items? Everything you added yourself stays.')) return;
+  await act(btn, async () => { await clearSampleData(); closeSheets(); render(); toast('Sample data deleted. Add your first recipe!'); });
+}
+$('bResetDemo').onclick = () => resetSample($('bResetDemo'));
+$('bResetDemo2').onclick = () => resetSample($('bResetDemo2'));
+$('bClearDemo').onclick = () => clearSample($('bClearDemo'));
+$('bClearDemo2').onclick = () => clearSample($('bClearDemo2'));
+
+/* ---------- navigation ---------- */
+function show(v) {
+  UI.view = v;
+  ['plan', 'shop', 'recipes'].forEach(x => { $('v-' + x).hidden = !S.ready || x !== v; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  render();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { show(b.dataset.v); window.scrollTo({ top: 0 }); } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); window.scrollTo({ top: 0 }); } });
+$('wPrev').onclick = () => { UI.week = addDays(UI.week, -7); render(); };
+$('wNext').onclick = () => { UI.week = addDays(UI.week, 7); render(); };
+$('wToday').onclick = () => { UI.week = weekOf(today()); render(); };
+
+/* ---------- render ---------- */
+const isSampleMode = () => ['recipes', 'meals', 'extras', 'checks'].some(k => S[k].some(r => r.data.sample));
+function render() {
+  if (!UI.week) UI.week = weekOf(today());
+  $('wLabel').textContent = weekLabel(UI.week);
+  $('wToday').hidden = UI.week === weekOf(today());
+  if (!S.ready) return;
+  $('demoBanner').hidden = !isSampleMode();
+  const list = shoppingList(UI.week);
+  const left = list.filter(i => !i.done).length;
+  $('shopCount').hidden = !left; $('shopCount').textContent = left;
+  if (UI.view === 'plan') renderPlan();
+  if (UI.view === 'shop') renderShop(list);
+  if (UI.view === 'recipes') renderRecipes();
+}
+const mealsAt = (date, slot) => S.meals.filter(m => m.data.date === date && m.data.slot === slot).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+function renderPlan() {
+  const w = UI.week, t = today(), cur = weekOf(t);
+  $('planTitle').textContent = w === cur ? 'This week' : w === addDays(cur, 7) ? 'Next week' : w === addDays(cur, -7) ? 'Last week' : 'Week of ' + fmt(w, { month: 'long', day: 'numeric' });
+  const days = weekDays(w);
+  const wm = S.meals.filter(m => days.includes(m.data.date));
+  const planned = new Set(wm.map(m => m.data.date + m.data.slot)).size;
+  const dinners = wm.filter(m => m.data.slot === 'dinner' && m.data.recipeId).length;
+  $('planSub').textContent = `${planned} of 21 meals planned · ${dinners} home-cooked dinner${dinners === 1 ? '' : 's'}`;
+  const prevHas = S.meals.some(m => m.data.date >= addDays(w, -7) && m.data.date < w);
+  $('bCopyWeek').hidden = !(prevHas && wm.length === 0);
+  $('plan').innerHTML = days.map(d => `<div class="day${d === t ? ' today' : ''}">
+    <div class="dhead"><b>${fmt(d, { weekday: 'short' })}</b><span>${fmt(d, { day: 'numeric' })}</span></div>
+    <div class="slots">${SLOTS.map(s => slotHtml(d, s)).join('')}</div></div>`).join('');
+  renderGlance();
+}
+function slotHtml(date, slot) {
+  const m = mealsAt(date, slot)[0];
+  const label = `${SLOT_LABEL[slot]}, ${fmt(date, { weekday: 'long', month: 'long', day: 'numeric' })}`;
+  if (!m) return `<button type="button" class="slot empty ${slot}" data-slot="${slot}" data-date="${date}" aria-label="Plan ${esc(label)}"><span class="k">${SLOT_LABEL[slot]}</span><span class="n">＋ Add</span></button>`;
+  const r = m.data.recipeId && recipeById(m.data.recipeId);
+  const name = r ? r.data.name : (m.data.note || (m.data.recipeId ? 'Deleted recipe' : ''));
+  return `<button type="button" class="slot ${slot}${r ? '' : ' note'}" data-slot="${slot}" data-date="${date}" aria-label="${esc(label)}: ${esc(name)}">
+    <span class="row1"><span class="k">${SLOT_LABEL[slot]}</span>${r ? `<span class="e" aria-hidden="true">${esc(r.data.emoji || '🍽️')}</span>` : ''}</span><span class="n">${esc(name)}</span></button>`;
+}
+function renderGlance() {
+  const t = today(), inWeek = weekDays(UI.week).includes(t);
+  const day = inWeek ? t : UI.week;
+  const m = mealsAt(day, 'dinner')[0], r = m && m.data.recipeId && recipeById(m.data.recipeId);
+  const list = shoppingList(UI.week), done = list.filter(i => i.done).length;
+  const aisles = [...new Set(list.filter(i => !i.done).map(i => i.aisle))].length;
+  const next = weekDays(UI.week).filter(d => d >= t).flatMap(d => SLOTS.map(s => ({ d, s }))).find(x => !mealsAt(x.d, x.s).length);
+  $('glance').innerHTML = `
+    <button type="button" class="card gcard" ${r ? `data-open-recipe="${esc(r.id)}"` : `data-slot="dinner" data-date="${day}"`}><span class="gi" style="background:var(--d-l)">${esc(r ? r.data.emoji || '🍽️' : '🍽️')}</span>
+      <span style="min-width:0"><small>${inWeek ? 'Tonight' : fmt(day, { weekday: 'long' }) + ' dinner'}</small><b>${esc(r ? r.data.name : m ? m.data.note : 'Nothing planned yet')}</b><span class="s">${r ? `⏱ ${r.data.minutes || '–'} min · tap for the recipe` : 'Tap to plan dinner'}</span></span></button>
+    <button type="button" class="card gcard" data-go="shop"><span class="gi" style="background:var(--herb-l)">🛒</span>
+      <span style="min-width:0"><small>Shopping list</small><b>${list.length ? `${list.length - done} item${list.length - done === 1 ? '' : 's'} to buy` : 'Nothing to buy yet'}</b><span class="s">${list.length ? `${aisles} aisle${aisles === 1 ? '' : 's'} · ${done} already in the cart` : 'Plan meals to fill it'}</span>
+      ${list.length ? `<div class="pbar"><i style="width:${done / list.length * 100}%"></i></div>` : ''}</span></button>
+    <button type="button" class="card gcard" ${next ? `data-slot="${next.s}" data-date="${next.d}"` : 'data-go="recipes"'}><span class="gi" style="background:var(--b-l)">${next ? '🗓️' : '✨'}</span>
+      <span style="min-width:0"><small>${next ? 'Still open' : 'All planned'}</small><b>${next ? `${fmt(next.d, { weekday: 'long' })} ${SLOT_LABEL[next.s].toLowerCase()}` : 'Your week is set!'}</b><span class="s">${next ? 'Tap to pick a recipe' : `${S.recipes.length} recipes in your cookbook`}</span></span></button>`;
+}
+$('plan').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) openPicker(b.dataset.date, b.dataset.slot); });
+$('glance').addEventListener('click', e => {
+  const o = e.target.closest('[data-open-recipe]'); if (o) { openRecipe(recipeById(o.dataset.openRecipe)); return; }
+  const b = e.target.closest('[data-slot]'); if (b) openPicker(b.dataset.date, b.dataset.slot);
+});
+
+/* shopping list */
+const itemKey = (name, unit) => `${norm(name)}|${norm(unit)}`;
+function shoppingList(w) {
+  const days = weekDays(w), map = new Map();
+  S.meals.filter(m => days.includes(m.data.date) && m.data.recipeId).forEach(m => {
+    const r = recipeById(m.data.recipeId); if (!r) return;
+    (r.data.ingredients || []).forEach(ing => {
+      if (!norm(ing.name)) return;
+      const k = itemKey(ing.name, ing.unit);
+      const it = map.get(k) || { key: k, name: ing.name.trim(), unit: (ing.unit || '').trim(), aisle: ing.aisle || 'Other', qty: 0, from: [] };
+      it.qty += num(ing.qty);
+      if (!it.from.includes(r.data.name)) it.from.push(r.data.name);
+      map.set(k, it);
+    });
+  });
+  const checked = new Set(S.checks.filter(c => c.data.week === w).map(c => c.data.key));
+  const items = [...map.values()].map(i => ({ ...i, done: checked.has(i.key) }));
+  S.extras.filter(x => x.data.week === w).forEach(x => items.push({ key: 'x:' + x.id, extra: x, name: x.data.name, qtyText: x.data.qty || '', aisle: x.data.aisle || 'Other', done: !!x.data.checked, from: [] }));
+  return items;
+}
+function renderShop(list) {
+  const w = UI.week;
+  $('shopTitle').textContent = w === weekOf(today()) ? 'Shopping list for this week' : 'Shopping list · ' + weekLabel(w);
+  const done = list.filter(i => i.done).length;
+  $('shopProg').textContent = list.length ? `${done} of ${list.length} in the cart` : '';
+  $('shopBar').style.width = list.length ? (done / list.length * 100) + '%' : '0';
+  $('hideDone').checked = UI.hideDone;
+  $('bUncheck').hidden = !done;
+  if (!list.length) { $('aisles').innerHTML = `<div class="card empty"><span class="e">🧺</span>Nothing to buy yet. Plan some meals with recipes and the list fills itself.</div>`; return; }
+  const shown = list.filter(i => !(UI.hideDone && i.done));
+  const groups = AISLES.map(a => ({ a, items: shown.filter(i => (AISLES.includes(i.aisle) ? i.aisle : 'Other') === a) })).filter(g => g.items.length);
+  if (!groups.length) { $('aisles').innerHTML = `<div class="card empty"><span class="e">🎉</span>Everything is in the cart!</div>`; return; }
+  $('aisles').innerHTML = groups.map(g => {
+    g.items.sort((x, y) => (x.done - y.done) || x.name.localeCompare(y.name));
+    return `<div class="card aisle"><h3><span>${AISLE_EMOJI[g.a]} ${esc(g.a)}</span><span>${g.items.filter(i => !i.done).length}</span></h3>
+      ${g.items.map(i => {
+        const q = i.extra ? i.qtyText : `${qtyText(i.qty)}${i.unit ? ' ' + unitText(i.qty, i.unit) : ''}`;
+        const id = 'it-' + btoa(unescape(encodeURIComponent(i.key))).replace(/[^a-zA-Z0-9]/g, '');
+        return `<label class="item${i.done ? ' done' : ''}" for="${id}">
+          <input type="checkbox" id="${id}" data-key="${esc(i.key)}" ${i.done ? 'checked' : ''}>
+          <span class="nm">${q ? `<span class="q">${esc(q)}</span>` : ''}${esc(i.name)}<span class="for">${i.extra ? '<span class="tag-extra">EXTRA</span>' : 'for ' + esc(i.from.join(', '))}</span></span>
+          ${i.extra ? `<button type="button" class="x" data-delx="${esc(i.extra.id)}" aria-label="Remove ${esc(i.name)}">✕</button>` : '<span></span>'}</label>`;
+      }).join('')}</div>`;
+  }).join('');
+}
+$('aisles').addEventListener('change', e => {
+  const cb = e.target.closest('input[data-key]'); if (!cb) return;
+  const key = cb.dataset.key, on = cb.checked, w = UI.week;
+  act(null, async () => {
+    try {
+      if (key.startsWith('x:')) {
+        const x = S.extras.find(r => r.id === key.slice(2));
+        upsert(S.extras, await C.extras.update(x.id, { ...x.data, checked: on }, { version: x.version }));
+      } else if (on) {
+        if (!S.checks.some(c => c.data.week === w && c.data.key === key)) upsert(S.checks, await C.checks.add({ week: w, key }));
+      } else {
+        for (const c of S.checks.filter(c => c.data.week === w && c.data.key === key)) { await removeQuiet(C.checks, c); drop(S.checks, c.id); }
+      }
+    } finally { render(); }
+  });
+});
+$('aisles').addEventListener('click', e => {
+  const b = e.target.closest('[data-delx]'); if (!b) return;
+  e.preventDefault();
+  const x = S.extras.find(r => r.id === b.dataset.delx);
+  if (!confirm(`Remove “${x.data.name}” from the list?`)) return;
+  act(b, async () => { await removeQuiet(C.extras, x); drop(S.extras, x.id); render(); });
+});
+$('hideDone').onchange = e => { UI.hideDone = e.target.checked; render(); };
+$('bUncheck').onclick = () => {
+  if (!confirm('Uncheck every item on this week’s list?')) return;
+  act($('bUncheck'), async () => {
+    const w = UI.week, tasks = [];
+    S.checks.filter(c => c.data.week === w).forEach(c => tasks.push(async () => { await removeQuiet(C.checks, c); drop(S.checks, c.id); }));
+    S.extras.filter(x => x.data.week === w && x.data.checked).forEach(x => tasks.push(async () => upsert(S.extras, await C.extras.update(x.id, { ...x.data, checked: false }, { version: x.version }))));
+    await pool(tasks); render();
+  });
+};
+$('exAisle').innerHTML = AISLES.map(a => `<option>${a}</option>`).join('');
+$('extraForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('exName').value.trim();
+  if (!name) { toast('Type the item you need.', 'warn'); $('exName').focus(); return; }
+  act($('bAddExtra'), async () => {
+    upsert(S.extras, await C.extras.add({ week: UI.week, name, qty: $('exQty').value.trim(), aisle: $('exAisle').value, checked: false }));
+    $('exName').value = ''; $('exQty').value = ''; render(); toast(`${name} added to the list.`);
+  });
+});
+
+/* recipes */
+function renderRecipes() {
+  const tags = [...new Set(S.recipes.flatMap(r => r.data.tags || []))].sort();
+  $('rtags').innerHTML = ['', ...tags].map(t => `<button type="button" class="chip${UI.rtag === t ? ' on' : ''}" data-tag="${esc(t)}">${t ? esc(t) : 'All'}</button>`).join('');
+  const q = norm(UI.rq);
+  const list = S.recipes.filter(r => (!UI.rtag || (r.data.tags || []).includes(UI.rtag)) && (!q || norm(r.data.name + ' ' + (r.data.ingredients || []).map(i => i.name).join(' ')).includes(q)))
+    .sort((a, b) => (a.data.name || '').localeCompare(b.data.name || ''));
+  $('recSub').textContent = `${S.recipes.length} recipe${S.recipes.length === 1 ? '' : 's'} in your family cookbook`;
+  $('rgrid').innerHTML = list.length ? list.map((r, i) => {
+    const d = r.data, bg = ART_BG[[...(d.name || '')].reduce((s, c) => s + c.charCodeAt(0), 0) % ART_BG.length];
+    return `<button type="button" class="rcard" data-recipe="${esc(r.id)}"><div class="art" style="background:${bg}" aria-hidden="true">${esc(d.emoji || '🍽️')}</div>
+      <div class="body"><span class="t">${esc(d.name)}</span><span class="m">⏱ ${d.minutes || '–'} min · Serves ${d.servings || '–'}<span class="ni"> · ${(d.ingredients || []).length} ingredients</span></span>
+      <span class="tags">${(d.tags || []).slice(0, 3).map(t => `<span>${esc(t)}</span>`).join('')}</span></div></button>`;
+  }).join('') : `<div class="card empty" style="grid-column:1/-1"><span class="e">📖</span>${S.recipes.length ? 'No recipe matches your search.' : 'No recipes yet. Add the dishes your family loves.'}</div>`;
+}
+$('rq').oninput = e => { UI.rq = e.target.value; renderRecipes(); };
+$('rtags').addEventListener('click', e => { const b = e.target.closest('[data-tag]'); if (b) { UI.rtag = b.dataset.tag; renderRecipes(); } });
+$('rgrid').addEventListener('click', e => { const b = e.target.closest('[data-recipe]'); if (b) openRecipe(recipeById(b.dataset.recipe)); });
+$('bNewRecipe').onclick = () => openEditor(null);
+
+/* ---------- sheets ---------- */
+function openSheet(id) { closeSheets(); $(id).hidden = false; document.body.style.overflow = 'hidden'; }
+function closeSheets() { document.querySelectorAll('.scrim').forEach(s => { s.hidden = true; }); document.body.style.overflow = ''; }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeSheets(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+
+// picker
+const P = { date: '', slot: '' };
+function openPicker(date, slot) {
+  P.date = date; P.slot = slot;
+  const cur = mealsAt(date, slot)[0];
+  $('pickTitle').textContent = `${SLOT_LABEL[slot]} · ${fmt(date, { weekday: 'long', month: 'short', day: 'numeric' })}`;
+  $('pickQ').value = ''; $('pickNote').value = cur && !cur.data.recipeId ? cur.data.note || '' : '';
+  $('bPickClear').hidden = !cur;
+  $('bPickOpen').hidden = !(cur && cur.data.recipeId && recipeById(cur.data.recipeId));
+  paintPicker();
+  openSheet('pickScrim');
+}
+function paintPicker() {
+  const cur = mealsAt(P.date, P.slot)[0], q = norm($('pickQ').value), tag = SLOT_LABEL[P.slot];
+  const list = S.recipes.filter(r => !q || norm(r.data.name).includes(q))
+    .sort((a, b) => ((b.data.tags || []).includes(tag) - (a.data.tags || []).includes(tag)) || a.data.name.localeCompare(b.data.name));
+  $('pickList').innerHTML = list.length ? list.map(r => `<button type="button" class="popt${cur && cur.data.recipeId === r.id ? ' on' : ''}" data-pick="${esc(r.id)}">
+    <span class="e" aria-hidden="true">${esc(r.data.emoji || '🍽️')}</span><span style="min-width:0"><b>${esc(r.data.name)}</b><small>${r.data.minutes || '–'} min${(r.data.tags || []).length ? ' · ' + esc(r.data.tags.join(', ')) : ''}</small></span>
+    <span aria-hidden="true">${cur && cur.data.recipeId === r.id ? '✓' : '＋'}</span></button>`).join('') : `<div class="empty" style="padding:18px">No recipes found. <button type="button" class="btn ghost sm" id="bPickNew">＋ New recipe</button></div>`;
+}
+$('pickQ').oninput = paintPicker;
+async function setMeal(data) {
+  const all = mealsAt(P.date, P.slot), cur = all[0];
+  const rec = { ...(cur ? cur.data : {}), date: P.date, slot: P.slot, ...data };
+  if (!data.recipeId) delete rec.recipeId;
+  if (!data.note) delete rec.note;
+  delete rec.sample;
+  if (cur) upsert(S.meals, await C.meals.update(cur.id, rec, { version: cur.version }));
+  else upsert(S.meals, await C.meals.add(rec));
+  for (const extra of all.slice(1)) { await removeQuiet(C.meals, extra); drop(S.meals, extra.id); }
+}
+$('pickList').addEventListener('click', e => {
+  if (e.target.closest('#bPickNew')) { openEditor(null); return; }
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  act(b, async () => { await setMeal({ recipeId: b.dataset.pick }); closeSheets(); render(); toast(`${recipeById(b.dataset.pick).data.name} planned. The shopping list is updated.`); });
+});
+$('noteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const note = $('pickNote').value.trim();
+  if (!note) { toast('Write something, like “Leftovers”.', 'warn'); return; }
+  act($('bPickNote'), async () => { await setMeal({ note }); closeSheets(); render(); });
+});
+$('bPickClear').onclick = () => act($('bPickClear'), async () => {
+  for (const m of mealsAt(P.date, P.slot)) { await removeQuiet(C.meals, m); drop(S.meals, m.id); }
+  closeSheets(); render(); toast('Meal cleared.');
+});
+$('bPickOpen').onclick = () => { const m = mealsAt(P.date, P.slot)[0]; openRecipe(recipeById(m.data.recipeId)); };
+
+// copy last week
+$('bCopyWeek').onclick = () => act($('bCopyWeek'), async () => {
+  const w = UI.week, from = addDays(w, -7);
+  const src = S.meals.filter(m => m.data.date >= from && m.data.date < w);
+  await pool(src.map(m => async () => {
+    const date = addDays(m.data.date, 7), data = { date, slot: m.data.slot };
+    if (m.data.recipeId) data.recipeId = m.data.recipeId; if (m.data.note) data.note = m.data.note;
+    upsert(S.meals, await C.meals.add(data, { idempotencyKey: `copy:${m.id}@${w}` }));
+  }));
+  render(); toast(`Copied ${src.length} meals from last week.`);
+});
+
+// recipe detail
+let curRecipe = null;
+function openRecipe(r) {
+  if (!r) return;
+  curRecipe = r; const d = r.data;
+  $('rdTitle').textContent = `${d.emoji || '🍽️'} ${d.name}`;
+  $('rdMeta').innerHTML = `<span>⏱ ${d.minutes || '–'} min</span><span>🍽 Serves ${d.servings || '–'}</span>${(d.tags || []).length ? `<span>🏷 ${esc(d.tags.join(', '))}</span>` : ''}`;
+  const days = weekDays(UI.week);
+  const planned = S.meals.filter(m => m.data.recipeId === r.id && days.includes(m.data.date)).sort((a, b) => a.data.date.localeCompare(b.data.date));
+  $('rdBody').innerHTML = `${planned.length ? `<p style="margin:0 0 4px;background:var(--herb-l);color:var(--herb);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600">📅 Planned: ${planned.map(m => `${fmt(m.data.date, { weekday: 'short' })} ${SLOT_LABEL[m.data.slot].toLowerCase()}`).join(', ')}</p>` : ''}
+    <h4>Ingredients</h4><ul>${(d.ingredients || []).map(i => `<li><b>${esc(qtyText(num(i.qty)))} ${esc(unitText(num(i.qty), i.unit))}</b><span>${esc(i.name)}</span><small>${esc(i.aisle || '')}</small></li>`).join('') || '<li class="muted">No ingredients yet.</li>'}</ul>
+    <h4>Steps</h4>${(d.steps || []).length ? `<ol>${d.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '<p class="muted">No steps yet.</p>'}`;
+  openSheet('rdScrim');
+}
+$('bRdEdit').onclick = () => openEditor(curRecipe);
+$('bRdDelete').onclick = () => {
+  const r = curRecipe, uses = S.meals.filter(m => m.data.recipeId === r.id).length;
+  if (!confirm(`Delete the recipe “${r.data.name}”?${uses ? ` It is planned ${uses} time${uses === 1 ? '' : 's'}; those meals will be cleared too.` : ''}`)) return;
+  act($('bRdDelete'), async () => {
+    for (const m of S.meals.filter(m => m.data.recipeId === r.id)) { await paced(); await removeQuiet(C.meals, m); drop(S.meals, m.id); }
+    await removeQuiet(C.recipes, r); drop(S.recipes, r.id); closeSheets(); render(); toast('Recipe deleted.');
+  });
+};
+$('bRdPlan').onclick = () => {
+  const days = weekDays(UI.week), t = today();
+  $('whenDay').innerHTML = days.map(d => `<option value="${d}"${d === t ? ' selected' : ''}>${fmt(d, { weekday: 'long', month: 'short', day: 'numeric' })}</option>`).join('');
+  const tags = curRecipe.data.tags || [];
+  $('whenSlot').value = tags.includes('Breakfast') ? 'breakfast' : tags.includes('Lunch') ? 'lunch' : 'dinner';
+  $('whenTitle').textContent = `Plan ${curRecipe.data.name}`;
+  openSheet('whenScrim'); paintWhen();
+};
+function paintWhen() { const m = mealsAt($('whenDay').value, $('whenSlot').value)[0]; const r = m && m.data.recipeId && recipeById(m.data.recipeId); $('whenWarn').textContent = m ? `This replaces “${r ? r.data.name : m.data.note}”.` : ''; }
+$('whenDay').onchange = paintWhen; $('whenSlot').onchange = paintWhen;
+$('whenForm').addEventListener('submit', e => {
+  e.preventDefault();
+  P.date = $('whenDay').value; P.slot = $('whenSlot').value;
+  act($('bWhenSave'), async () => { await setMeal({ recipeId: curRecipe.id }); closeSheets(); render(); toast(`Planned for ${fmt(P.date, { weekday: 'long' })} ${SLOT_LABEL[P.slot].toLowerCase()}.`); });
+});
+
+// recipe editor
+let editing = null;
+function ingRow(i = {}) {
+  return `<div class="ingrow"><input aria-label="Quantity" class="iq" value="${esc(i.qty ? qtyText(num(i.qty)) : '')}" inputmode="decimal" placeholder="1">
+    <input aria-label="Unit" class="iu" value="${esc(i.unit || '')}" placeholder="cup" list="units">
+    <input aria-label="Ingredient" class="in" value="${esc(i.name || '')}" placeholder="Ingredient">
+    <select aria-label="Aisle" class="ia aisle-sel">${AISLES.map(a => `<option${(i.aisle || 'Produce') === a ? ' selected' : ''}>${a}</option>`).join('')}</select>
+    <button type="button" class="x" data-delrow aria-label="Remove ingredient">✕</button></div>`;
+}
+function openEditor(r) {
+  editing = r || null; const d = r ? r.data : { emoji: '🍽️', servings: 4, minutes: 30, ingredients: [{}, {}, {}], steps: [] };
+  $('reTitle').textContent = r ? 'Edit recipe' : 'New recipe';
+  $('reEmoji').value = d.emoji || ''; $('reName').value = d.name || ''; $('reMin').value = d.minutes || ''; $('reServ').value = d.servings || '';
+  $('reTags').value = (d.tags || []).join(', ');
+  $('ingRows').innerHTML = (d.ingredients || []).map(ingRow).join('');
+  $('reSteps').value = (d.steps || []).join('\n');
+  openSheet('reScrim');
+  $('reName').focus();
+}
+$('bAddIng').onclick = () => { $('ingRows').insertAdjacentHTML('beforeend', ingRow()); const r = $('ingRows').lastElementChild; r.querySelector('.iq').focus(); };
+$('ingRows').addEventListener('click', e => { const b = e.target.closest('[data-delrow]'); if (b) b.parentElement.remove(); });
+$('reForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('reName').value.trim();
+  if (!name) { toast('Give the recipe a name.', 'warn'); $('reName').focus(); return; }
+  const ingredients = [...$('ingRows').querySelectorAll('.ingrow')].map(row => ({ qty: num(row.querySelector('.iq').value), unit: row.querySelector('.iu').value.trim(), name: row.querySelector('.in').value.trim(), aisle: row.querySelector('.ia').value })).filter(i => i.name);
+  const data = { ...(editing ? editing.data : {}), name, emoji: $('reEmoji').value.trim() || '🍽️', minutes: parseInt($('reMin').value, 10) || 0, servings: parseInt($('reServ').value, 10) || 0,
+    tags: $('reTags').value.split(',').map(s => s.trim()).filter(Boolean).map(s => s[0].toUpperCase() + s.slice(1)), ingredients, steps: $('reSteps').value.split('\n').map(s => s.trim()).filter(Boolean) };
+  act($('bReSave'), async () => {
+    const rec = editing ? await C.recipes.update(editing.id, data, { version: editing.version }) : await C.recipes.add(data);
+    upsert(S.recipes, rec); closeSheets(); render(); toast(editing ? 'Recipe saved.' : `${name} added to your cookbook.`);
+  });
+});
+
+// family / invite
+$('bShare').onclick = () => {
+  const owner = db.getRole() === 'owner';
+  $('inviteBox').hidden = !owner; $('memberNote').hidden = owner || !db.getRole();
+  $('inviteMsg').textContent = '';
+  openSheet('shareScrim');
+};
+$('inviteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('inviteMsg').textContent = 'Please enter a valid email address.'; return; }
+  act($('bInvite'), async () => {
+    try { await db.invite(email); }
+    catch (err) { if (err.status === 400 || err.status === 403) { $('inviteMsg').textContent = err.message || 'Could not send the invitation.'; return; } throw err; }
+    $('inviteEmail').value = '';
+    $('inviteMsg').textContent = `✅ Invitation sent to ${email}. They must accept the email from iavica, then open this app.`;
+  });
+});
+
+/* ---------- session ---------- */
+$('logout').addEventListener('click', async () => { await db.logout(); location.reload(); });
+$('switchProject').addEventListener('click', async () => { await db.logout(); location.reload(); });
+
+(async function start() {
+  render();
+  try {
+    await db.ready();
+    $('status').textContent = statusText();
+    await loadAll();
+    if (!S.recipes.length && !S.meals.length && !S.extras.length && !S.checks.length) {
+      $('loading').textContent = 'Setting up a sample week for you…';
+      try { await seedSample('first'); }
+      catch (e) { if (e.status !== 409) throw e; await loadAll(); }
+    }
+    S.ready = true;
+    $('loading').hidden = true;
+    show(UI.view);
+  } catch (e) {
+    $('loading').textContent = 'Could not load your meal plan. Check your connection and reload the page.';
+    $('status').textContent = 'Not connected';
+    fail(e);
+  }
+})();
+</script>
+<datalist id="units"><option value="cup"><option value="tbsp"><option value="tsp"><option value="lb"><option value="oz"><option value="can"><option value="clove"><option value="head"><option value="slice"><option value="pint"><option value="box"><option value="bag"></datalist>
+</body>
+</html>

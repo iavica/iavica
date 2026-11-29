@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Job Search</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%BC%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Track job applications on a pipeline board, with follow-ups, contacts, notes and stats.">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f3f4f9;--card:#fff;--ink:#181a2f;--mut:#61677f;--line:#e2e4ee;--soft:#f6f7fb;
+    --acc:#4f46e5;--acc-d:#3c34c7;--acc-s:#ecebfd;
+    --saved:#64748b;--applied:#2563eb;--interview:#8b3fd9;--offer:#0f8a5f;--rejected:#c2334d;
+    --red:#c0262d;--red-s:#fdecec;--amber:#a15c00;--amber-s:#fff3df;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+  .hbar{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#5b4ff0,#9b5cf6);display:grid;place-items:center;font-size:20px;flex:none;box-shadow:0 4px 12px rgba(79,70,229,.3)}
+  .brand h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+  .brand small{display:block;font-size:12px;color:var(--mut)}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22a06b;margin-right:5px;vertical-align:1px}
+  .dot.off{background:#d97706}
+  nav.tabs{display:flex;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 auto}
+  nav.tabs button{background:none;border:0;border-radius:9px;padding:8px 16px;font-weight:600;color:var(--mut);cursor:pointer;min-height:40px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  nav.tabs button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(20,20,60,.12)}
+  nav.tabs .cnt{background:var(--red);color:#fff;font-size:11px;border-radius:99px;padding:1px 6px;font-weight:700}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:650;cursor:pointer;background:var(--acc);color:#fff;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s;white-space:nowrap}
+  .btn:hover{background:var(--acc-d)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--soft)}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid #f1c7c9}
+  .btn.danger:hover{background:var(--red-s)}
+  .btn.sm{min-height:36px;padding:7px 12px;font-size:14px}
+  main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:16px 16px 28px}
+  .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc-s);border:1px solid #d6d3fb;color:#30288f;border-radius:12px;padding:8px 12px;margin-bottom:14px;font-size:14px}
+  .banner b{margin-right:auto}
+  .banner button{background:#fff;border:1px solid #cfcaf8;border-radius:8px;padding:6px 10px;cursor:pointer;color:#30288f;font-weight:600;font-size:13px;min-height:34px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{font-size:16px;margin:0 0 12px;letter-spacing:-.2px}
+  .muted{color:var(--mut)}
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+  .kpi .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex:none}
+  .kpi b{display:block;font-size:22px;line-height:1.1;letter-spacing:-.4px}
+  .kpi span{font-size:12.5px;color:var(--mut)}
+  .gbar{height:6px;background:#e8e8f3;border-radius:99px;margin-top:5px;overflow:hidden;width:100%}
+  .gbar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .search{flex:1 1 240px;position:relative;max-width:380px}
+  .search input{width:100%;padding:10px 12px 10px 36px;border:1px solid var(--line);border-radius:11px;background:#fff;min-height:42px}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  select.sel{border:1px solid var(--line);border-radius:11px;background:#fff;padding:9px 12px;min-height:42px;max-width:100%}
+  /* board */
+  .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+  .col{background:#eceef6;border-radius:14px;padding:10px;min-height:200px}
+  .colh{display:flex;align-items:center;gap:8px;padding:2px 4px 10px;font-weight:700;font-size:14px}
+  .colh .n{margin-left:auto;background:#fff;border-radius:99px;padding:1px 9px;font-size:12px;color:var(--mut);font-weight:700}
+  .sdot{width:9px;height:9px;border-radius:50%;flex:none}
+  .cards{display:flex;flex-direction:column;gap:9px}
+  .jc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 11px 8px;cursor:pointer;box-shadow:0 1px 2px rgba(20,20,60,.05);transition:box-shadow .15s,transform .15s;position:relative;border-left:3px solid var(--stc)}
+  .jc:hover{box-shadow:0 6px 16px rgba(20,20,60,.10);transform:translateY(-1px)}
+  .jc.drag{opacity:.5}
+  .jtop{display:flex;gap:9px;align-items:flex-start}
+  .av{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex:none;letter-spacing:.3px}
+  .jrole{font-weight:700;font-size:14px;line-height:1.25}
+  .jco{font-size:13px;color:var(--mut)}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .tag{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--soft);color:#454b66;border:1px solid var(--line)}
+  .tag.remote{background:#e8f6ef;color:#0f6b48;border-color:#cdebdc}
+  .tag.hybrid{background:#eef3fe;color:#2b54b8;border-color:#d6e2fb}
+  .next{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;background:var(--soft);border-radius:8px;padding:5px 8px;color:#3a3f59}
+  .next.over{background:var(--red-s);color:var(--red)}
+  .next.today{background:var(--amber-s);color:var(--amber)}
+  .next b{font-weight:700;white-space:nowrap}
+  .next span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .moves{display:flex;justify-content:space-between;gap:6px;margin-top:8px;border-top:1px solid #f0f1f6;padding-top:6px}
+  .mv{background:none;border:0;border-radius:8px;padding:6px 8px;font-size:12.5px;font-weight:650;color:var(--mut);cursor:pointer;min-height:36px;display:flex;align-items:center;gap:3px}
+  .mv:hover{background:var(--acc-s);color:var(--acc)}
+  .mv.fw{color:var(--acc)}
+  .mv.rj:hover{background:var(--red-s);color:var(--red)}
+  [data-col=rejected] .jc{opacity:.82}
+  .stagebar .lbl{display:inline}
+  .colempty{font-size:13px;color:var(--mut);text-align:center;padding:16px 6px;border:1.5px dashed #d3d6e6;border-radius:12px}
+  .stagebar{display:none}
+  /* week */
+  .wk{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+  .grp h3{font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:16px 0 8px;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .grp h3:first-child{margin-top:0}
+  .fu{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .fu .body{flex:1;min-width:0;cursor:pointer}
+  .fu .step{font-weight:700}
+  .fu .sub{font-size:13px;color:var(--mut)}
+  .when{font-size:12px;font-weight:700;border-radius:7px;padding:3px 8px;white-space:nowrap;background:var(--soft);color:#3a3f59}
+  .when.over{background:var(--red-s);color:var(--red)}
+  .when.today{background:var(--amber-s);color:var(--amber)}
+  .when.mob{display:none}
+  .empty{text-align:center;padding:30px 16px;color:var(--mut)}
+  .empty .e{font-size:38px}
+  /* stats */
+  .stiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .stile b{display:block;font-size:28px;letter-spacing:-.6px;line-height:1.1}
+  .stile span{font-size:13px;color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  .funnel{display:flex;flex-direction:column;gap:10px}
+  .frow{display:grid;grid-template-columns:90px 1fr 34px;gap:10px;align-items:center;font-size:14px}
+  .frow .track{height:14px;background:#eef0f6;border-radius:4px;overflow:hidden}
+  .frow .track i{display:block;height:100%;border-radius:0 4px 4px 0}
+  .frow .n{text-align:right;font-weight:700}
+  table.src{width:100%;border-collapse:collapse;font-size:14px}
+  table.src th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line)}
+  table.src td{padding:9px 6px;border-bottom:1px solid #f0f1f6}
+  table.src .r{text-align:right}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  /* settings */
+  .set{max-width:680px;display:flex;flex-direction:column;gap:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mut);flex:1 1 160px;min-width:0}
+  label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-weight:400;color:var(--ink);min-height:44px;width:100%}
+  label.f textarea{min-height:80px;resize:vertical}
+  .note{font-size:14px;color:var(--mut);margin:4px 0 0}
+  .okmsg{color:var(--offer);font-weight:600}
+  /* modal */
+  .ov{position:fixed;inset:0;z-index:50;background:rgba(18,18,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:680px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .18s}
+  .mh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+  .mh h3{margin:0;font-size:18px;line-height:1.2}
+  .mh .grow{flex:1;min-width:0}
+  .x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);width:44px;height:44px;border-radius:10px;flex:none}
+  .x:hover{background:var(--soft)}
+  .mb{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+  .mb>*,.mb>label.f{flex:none}
+  .mf{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:0;background:#fff}
+  .mf .left{margin-right:auto}
+  .stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .stepper button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 4px;font-size:12.5px;font-weight:650;cursor:pointer;color:var(--mut);min-height:40px}
+  .stepper button.on{color:#fff;border-color:transparent}
+  .sec h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .fact{background:var(--soft);border-radius:10px;padding:8px 11px;min-width:0}
+  .fact small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+  .fact div{font-weight:600;overflow-wrap:anywhere}
+  .linktxt{user-select:all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:500}
+  .people{display:flex;flex-direction:column;gap:8px}
+  .person{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+  .person .av{width:32px;height:32px;border-radius:50%;font-size:12px}
+  .person .pi{flex:1;min-width:0;font-size:14px}
+  .person .pi small{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+  .tl{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:6px}
+  .tli{position:relative;padding:0 0 12px 16px;font-size:14px}
+  .tli::before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--acc)}
+  .tli small{color:var(--mut);font-weight:600;font-size:12px;display:block}
+  .tli p{margin:2px 0 0;white-space:pre-wrap}
+  .inl{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .inl textarea,.inl input{border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:42px;background:#fff;flex:1 1 180px;min-width:0}
+  .inl textarea{min-height:56px;resize:vertical}
+  .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:80;background:#181a2f;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 32px)}
+  .toast.err{background:#9b1c22}
+  footer{border-top:1px solid var(--line);background:#fff;padding:16px 16px calc(44px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--mut);min-height:38px}
+  footer button:hover{background:var(--soft)}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+  :focus-visible{outline:3px solid #a5a0f5;outline-offset:2px}
+  @media (max-width:1000px){
+    .kpis,.stiles{grid-template-columns:1fr 1fr}
+    .board{grid-template-columns:1fr}
+    .col{display:none;background:transparent;padding:0;min-height:0}
+    .col.sel{display:block}
+    .col .colh{display:none}
+    .stagebar{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    .stagebar::-webkit-scrollbar{display:none}
+    .stagebar button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 13px;font-weight:650;font-size:14px;color:var(--mut);cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px}
+    .stagebar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .stagebar .n{opacity:.7;font-weight:600}
+    .wk{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:640px){
+    .hbar{flex-wrap:wrap;padding:10px 14px 8px;gap:10px}
+    .brand{margin-right:auto}
+    nav.tabs{order:3;width:100%;margin:0}
+    nav.tabs button{flex:1;justify-content:center;padding:8px 4px}
+    main{padding:12px 14px 24px}
+    .kpis{gap:8px;margin-bottom:12px}
+    .kpi{padding:10px 12px;gap:8px}
+    .kpi .ic{display:none}
+    .kpi b{font-size:20px}
+    .kpi span{font-size:12px;line-height:1.3;display:block}
+    .toolbar{flex-wrap:nowrap;gap:8px}
+    .toolbar .search{flex:1 1 auto;min-width:0}
+    .toolbar .sel{flex:0 0 38%;width:38%}
+    .stagebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible}
+    .stagebar button{flex-direction:column;gap:0;border-radius:12px;padding:6px 2px;font-size:12px;min-height:52px;justify-content:center;min-width:0}
+    .stagebar button .sdot{display:none}
+    .stagebar .n{order:-1;font-size:17px;font-weight:800;opacity:1;color:var(--ink)}
+    .stagebar button.on .n{color:#fff}
+    .stagebar button{border-top:3px solid var(--stc)}
+    .two{grid-template-columns:1fr}
+    .stile b{font-size:24px}
+    .search{max-width:none}
+    .toolbar .sel{flex:1}
+    .ov{align-items:flex-end;padding:0}
+    .modal{border-radius:18px 18px 0 0;max-height:92vh}
+    .stepper button{font-size:11.5px;padding:8px 2px}
+    label.f input,label.f select,label.f textarea,.inl textarea,.inl input,.search input{font-size:16px}
+    .frow{grid-template-columns:80px 1fr 30px}
+    #weekList .fu>.av,#weekList .fu>.when{display:none}
+    #weekList .when.mob{display:inline-block;margin-right:6px}
+    table.src .hm{display:none}
+    .fu{gap:8px;padding:10px}
+    .fu .btn.sm{padding:7px 10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">💼</div>
+      <div><h1>My Job Search</h1><small><span class="dot off" id="dot"></span><span id="status">Connecting…</span></small></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button type="button" data-v="board" class="on">Board</button>
+      <button type="button" data-v="week">This week <span class="cnt hidden" id="weekCnt"></span></button>
+      <button type="button" data-v="stats">Stats</button>
+      <button type="button" data-v="settings">Settings</button>
+    </nav>
+    <button class="btn" id="bAdd" type="button">＋ <span>Application</span></button>
+  </div>
+</header>
+
+<main>
+  <div class="banner hidden" id="demo">
+    <b>👋 These are sample applications.</b>
+    <button type="button" id="bReset">Reset sample data</button>
+    <button type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <section id="v-board">
+    <div class="kpis" id="kpis"></div>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search jobs, people…" aria-label="Search applications">
+      </div>
+      <select class="sel" id="fMode" aria-label="Work mode"><option value="">All work modes</option><option value="remote">Remote only</option><option value="hybrid">Hybrid only</option><option value="onsite">On-site only</option></select>
+    </div>
+    <div class="stagebar" id="stagebar" role="tablist" aria-label="Stage"></div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-week" class="hidden">
+    <div class="wk">
+      <div class="card" id="weekList"></div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card" id="weekGoal"></div>
+        <div class="card"><h2>Recently applied</h2><div id="recent"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-stats" class="hidden">
+    <div class="stiles" id="stiles"></div>
+    <div class="two">
+      <div class="card"><h2>Applications by stage</h2><div class="funnel" id="funnel"></div></div>
+      <div class="card chart"><h2>Applications sent per week</h2><div id="weekly"></div></div>
+    </div>
+    <div class="card"><h2>What works: by source</h2><div style="overflow-x:auto"><table class="src" id="srcTable"></table></div></div>
+  </section>
+
+  <section id="v-settings" class="hidden">
+    <div class="set">
+      <div class="card">
+        <h2>Weekly goal</h2>
+        <form class="row" id="goalForm">
+          <label class="f">Applications to send every 7 days<input id="goalIn" type="number" min="1" max="99" inputmode="numeric" required></label>
+          <button class="btn" type="submit" id="bGoal">Save</button>
+        </form>
+      </div>
+      <div class="card hidden" id="inviteCard">
+        <h2>Invite a mentor or career coach</h2>
+        <p class="note" style="margin:0 0 12px">They'll see your applications and can add notes and next steps after accepting the email from iavica.</p>
+        <form class="row" id="inviteForm">
+          <label class="f">Their email<input id="inviteEmail" type="email" autocomplete="email" placeholder="coach@example.com" required></label>
+          <button class="btn" type="submit" id="bInvite">Invite</button>
+        </form>
+        <p class="note okmsg hidden" id="inviteMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Sample applications</h2>
+        <p class="note" style="margin:0 0 12px">Explore the app with example applications. Applications you added yourself are never touched.</p>
+        <div class="row"><button class="btn ghost" type="button" id="bReset2">Reset sample data</button><button class="btn danger" type="button" id="bClear2">Delete sample data</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+<div id="modalRoot"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '8da9e91d-6be4-4410-8d77-31825e523a50',
+  appName: 'My Job Search',
+  locale: 'en'
+});
+const C = { apps: db.collection('applications'), settings: db.collection('settings') };
+const STAGES = [
+  { k: 'saved', l: 'Saved', c: 'var(--saved)' }, { k: 'applied', l: 'Applied', c: 'var(--applied)' },
+  { k: 'interview', l: 'Interview', c: 'var(--interview)' }, { k: 'offer', l: 'Offer', c: 'var(--offer)' },
+  { k: 'rejected', l: 'Rejected', c: 'var(--rejected)' }
+];
+const SI = Object.fromEntries(STAGES.map((s, i) => [s.k, i]));
+const MODES = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site' };
+const SOURCES = ['LinkedIn', 'Referral', 'Company website', 'Indeed', 'Wellfound', 'Recruiter', 'Job board', 'Networking event'];
+const S = { apps: [], settings: null, view: 'board', stage: 'interview', q: '', mode: '' };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const fdate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const dayDiff = s => Math.round((Date.parse(s + 'T12:00:00') - Date.parse(today() + 'T12:00:00')) / 864e5);
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const num = v => { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); return isFinite(n) && n > 0 ? n : 0; };
+const kfmt = n => n >= 1000 ? '$' + Math.round(n / 1000) + 'k' : '$' + n;
+const salary = d => d.salaryMin && d.salaryMax ? `${kfmt(d.salaryMin)}–${kfmt(d.salaryMax)}` : d.salaryMin ? `from ${kfmt(d.salaryMin)}` : d.salaryMax ? `up to ${kfmt(d.salaryMax)}` : '';
+const A = id => S.apps.find(a => a.id === id);
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const AVC = ['#4f46e5', '#0e7490', '#b45309', '#be185d', '#047857', '#7c3aed', '#1d4ed8', '#c2410c', '#0f766e', '#6d28d9', '#334155', '#9d174d'];
+const avatar = (name, cls) => { const n = (name || '?').trim(); const ini = n.split(/[\s&.-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?'; return `<div class="av ${cls || ''}" style="background:${AVC[hash(norm(n)) % AVC.length]}" aria-hidden="true">${esc(ini)}</div>`; };
+function relDay(s) {
+  const d = dayDiff(s);
+  if (d === 0) return 'Today'; if (d === 1) return 'Tomorrow'; if (d === -1) return 'Yesterday';
+  if (d < 0) return `${-d} days late`;
+  if (d < 7) return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' });
+  return fdate(s).slice(0, 5);
+}
+const dueCls = s => !s ? '' : dayDiff(s) < 0 ? 'over' : dayDiff(s) === 0 ? 'today' : '';
+
+let toastT;
+function toast(msg, isErr) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), isErr ? 6000 : 2600);
+}
+let pausedUntil = 0;
+async function handleErr(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('This application was changed on another device. I reloaded it, please try again.', true); await loadAll().catch(() => {}); reopen(); }
+  else if (st === 429) { const s = Number(e.details && e.details.retryAfter) || 30; pausedUntil = Date.now() + s * 1000; toast(`Too many changes in a row. Please wait ${s} seconds and try again.`, true); }
+  else if (st === 401) { toast('Your session expired. Please confirm your email again.', true); db.disconnect(); try { await db.ready(); await loadAll(); } catch (_) {} }
+  else if (st === 403) toast('You do not have access to this job search.', true);
+  else if (st === 404) { toast('That application no longer exists. I refreshed the list.', true); closeModal(); await loadAll().catch(() => {}); }
+  else { console.warn(e); toast('Could not save. Check your connection and try again.', true); }
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return; }
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { await handleErr(e); } finally { if (btn) btn.disabled = false; }
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [apps, st] = await Promise.all([C.apps.listAll(), C.settings.listAll()]);
+  S.apps = apps; S.settings = st.find(r => r.data && r.data.kind === 'main') || st[0] || null;
+  render();
+}
+async function ensureSettings() {
+  if (!S.settings) S.settings = await C.settings.add({ kind: 'main', weeklyGoal: 5 }, { idempotencyKey: 'settings:main' });
+  return S.settings;
+}
+const weeklyGoal = () => (S.settings && S.settings.data.weeklyGoal) || 5;
+const applied = a => a.data.stage !== 'saved';
+const responded = a => ['interview', 'offer'].includes(a.data.stage) || (a.data.history || []).some(h => ['interview', 'offer', 'rejected'].includes(h.stage)) || a.data.stage === 'rejected';
+const interviewed = a => ['interview', 'offer'].includes(a.data.stage) || (a.data.history || []).some(h => h.stage === 'interview' || h.stage === 'offer');
+
+async function updateApp(a, data, btn, msg) {
+  return act(btn, async () => {
+    const r = await C.apps.update(a.id, data, { version: a.version });
+    const i = S.apps.findIndex(x => x.id === a.id); if (i >= 0) S.apps[i] = r;
+    render(); if (msg) toast(msg); reopen();
+    return r;
+  });
+}
+function withStage(d, stage) {
+  const out = { ...d, stage, history: [...(d.history || []), { stage, date: today() }] };
+  if (stage === 'applied' && !out.dateApplied) out.dateApplied = today();
+  return out;
+}
+
+/* ---------- sample data ---------- */
+function sampleList() {
+  const H = (...p) => p.map(([s, ago]) => ({ stage: s, date: addDays(-ago) }));
+  const N = (ago, text) => ({ date: addDays(-ago), text });
+  return [
+    { company: 'Brightwave Health', role: 'Senior Product Designer', link: 'brightwavehealth.com/careers/senior-product-designer', salaryMin: 135000, salaryMax: 155000, location: 'Austin, TX', workMode: 'hybrid', source: 'Referral', dateApplied: addDays(-19), stage: 'offer', nextStep: 'Reply to the offer (ask about the signing bonus)', nextDate: addDays(2),
+      contacts: [{ name: 'Priya Raman', title: 'Head of Design', email: 'priya@brightwave.example', phone: '' }, { name: 'Tom Becker', title: 'Recruiter', email: 'tom.becker@brightwave.example', phone: '(512) 555-0134' }],
+      notes: [N(18, 'Referred by Jess from my old team.'), N(11, 'Portfolio review went great. They loved the onboarding case study.'), N(1, 'Offer: $148k + 10% bonus, start in January. Deadline Friday.')], history: H(['applied', 19], ['interview', 12], ['offer', 1]) },
+    { company: 'Northwind Analytics', role: 'Product Designer II', link: 'jobs.northwind.example/pd2', salaryMin: 120000, salaryMax: 140000, location: 'Remote (US)', workMode: 'remote', source: 'LinkedIn', dateApplied: addDays(-15), stage: 'interview', nextStep: 'Design challenge presentation', nextDate: addDays(1),
+      contacts: [{ name: 'Marcus Lee', title: 'Design Manager', email: 'marcus@northwind.example', phone: '' }], notes: [N(9, 'Recruiter screen: friendly, team of 6 designers.'), N(4, 'Got the take-home: redesign the dashboard filters.')], history: H(['applied', 15], ['interview', 9]) },
+    { company: 'Kite Payments', role: 'UX Designer, Checkout', link: 'kitepayments.example/careers/ux-checkout', salaryMin: 115000, salaryMax: 130000, location: 'New York, NY', workMode: 'hybrid', source: 'Company website', dateApplied: addDays(-12), stage: 'interview', nextStep: 'Send thank-you email to the panel', nextDate: addDays(-1),
+      contacts: [{ name: 'Elena Vargas', title: 'Recruiter', email: 'elena@kite.example', phone: '(646) 555-0187' }], notes: [N(2, 'Panel interview with PM, engineer and designer. Asked a lot about A/B tests.')], history: H(['applied', 12], ['interview', 5]) },
+    { company: 'Atlas Robotics', role: 'Lead Product Designer', link: 'atlasrobotics.example/jobs/1184', salaryMin: 150000, salaryMax: 175000, location: 'Boston, MA', workMode: 'onsite', source: 'Recruiter', dateApplied: addDays(-9), stage: 'interview', nextStep: 'Call with the hiring manager', nextDate: addDays(0),
+      contacts: [{ name: 'Dana Whitfield', title: 'Agency recruiter', email: 'dana@talentbridge.example', phone: '(617) 555-0122' }], notes: [N(6, 'Recruiter reached out on LinkedIn. Relocation package available.')], history: H(['applied', 9], ['interview', 3]) },
+    { company: 'Bluebird Learning', role: 'Product Designer', link: 'bluebirdlearning.example/careers', salaryMin: 105000, salaryMax: 125000, location: 'Remote (US)', workMode: 'remote', source: 'Wellfound', dateApplied: addDays(-8), stage: 'applied', nextStep: 'Follow up with the recruiter', nextDate: addDays(-2), contacts: [], notes: [N(8, 'Ed-tech, mission I care about. Mentioned my volunteer tutoring.')], history: H(['applied', 8]) },
+    { company: 'Greenline Energy', role: 'UX Designer', link: 'greenline.example/jobs/ux-designer', salaryMin: 110000, salaryMax: 128000, location: 'Denver, CO', workMode: 'hybrid', source: 'LinkedIn', dateApplied: addDays(-6), stage: 'applied', nextStep: 'Message the design lead on LinkedIn', nextDate: addDays(3), contacts: [{ name: 'Sam Ortiz', title: 'Design Lead', email: '', phone: '' }], notes: [], history: H(['applied', 6]) },
+    { company: 'Harbor Bank', role: 'Senior UX Designer', link: 'careers.harborbank.example/R-20417', salaryMin: 125000, salaryMax: 145000, location: 'Charlotte, NC', workMode: 'hybrid', source: 'Indeed', dateApplied: addDays(-4), stage: 'applied', nextStep: '', nextDate: '', contacts: [], notes: [], history: H(['applied', 4]) },
+    { company: 'Pinecone Studio', role: 'Product Designer (Contract)', link: 'pinecone.example/work-with-us', salaryMin: 95000, salaryMax: 110000, location: 'Remote', workMode: 'remote', source: 'Networking event', dateApplied: addDays(-2), stage: 'applied', nextStep: 'Send portfolio PDF to Lisa', nextDate: addDays(4), contacts: [{ name: 'Lisa Park', title: 'Founder', email: 'lisa@pinecone.example', phone: '' }], notes: [N(3, 'Met Lisa at the Design Meetup downtown.')], history: H(['applied', 2]) },
+    { company: 'Summit Outdoor', role: 'Senior Product Designer, Mobile', link: 'summitoutdoor.example/careers/mobile-design', salaryMin: 130000, salaryMax: 150000, location: 'Seattle, WA', workMode: 'hybrid', source: 'Company website', dateApplied: addDays(-1), stage: 'applied', nextStep: '', nextDate: '', contacts: [], notes: [], history: H(['applied', 1]) },
+    { company: 'Orchard Health', role: 'Design Systems Designer', link: 'orchardhealth.example/jobs/design-systems', salaryMin: 125000, salaryMax: 140000, location: 'Remote (US)', workMode: 'remote', source: 'LinkedIn', dateApplied: '', stage: 'saved', nextStep: 'Tailor resume and apply', nextDate: addDays(1), contacts: [], notes: [N(1, 'Need to highlight the component library work.')], history: [] },
+    { company: 'Fieldnote', role: 'Product Designer, Growth', link: 'fieldnote.example/careers/growth-designer', salaryMin: 0, salaryMax: 0, location: 'San Francisco, CA', workMode: 'hybrid', source: 'Referral', dateApplied: '', stage: 'saved', nextStep: 'Ask Chris for a referral', nextDate: addDays(5), contacts: [{ name: 'Chris Nolan', title: 'Engineer (friend)', email: 'chris.n@example.com', phone: '' }], notes: [], history: [] },
+    { company: 'Parcel & Co', role: 'UX/UI Designer', link: 'parcelco.example/jobs/42', salaryMin: 90000, salaryMax: 105000, location: 'Chicago, IL', workMode: 'onsite', source: 'Indeed', dateApplied: '', stage: 'saved', nextStep: '', nextDate: '', contacts: [], notes: [], history: [] },
+    { company: 'Lumen Labs', role: 'Senior Product Designer', link: 'lumenlabs.example/careers/spd', salaryMin: 140000, salaryMax: 160000, location: 'Remote', workMode: 'remote', source: 'LinkedIn', dateApplied: addDays(-52), stage: 'rejected', nextStep: '', nextDate: '', contacts: [], notes: [N(28, 'Rejected after final round. Feedback: wanted more B2B experience.')], history: H(['applied', 52], ['interview', 40], ['rejected', 28]) },
+    { company: 'Coastal Credit Union', role: 'UX Researcher & Designer', link: 'coastalcu.example/careers', salaryMin: 95000, salaryMax: 115000, location: 'Tampa, FL', workMode: 'onsite', source: 'Job board', dateApplied: addDays(-38), stage: 'rejected', nextStep: '', nextDate: '', contacts: [], notes: [N(30, 'Automated rejection email.')], history: H(['applied', 38], ['rejected', 30]) },
+    { company: 'Vela Travel', role: 'Product Designer', link: 'velatravel.example/jobs/pd', salaryMin: 110000, salaryMax: 130000, location: 'Remote (US)', workMode: 'remote', source: 'Wellfound', dateApplied: addDays(-23), stage: 'applied', nextStep: '', nextDate: '', contacts: [], notes: [], history: H(['applied', 23]) },
+    { company: 'Mosaic Media', role: 'Visual & Product Designer', link: 'mosaicmedia.example/careers/vpd', salaryMin: 100000, salaryMax: 120000, location: 'Los Angeles, CA', workMode: 'hybrid', source: 'Indeed', dateApplied: addDays(-45), stage: 'rejected', nextStep: '', nextDate: '', contacts: [], notes: [], history: H(['applied', 45], ['rejected', 36]) }
+  ];
+}
+async function seed(run) {
+  const list = sampleList();
+  for (let i = 0; i < list.length; i++) await C.apps.add({ ...list[i], sample: true }, { idempotencyKey: `sample:${run}:app:${i}` });
+}
+async function removeSample() { for (const a of S.apps.filter(a => a.data.sample)) await C.apps.remove(a.id, { version: a.version }); }
+async function resetSample(btn) {
+  if (!confirm('Load fresh sample applications? Old sample ones are replaced. Applications you added yourself stay.')) return;
+  await act(btn, async () => { await removeSample(); await seed('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); await loadAll(); show('board'); toast('Sample applications loaded.'); });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete all sample applications? Applications you added yourself stay.')) return;
+  await act(btn, async () => { await removeSample(); await loadAll(); toast('Sample data deleted. Add your first application!'); });
+}
+$('bReset').onclick = e => resetSample(e.currentTarget); $('bReset2').onclick = e => resetSample(e.currentTarget);
+$('bClear').onclick = e => clearSample(e.currentTarget); $('bClear2').onclick = e => clearSample(e.currentTarget);
+
+/* ---------- navigation ---------- */
+function show(v) {
+  S.view = v;
+  ['board', 'week', 'stats', 'settings'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  render();
+}
+$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { show(b.dataset.v); window.scrollTo(0, 0); } };
+
+/* ---------- render ---------- */
+function followUps() {
+  const lim = addDays(7);
+  return S.apps.filter(a => a.data.nextStep && a.data.nextDate && a.data.nextDate <= lim && a.data.stage !== 'rejected')
+    .sort((a, b) => a.data.nextDate.localeCompare(b.data.nextDate));
+}
+function render() {
+  $('demo').classList.toggle('hidden', !S.apps.some(a => a.data.sample));
+  const due = followUps().filter(a => a.data.nextDate <= today()).length;
+  $('weekCnt').textContent = due; $('weekCnt').classList.toggle('hidden', !due);
+  if (S.view === 'board') { renderKpis(); renderBoard(); }
+  if (S.view === 'week') renderWeek();
+  if (S.view === 'stats') renderStats();
+  if (S.view === 'settings' && document.activeElement !== $('goalIn')) $('goalIn').value = weeklyGoal();
+}
+function last7() { const from = addDays(-6); return S.apps.filter(a => a.data.dateApplied && a.data.dateApplied >= from && a.data.dateApplied <= today()).length; }
+function renderKpis() {
+  const active = S.apps.filter(a => ['applied', 'interview', 'offer'].includes(a.data.stage)).length;
+  const inter = S.apps.filter(a => a.data.stage === 'interview').length, offers = S.apps.filter(a => a.data.stage === 'offer').length;
+  const ap = S.apps.filter(applied), rate = ap.length ? Math.round(ap.filter(responded).length / ap.length * 100) : 0;
+  const w = last7(), g = weeklyGoal();
+  $('kpis').innerHTML = [
+    ['📨', '#eef3fe', `${active}`, 'active applications'],
+    ['🎤', '#f4ecfd', `${inter}${offers ? ` <small class="muted" style="font-size:13px;font-weight:600">+ ${offers} offer${offers > 1 ? 's' : ''}</small>` : ''}`, 'in interviews'],
+    ['📈', '#e8f6ef', `${rate}%`, 'response rate'],
+    ['🎯', '#fff3df', `${w} / ${g}`, `sent in the last 7 days<div class="gbar"><i style="width:${Math.min(100, w / g * 100)}%"></i></div>`]
+  ].map(([ic, bg, b, s]) => `<div class="kpi"><div class="ic" style="background:${bg}">${ic}</div><div style="min-width:0;flex:1"><b>${b}</b><span>${s}</span></div></div>`).join('');
+}
+function visible() {
+  const q = norm(S.q);
+  return S.apps.filter(a => {
+    const d = a.data;
+    if (S.mode && d.workMode !== S.mode) return false;
+    if (q && !norm([d.company, d.role, d.location, d.source, d.nextStep, (d.contacts || []).map(c => c.name + ' ' + c.title).join(' '), (d.notes || []).map(n => n.text).join(' ')].join(' ')).includes(q)) return false;
+    return true;
+  });
+}
+function cardHtml(a) {
+  const d = a.data, i = SI[d.stage] ?? 0, st = STAGES[i];
+  const prev = STAGES[i - 1], next = d.stage === 'rejected' ? null : STAGES[i + 1] && STAGES[i + 1].k !== 'rejected' ? STAGES[i + 1] : null;
+  const back = d.stage === 'rejected' ? STAGES[SI.applied] : prev;
+  const tags = [d.workMode ? `<span class="tag ${d.workMode}">${MODES[d.workMode]}</span>` : '', d.location && d.location !== 'Remote' ? `<span class="tag">${esc(d.location.replace(/^Remote \((.+)\)$/, '$1'))}</span>` : '', salary(d) ? `<span class="tag">${salary(d)}</span>` : ''].join('');
+  const nx = d.nextStep && d.stage !== 'rejected' ? `<div class="next ${dueCls(d.nextDate)}">⏰ ${d.nextDate ? `<b>${relDay(d.nextDate)}</b>` : ''}<span>${esc(d.nextStep)}</span></div>` : '';
+  return `<article class="jc" style="--stc:${st.c}" draggable="true" data-id="${a.id}" tabindex="0" aria-label="${esc(d.role)} at ${esc(d.company)}">
+    <div class="jtop">${avatar(d.company)}<div style="min-width:0"><div class="jrole">${esc(d.role)}</div><div class="jco">${esc(d.company)}${d.dateApplied ? ` · ${fdate(d.dateApplied).slice(0, 5)}` : ''}</div></div></div>
+    ${tags ? `<div class="tags">${tags}</div>` : ''}${nx}
+    <div class="moves">${back ? `<button type="button" class="mv" data-mv="${back.k}" aria-label="Move back to ${back.l}" title="Back to ${back.l}">‹${d.stage === 'rejected' ? ` Reopen` : ''}</button>` : '<span></span>'}
+    <span style="display:flex;gap:2px">${d.stage === 'applied' || d.stage === 'interview' ? `<button type="button" class="mv rj" data-mv="rejected" aria-label="Mark as rejected" title="Mark as rejected">✕</button>` : ''}
+    ${next ? `<button type="button" class="mv fw" data-mv="${next.k}" aria-label="Move to ${next.l}">${next.l} ›</button>` : ''}</span></div>
+  </article>`;
+}
+function renderBoard() {
+  const list = visible();
+  $('stagebar').innerHTML = STAGES.map(s => `<button type="button" role="tab" data-st="${s.k}" class="${S.stage === s.k ? 'on' : ''}" style="--stc:${s.c}" aria-selected="${S.stage === s.k}"><span class="sdot" style="background:${s.c}"></span>${s.l}<span class="n">${list.filter(a => a.data.stage === s.k).length}</span></button>`).join('');
+  $('board').innerHTML = STAGES.map(s => {
+    const items = list.filter(a => a.data.stage === s.k).sort((a, b) => (a.data.nextDate || '9999').localeCompare(b.data.nextDate || '9999') || (b.data.dateApplied || '').localeCompare(a.data.dateApplied || ''));
+    return `<div class="col${S.stage === s.k ? ' sel' : ''}" data-col="${s.k}"><div class="colh"><span class="sdot" style="background:${s.c}"></span>${s.l}<span class="n">${items.length}</span></div>
+      <div class="cards">${items.map(cardHtml).join('') || `<div class="colempty">${S.q || S.mode ? 'No matches' : s.k === 'saved' ? 'Save jobs you want to apply to' : 'Nothing here yet'}</div>`}</div></div>`;
+  }).join('');
+}
+$('stagebar').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.stage = b.dataset.st; renderBoard(); } };
+$('q').oninput = e => { S.q = e.target.value; renderBoard(); };
+$('fMode').onchange = e => { S.mode = e.target.value; renderBoard(); };
+$('board').onclick = e => {
+  const mv = e.target.closest('[data-mv]'), card = e.target.closest('.jc');
+  if (!card) return;
+  const a = A(card.dataset.id); if (!a) return;
+  if (mv) { e.stopPropagation(); moveTo(a, mv.dataset.mv, mv); return; }
+  openDetail(a.id);
+};
+$('board').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.jc')) openDetail(e.target.dataset.id); };
+// drag and drop between columns (desktop); the move buttons do the same on phones
+let dragId = null;
+$('board').addEventListener('dragstart', e => { const c = e.target.closest('.jc'); if (!c) return; dragId = c.dataset.id; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+$('board').addEventListener('dragend', e => { const c = e.target.closest('.jc'); if (c) c.classList.remove('drag'); });
+$('board').addEventListener('dragover', e => { if (dragId && e.target.closest('.col')) e.preventDefault(); });
+$('board').addEventListener('drop', e => { const col = e.target.closest('.col'); if (!col || !dragId) return; e.preventDefault(); const a = A(dragId); dragId = null; if (a && a.data.stage !== col.dataset.col) moveTo(a, col.dataset.col); });
+async function moveTo(a, stage, btn) {
+  const st = STAGES[SI[stage]];
+  await updateApp(a, withStage(a.data, stage), btn, stage === 'offer' ? '🎉 An offer! Congratulations!' : stage === 'rejected' ? 'Moved to Rejected. On to the next one 💪' : `Moved to ${st.l}.`);
+}
+
+function renderWeek() {
+  const fu = followUps(), t = today();
+  const groups = [['Overdue', fu.filter(a => a.data.nextDate < t), 'over'], ['Today', fu.filter(a => a.data.nextDate === t), 'today'], ['Next 7 days', fu.filter(a => a.data.nextDate > t), '']];
+  const later = S.apps.filter(a => a.data.nextStep && a.data.nextDate > addDays(7) && a.data.stage !== 'rejected').length;
+  $('weekList').innerHTML = `<h2>Follow-ups this week</h2>` + (fu.length ? groups.filter(g => g[1].length).map(([l, items, cls]) => `<div class="grp"><h3>${l} <span class="when ${cls}">${items.length}</span></h3>${items.map(a => `
+    <div class="fu">${avatar(a.data.company)}<div class="body" data-open="${a.id}" role="button" tabindex="0"><div class="step">${esc(a.data.nextStep)}</div><div class="sub"><span class="when mob ${cls}">${relDay(a.data.nextDate)}</span>${esc(a.data.role)} · ${esc(a.data.company)}</div></div>
+    <span class="when ${cls}">${relDay(a.data.nextDate)}</span><button type="button" class="btn ghost sm" data-done="${a.id}" aria-label="Mark “${esc(a.data.nextStep)}” as done">✓ Done</button></div>`).join('')}</div>`).join('')
+    : `<div class="empty"><div class="e">🌤️</div><p>No follow-ups for the next 7 days.<br>Open an application and set its next step.</p></div>`) + (later ? `<p class="note">${later} more planned after next week.</p>` : '');
+  const w = last7(), g = weeklyGoal();
+  $('weekGoal').innerHTML = `<h2>Weekly goal</h2><div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:30px;letter-spacing:-.6px">${w}</b><span class="muted">of ${g} applications sent in the last 7 days</span></div><div class="gbar" style="height:10px;margin-top:10px"><i style="width:${Math.min(100, w / g * 100)}%"></i></div><p class="note">${w >= g ? 'Goal reached. Great work! 🎉' : `${g - w} more to reach your goal.`}</p>`;
+  const rec = S.apps.filter(a => a.data.dateApplied).sort((a, b) => b.data.dateApplied.localeCompare(a.data.dateApplied)).slice(0, 5);
+  $('recent').innerHTML = rec.length ? rec.map(a => `<div class="fu" style="border:0;padding:6px 0;margin:0">${avatar(a.data.company)}<div class="body" data-open="${a.id}" role="button" tabindex="0"><div class="step" style="font-weight:600">${esc(a.data.role)}</div><div class="sub">${esc(a.data.company)} · ${fdate(a.data.dateApplied)}</div></div><span class="tag" style="color:#fff;background:${STAGES[SI[a.data.stage]].c};border:0">${STAGES[SI[a.data.stage]].l}</span></div>`).join('') : '<p class="muted">No applications sent yet.</p>';
+}
+$('v-week').onclick = e => {
+  const o = e.target.closest('[data-open]'); if (o) { openDetail(o.dataset.open); return; }
+  const d = e.target.closest('[data-done]'); if (!d) return;
+  const a = A(d.dataset.done); if (!a) return;
+  updateApp(a, { ...a.data, nextStep: '', nextDate: '', notes: [...(a.data.notes || []), { date: today(), text: '✓ Done: ' + a.data.nextStep }] }, d, 'Nice! Follow-up done. Set the next step when you know it.');
+};
+$('v-week').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.open) openDetail(e.target.dataset.open); };
+
+function weeklyChart(data) {
+  const W = Math.max(300, Math.min(620, $('weekly').clientWidth || 520)), H = W < 420 ? 180 : 200, pb = 26, pt = 22, n = data.length, gw = W / n, bw = Math.min(30, gw * .55);
+  const max = Math.max(1, ...data.map(d => d.v));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Applications sent per week, last 8 weeks"><line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#dfe2ee"/>`;
+  data.forEach((d, i) => {
+    const x = gw * i + (gw - bw) / 2, h = (H - pb - pt) * d.v / max, y = H - pb - h, r = Math.min(4, h);
+    s += `<g><title>Week of ${d.label}: ${d.v} application${d.v === 1 ? '' : 's'}</title><rect x="${gw * i}" y="0" width="${gw}" height="${H}" fill="transparent"/>`;
+    if (d.v) s += `<path d="M${x},${H - pb} V${y + r} q0,-${r} ${r},-${r} h${bw - 2 * r} q${r},0 ${r},${r} V${H - pb} Z" fill="${i === n - 1 ? '#8f88f0' : 'var(--acc)'}"/><text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${d.v}</text>`;
+    s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="var(--mut)">${d.label}</text></g>`;
+  });
+  return s + '</svg>';
+}
+function renderStats() {
+  const ap = S.apps.filter(applied), resp = ap.filter(responded), intv = ap.filter(interviewed);
+  const offers = S.apps.filter(a => a.data.stage === 'offer').length;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  $('stiles').innerHTML = [[ap.length, 'applications sent'], [pct(resp.length, ap.length), 'response rate'], [pct(intv.length, ap.length), 'reached an interview'], [offers, offers === 1 ? 'offer' : 'offers']]
+    .map(([b, s]) => `<div class="card stile"><b>${b}</b><span>${s}</span></div>`).join('');
+  const counts = STAGES.map(s => ({ ...s, v: S.apps.filter(a => a.data.stage === s.k).length })), mx = Math.max(1, ...counts.map(c => c.v));
+  $('funnel').innerHTML = counts.map(c => `<div class="frow" title="${c.l}: ${c.v}"><span>${c.l}</span><div class="track"><i style="width:${c.v / mx * 100}%;background:${c.c}"></i></div><span class="n">${c.v}</span></div>`).join('') + `<p class="note" style="margin-top:4px">A response is an interview, an offer or a rejection after you applied.</p>`;
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const end = addDays(-7 * i), start = addDays(-7 * i - 6);
+    const d = new Date(start + 'T12:00:00');
+    weeks.push({ label: `${d.getMonth() + 1}/${d.getDate()}`, v: S.apps.filter(a => a.data.dateApplied && a.data.dateApplied >= start && a.data.dateApplied <= end).length });
+  }
+  $('weekly').innerHTML = weeklyChart(weeks);
+  const src = {};
+  ap.forEach(a => { const k = a.data.source || 'Other'; src[k] = src[k] || { n: 0, r: 0, i: 0 }; src[k].n++; if (responded(a)) src[k].r++; if (interviewed(a)) src[k].i++; });
+  const rows = Object.entries(src).sort((a, b) => b[1].i / b[1].n - a[1].i / a[1].n || b[1].n - a[1].n);
+  $('srcTable').innerHTML = rows.length ? `<thead><tr><th>Source</th><th class="r">Sent</th><th class="r hm">Responses</th><th class="r">Interviews</th><th class="r">Interview rate</th></tr></thead><tbody>` +
+    rows.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="r">${v.n}</td><td class="r hm">${v.r}</td><td class="r">${v.i}</td><td class="r"><b>${pct(v.i, v.n)}</b></td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="muted">Send your first application to see which sources work best.</td></tr></tbody>';
+}
+let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.view === 'stats') renderStats(); }, 200); });
+
+/* ---------- modal ---------- */
+let openId = null;
+function openModal(html) { $('modalRoot').innerHTML = `<div class="ov" id="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; $('ov').onclick = e => { if (e.target.id === 'ov') closeModal(); }; document.body.style.overflow = 'hidden'; }
+function closeModal() { $('modalRoot').innerHTML = ''; document.body.style.overflow = ''; openId = null; }
+function reopen() { if (openId && A(openId)) { const sc = document.querySelector('.modal') ? document.querySelector('.modal').scrollTop : 0; openDetail(openId); const m = document.querySelector('.modal'); if (m) m.scrollTop = sc; } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modalRoot').innerHTML) closeModal(); });
+
+function openDetail(id) {
+  const a = A(id); if (!a) return; openId = id;
+  const d = a.data, st = STAGES[SI[d.stage]] || STAGES[0];
+  const facts = [['Salary', salary(d)], ['Location', [d.location, MODES[d.workMode]].filter(Boolean).join(' · ')], ['Source', d.source], ['Applied', fdate(d.dateApplied)]].filter(f => f[1]);
+  openModal(`<div class="mh">${avatar(d.company)}<div class="grow"><h3>${esc(d.role)}</h3><div class="muted" style="font-size:14px">${esc(d.company)}</div></div><button class="x" type="button" aria-label="Close" onclick="closeModal()">×</button></div>
+  <div class="mb">
+    <div class="stepper" role="group" aria-label="Stage">${STAGES.map(s => `<button type="button" data-stage="${s.k}" class="${s.k === d.stage ? 'on' : ''}" style="${s.k === d.stage ? `background:${s.c}` : ''}" aria-pressed="${s.k === d.stage}">${s.l}</button>`).join('')}</div>
+    ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${k}</small><div>${esc(v)}</div></div>`).join('')}</div>` : ''}
+    ${d.link ? `<div class="fact"><small>Job posting</small><div class="linktxt">${esc(d.link)}</div></div>` : ''}
+    <div class="sec"><h4>Next step</h4>
+      <form class="inl" id="nextForm"><input id="nStep" aria-label="Next step" placeholder="e.g. Send thank-you email" value="${esc(d.nextStep)}"><input id="nDate" type="date" aria-label="Date" value="${esc(d.nextDate)}" style="flex:0 1 160px"><button class="btn sm" type="submit" id="bNext">Save</button>${d.nextStep ? `<button class="btn ghost sm" type="button" id="bNextDone">✓ Done</button>` : ''}</form>
+    </div>
+    <div class="sec"><h4>Contacts</h4><div class="people">${(d.contacts || []).map((c, i) => `<div class="person">${avatar(c.name)}<div class="pi"><b>${esc(c.name)}</b>${c.title ? ` · <span class="muted">${esc(c.title)}</span>` : ''}<small>${[c.email, c.phone].filter(Boolean).map(esc).join(' · ')}</small></div><button type="button" class="x" style="width:38px;height:38px;font-size:20px" data-rmc="${i}" aria-label="Remove ${esc(c.name)}">×</button></div>`).join('') || '<p class="muted" style="margin:0;font-size:14px">No contacts yet. Add the recruiter or hiring manager.</p>'}</div>
+      <form class="inl" id="contactForm" style="margin-top:8px"><input id="cName" aria-label="Contact name" placeholder="Name"><input id="cTitle" aria-label="Contact role" placeholder="Role (e.g. Recruiter)"><input id="cEmail" aria-label="Contact email" placeholder="Email"><input id="cPhone" aria-label="Contact phone" placeholder="Phone"><button class="btn ghost sm" type="submit" id="bContact">＋ Add contact</button></form>
+    </div>
+    <div class="sec"><h4>Notes</h4>
+      ${(d.notes || []).length ? `<div class="tl">${d.notes.map((n, i) => ({ n, i })).reverse().map(({ n, i }) => `<div class="tli"><small>${fdate(n.date)}</small><p>${esc(n.text)}</p></div>`).join('')}</div>` : ''}
+      <form class="inl" id="noteForm" style="margin-top:6px"><textarea id="noteIn" aria-label="New note" placeholder="Add a note: how the interview went, questions asked…"></textarea><button class="btn ghost sm" type="submit" id="bNote">Add note</button></form>
+    </div>
+  </div>
+  <div class="mf"><button class="btn danger sm left" type="button" id="dDel">Delete</button><button class="btn ghost sm" type="button" id="dEdit">Edit details</button></div>`);
+  document.querySelector('.stepper').onclick = e => { const b = e.target.closest('[data-stage]'); if (b && b.dataset.stage !== d.stage) moveTo(a, b.dataset.stage, b); };
+  $('nextForm').onsubmit = e => { e.preventDefault(); const step = $('nStep').value.trim(); updateApp(a, { ...d, nextStep: step, nextDate: step ? $('nDate').value : '' }, $('bNext'), 'Next step saved.'); };
+  if ($('bNextDone')) $('bNextDone').onclick = e => updateApp(a, { ...d, nextStep: '', nextDate: '', notes: [...(d.notes || []), { date: today(), text: '✓ Done: ' + d.nextStep }] }, e.currentTarget, 'Follow-up done.');
+  $('contactForm').onsubmit = e => {
+    e.preventDefault(); const name = $('cName').value.trim();
+    if (!name) { toast('Please enter the contact name.', true); $('cName').focus(); return; }
+    updateApp(a, { ...d, contacts: [...(d.contacts || []), { name, title: $('cTitle').value.trim(), email: $('cEmail').value.trim(), phone: $('cPhone').value.trim() }] }, $('bContact'), 'Contact added.');
+  };
+  document.querySelector('.people').onclick = e => { const r = e.target.closest('[data-rmc]'); if (!r) return; const c = d.contacts[+r.dataset.rmc]; if (!confirm(`Remove ${c.name} from this application?`)) return; updateApp(a, { ...d, contacts: d.contacts.filter((_, i) => i !== +r.dataset.rmc) }, r, 'Contact removed.'); };
+  $('noteForm').onsubmit = e => { e.preventDefault(); const t = $('noteIn').value.trim(); if (!t) return; updateApp(a, { ...d, notes: [...(d.notes || []), { date: today(), text: t }] }, $('bNote'), 'Note added.'); };
+  $('dEdit').onclick = () => openForm(a);
+  $('dDel').onclick = e => { if (!confirm(`Delete the application for ${d.role} at ${d.company}?`)) return; act(e.currentTarget, async () => { await C.apps.remove(a.id, { version: a.version }); closeModal(); await loadAll(); toast('Application deleted.'); }); };
+}
+
+function openForm(rec) {
+  const d = { stage: S.view === 'board' && window.innerWidth <= 1000 ? (S.stage === 'rejected' || S.stage === 'offer' ? 'applied' : S.stage) : 'applied', workMode: 'remote', dateApplied: today(), ...(rec ? rec.data : {}) };
+  openId = null;
+  openModal(`<form id="appForm" novalidate>
+  <div class="mh"><div class="grow"><h3>${rec ? 'Edit application' : 'New application'}</h3></div><button class="x" type="button" aria-label="Close" onclick="closeModal()">×</button></div>
+  <div class="mb">
+    <div class="row"><label class="f">Company<input id="fCompany" required value="${esc(d.company)}" autocomplete="organization"></label><label class="f">Role<input id="fRole" required value="${esc(d.role)}" autocomplete="off"></label></div>
+    <label class="f">Link to the job posting<input id="fLink" value="${esc(d.link)}" placeholder="e.g. company.com/careers/designer" autocomplete="off"></label>
+    <div class="row"><label class="f">Salary from ($ / year)<input id="fMin" inputmode="numeric" value="${d.salaryMin || ''}" placeholder="120000"></label><label class="f">Salary to ($ / year)<input id="fMax" inputmode="numeric" value="${d.salaryMax || ''}" placeholder="140000"></label></div>
+    <div class="row"><label class="f">Location<input id="fLoc" value="${esc(d.location)}" placeholder="City, State or Remote"></label><label class="f">Work mode<select id="fModeIn">${Object.entries(MODES).map(([k, l]) => `<option value="${k}"${d.workMode === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="row"><label class="f">Source<input id="fSource" list="srcList" value="${esc(d.source)}" placeholder="LinkedIn, referral…"></label><label class="f">Stage<select id="fStage">${STAGES.map(s => `<option value="${s.k}"${d.stage === s.k ? ' selected' : ''}>${s.l}</option>`).join('')}</select></label><label class="f">Date applied<input id="fDate" type="date" value="${esc(d.dateApplied)}"></label></div>
+    <datalist id="srcList">${SOURCES.map(s => `<option value="${s}">`).join('')}</datalist>
+    <div class="row"><label class="f" style="flex:2 1 220px">Next step<input id="fNext" value="${esc(d.nextStep)}" placeholder="e.g. Follow up with the recruiter"></label><label class="f">When<input id="fNextDate" type="date" value="${esc(d.nextDate)}"></label></div>
+    ${rec ? '' : `<label class="f">First note<textarea id="fNote" placeholder="Why this job? Who referred you?"></textarea></label>`}
+  </div>
+  <div class="mf"><button class="btn ghost" type="button" onclick="closeModal()">Cancel</button><button class="btn" type="submit" id="bSave">${rec ? 'Save' : 'Add application'}</button></div></form>`);
+  const syncDate = () => { const saved = $('fStage').value === 'saved'; $('fDate').closest('label').classList.toggle('hidden', saved); };
+  $('fStage').onchange = syncDate; syncDate();
+  if (!rec && !matchMedia('(pointer: coarse)').matches) $('fCompany').focus();
+  $('appForm').onsubmit = e => {
+    e.preventDefault();
+    const company = $('fCompany').value.trim(), role = $('fRole').value.trim();
+    if (!company) { toast('Please enter the company.', true); $('fCompany').focus(); return; }
+    if (!role) { toast('Please enter the role.', true); $('fRole').focus(); return; }
+    let min = num($('fMin').value), max = num($('fMax').value);
+    if (min && min < 1000) min *= 1000; if (max && max < 1000) max *= 1000;
+    if (min && max && min > max) [min, max] = [max, min];
+    const stage = $('fStage').value, nextStep = $('fNext').value.trim();
+    let data = { contacts: [], notes: [], history: [], ...(rec ? rec.data : {}), company, role, link: $('fLink').value.trim(), salaryMin: min, salaryMax: max, location: $('fLoc').value.trim(), workMode: $('fModeIn').value, source: $('fSource').value.trim(), dateApplied: stage === 'saved' ? '' : ($('fDate').value || today()), nextStep, nextDate: nextStep ? $('fNextDate').value : '' };
+    if (!rec || rec.data.stage !== stage) data = { ...withStage(data, stage), dateApplied: data.dateApplied };
+    if (!rec && $('fNote').value.trim()) data.notes = [{ date: today(), text: $('fNote').value.trim() }];
+    act($('bSave'), async () => {
+      const r = rec ? await C.apps.update(rec.id, data, { version: rec.version }) : await C.apps.add(data);
+      await loadAll(); if (!rec && window.innerWidth <= 1000) { S.stage = stage; renderBoard(); }
+      if (rec) { openDetail(r.id); toast('Saved.'); } else { closeModal(); toast('Application added. Good luck! 🍀'); }
+    });
+  };
+}
+$('bAdd').onclick = () => openForm(null);
+
+/* ---------- settings ---------- */
+$('goalForm').onsubmit = e => {
+  e.preventDefault(); const g = Math.round(num($('goalIn').value));
+  if (!g) { toast('Enter how many applications you want to send each week.', true); return; }
+  act($('bGoal'), async () => { const s = await ensureSettings(); await C.settings.update(s.id, { ...s.data, kind: 'main', weeklyGoal: g }, { version: s.version }); await loadAll(); toast(`Weekly goal saved: ${g} applications.`); });
+};
+$('inviteForm').onsubmit = e => {
+  e.preventDefault(); const email = $('inviteEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email.', true); return; }
+  act($('bInvite'), async () => {
+    try { await db.invite(email); } catch (err) { if (err.status === 400) { toast(err.message || 'That email is not valid.', true); return; } throw err; }
+    $('inviteEmail').value = ''; $('inviteMsg').textContent = `Invitation sent to ${email}. They must accept the email from iavica, then open this app.`; $('inviteMsg').classList.remove('hidden');
+  });
+};
+
+/* ---------- session ---------- */
+function setStatus(st) {
+  const map = { connected: 'Synced', connecting: 'Connecting…', pending: 'Check your email…', expired: 'Session expired', disconnected: 'Signed out', denied: 'Access denied', error: 'Connection problem' };
+  $('status').textContent = map[st] || st; $('dot').classList.toggle('off', st !== 'connected');
+}
+db.on('status', setStatus);
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+
+(async function start() {
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setStatus('disconnected'); return; }
+    setStatus('connected');
+    if (db.getRole() === 'owner') $('inviteCard').classList.remove('hidden');
+    await loadAll();
+    if (!S.settings && !S.apps.length) {
+      $('status').textContent = 'Setting things up…';
+      await ensureSettings(); await seed('first'); await loadAll(); setStatus('connected');
+    } else if (!S.settings) await ensureSettings();
+  } catch (e) { setStatus('error'); await handleErr(e); }
+})();
+</script>
+</body>
+</html>

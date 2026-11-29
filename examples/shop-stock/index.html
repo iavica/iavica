@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Stock</title>
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{--bg:#f2f5f1;--card:#fff;--ink:#14211b;--mut:#5d6a63;--line:#e1e7e0;--acc:#0e9466;--acc-d:#0a7550;--acc-l:#e2f4eb;--hdr:#0f3a2c;--hdr2:#164d3a;--warn:#a85a00;--warn-l:#fff2dc;--bad:#c0341d;--bad-l:#fde8e3;--r:14px;--sh:0 1px 2px rgba(16,40,30,.06),0 4px 14px rgba(16,40,30,.05)}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+  button{font:inherit;color:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:var(--ink)}
+  [hidden]{display:none!important}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+  /* header */
+  header.top{background:linear-gradient(180deg,var(--hdr),var(--hdr2));color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .brand-row{display:flex;align-items:center;gap:12px;padding-top:12px}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2fd393,#0e9466);display:grid;place-items:center;font-size:21px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+  .brand{min-width:0}
+  .brand h1{font-size:17px;margin:0;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{display:block;color:#a6c8b9;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sync{margin-left:auto;font-size:12.5px;color:#a6c8b9;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:#f5b942;flex:none}
+  .dot.ok{background:#3ee39f}.dot.bad{background:#ff7a66}
+  .btn-new{background:#3ee39f;color:#06291c;border:0;border-radius:10px;padding:9px 14px;font-weight:700;white-space:nowrap}
+  .btn-new:hover{background:#5cf0b2}
+  nav.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{background:none;border:0;color:#b4d2c5;padding:10px 12px 11px;font-weight:650;font-size:14.5px;border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  nav.tabs button.on{color:#fff;border-color:#3ee39f}
+  nav.tabs .short{display:none}
+  nav.tabs .cnt{background:#ff8a5c;color:#3a1200;font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 7px}
+
+  main.wrap{padding-top:16px;padding-bottom:20px;min-height:60vh}
+  .banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffbe8;border:1px solid #f0e2a8;color:#5d4a00;border-radius:12px;padding:9px 12px;margin-bottom:14px;font-size:13.5px}
+  .banner span{flex:1;min-width:200px}
+  .banner .lnk{background:none;border:0;color:#7a5d00;font-weight:650;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+  .alert{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bad-l);border:1px solid #f5c2b6;color:#7d1d0c;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);border:1px solid var(--line);min-width:0}
+  .stat .k{font-size:12.5px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+  .stat .v{font-size:24px;font-weight:780;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .s{font-size:12.5px;color:var(--mut)}
+  .stat.hl{background:linear-gradient(135deg,#0f3a2c,#13563f);color:#fff;border-color:transparent}
+  .stat.hl .k,.stat.hl .s{color:#a6d8c2}
+  .stat.warnc{cursor:pointer;text-align:left;font:inherit;color:inherit}
+  .stat.warnc .v{color:var(--bad)}
+  .stat.warnc:hover{border-color:#f1b5a7}
+
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .search{flex:1;min-width:220px;position:relative}
+  .search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px 11px 38px;font-size:15px;outline:none}
+  .search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:13.5px;font-weight:600;color:var(--mut);min-height:36px}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.low.on{background:var(--bad);border-color:var(--bad)}
+
+  /* product list */
+  .list{display:flex;flex-direction:column;gap:8px}
+  .prod{display:grid;grid-template-columns:minmax(0,1fr) 118px 120px 214px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:var(--sh)}
+  .prod.low{border-left:4px solid #f0a23a}
+  .prod.out{border-left:4px solid var(--bad)}
+  .p-main{display:flex;align-items:center;gap:12px;background:none;border:0;padding:4px;text-align:left;min-width:0;border-radius:10px}
+  .p-main:hover .p-name{color:var(--acc-d);text-decoration:underline;text-underline-offset:3px}
+  .av{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;letter-spacing:.02em}
+  .p-txt{min-width:0;display:flex;flex-direction:column}
+  .p-name{font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-sub{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-sub .mp{display:none;color:var(--ink);font-weight:650}
+  .p-price{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut)}
+  .p-price b{font-size:15px;color:var(--ink)}
+  .p-stock{display:flex;flex-direction:column;gap:3px}
+  .p-stock .n{display:flex;align-items:baseline;gap:6px}
+  .p-stock b{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .p-stock small{font-size:12px;color:var(--mut)}
+  .tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:99px}
+  .tag.low{background:var(--warn-l);color:var(--warn)}
+  .tag.out{background:var(--bad-l);color:var(--bad)}
+  .bar{display:block;height:5px;background:#edf1ec;border-radius:9px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .3s}
+  .low .bar i{background:#f0a23a}.out .bar i{background:var(--bad)}
+  .p-acts{display:flex;gap:8px;justify-content:flex-end}
+  .b-sell,.b-recv{border-radius:11px;padding:0 12px;min-height:44px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+  .b-sell:hover{border-color:#c8d3cc;background:#f7faf8}
+  .b-recv{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .b-recv:hover{background:var(--acc-d)}
+  .b-sell:disabled,.b-recv:disabled{opacity:.5;cursor:default}
+  .empty{text-align:center;color:var(--mut);padding:40px 16px;background:var(--card);border:1px dashed #cdd7cf;border-radius:var(--r)}
+  .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+
+  /* cards / sections */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 4px}
+  .card p{margin:4px 0 12px;color:var(--mut);font-size:14px}
+  .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 10px;flex-wrap:wrap}
+  .sec-h h2{font-size:18px;margin:0;letter-spacing:-.01em}
+  .sec-h span{color:var(--mut);font-size:13.5px}
+
+  /* reorder */
+  .sup{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}
+  .sup-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#f8faf7;flex-wrap:wrap}
+  .sup-h h3{margin:0;font-size:15.5px}
+  .sup-h .meta{margin-left:auto;font-size:13px;color:var(--mut)}
+  .sup-h .meta b{color:var(--ink)}
+  .ro{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 90px auto;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #eef2ed}
+  .ro:last-child{border-bottom:0}
+  .ro .nm{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ro .nm small{display:block;color:var(--mut);font-weight:400;font-size:12.5px}
+  .ro .c{font-size:13px;color:var(--mut)}
+  .ro .c b{color:var(--ink);font-size:14.5px}
+  .btn-s{border:1px solid var(--acc);color:var(--acc-d);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13.5px;min-height:40px;white-space:nowrap}
+  .btn-s:hover{background:var(--acc-l)}
+
+  /* activity */
+  .chart{display:flex;align-items:flex-end;gap:5px;height:110px;padding-top:6px}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+  .chart .bv{width:100%;max-width:34px;background:linear-gradient(180deg,#2fd393,#0e9466);border-radius:6px 6px 2px 2px;min-height:2px}
+  .chart .bv.zero{background:#e3e9e4}
+  .chart .lb{font-size:10.5px;color:var(--mut);white-space:nowrap}
+  .chart-sum{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px}
+  .chart-sum div{font-size:12.5px;color:var(--mut)}
+  .chart-sum b{display:block;font-size:20px;color:var(--ink);letter-spacing:-.02em}
+  .day-h{font-size:12.5px;font-weight:750;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:16px 4px 6px}
+  .mv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+  .mv:hover{border-color:#c8d3cc}
+  .mv .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;flex:none}
+  .mv .ic.in{background:var(--acc-l);color:var(--acc-d)}
+  .mv .ic.out{background:#eef1f5;color:#40506a}
+  .mv .ic.bad{background:var(--bad-l);color:var(--bad)}
+  .mv .t{flex:1;min-width:0}
+  .mv .t b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv .t small{color:var(--mut);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mv .q{font-weight:800;font-size:16px;text-align:right;white-space:nowrap}
+  .mv .q.in{color:var(--acc-d)}
+  .mv .q small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+
+  /* settings */
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .row label{flex:1;min-width:200px}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650;color:#3d4a44}
+  label.f input,label.f select,label.f textarea{border:1px solid #d5ddd6;border-radius:10px;padding:10px 11px;font-size:15px;background:#fff;width:100%;outline:none;min-height:44px}
+  label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-l)}
+  .btn{border-radius:11px;padding:10px 16px;font-weight:700;border:1px solid transparent;min-height:44px;white-space:nowrap}
+  .btn.primary{background:var(--acc);color:#fff}
+  .btn.primary:hover{background:var(--acc-d)}
+  .btn.ghost{background:#fff;border-color:#d5ddd6}
+  .btn.ghost:hover{background:#f5f8f5}
+  .btn.danger{background:var(--bad);color:#fff}
+  .btn.dangerline{background:#fff;color:var(--bad);border-color:#f0c4b9}
+  .btn:disabled{opacity:.55;cursor:default}
+  .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+  .ok-msg{color:var(--acc-d)}
+
+  /* dialogs */
+  dialog.sheet{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 40px);box-shadow:0 20px 60px rgba(0,0,0,.25);color:var(--ink)}
+  dialog.sheet.small{width:min(420px,calc(100vw - 32px))}
+  dialog::backdrop{background:rgba(10,30,22,.45)}
+  dialog form{padding:18px}
+  .sh-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .sh-head h3{margin:0;font-size:18px}
+  .sh-head p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+  .x{margin-left:auto;background:#f1f4f1;border:0;border-radius:10px;width:36px;height:36px;font-size:20px;line-height:1;flex:none}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  label.f{min-width:0}
+  label.f input,label.f select{min-width:0}
+  .grid2 .full{grid-column:1/-1}
+  .acts{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+  .acts .sp{flex:1}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:#eef2ee;border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+  .seg button{border:0;background:none;border-radius:9px;padding:10px;font-weight:700;color:var(--mut);min-height:44px}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .seg button.on.in{color:var(--acc-d)}
+  .seg button.on.out{color:var(--bad)}
+  .qty{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 4px}
+  .qty button{width:54px;height:54px;border-radius:14px;border:1px solid #d5ddd6;background:#fff;font-size:26px;font-weight:600}
+  .qty input{width:110px;text-align:center;font-size:32px;font-weight:800;border:1px solid #d5ddd6;border-radius:14px;height:60px;outline:none}
+  .qty input:focus{border-color:var(--acc)}
+  .after{text-align:center;color:var(--mut);font-size:13.5px;margin:0 0 12px}
+  .after b{color:var(--ink)}
+  .stockline{background:#f5f8f5;border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--mut);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stockline b{color:var(--ink);font-size:16px}
+  .stockline .btn-s{margin-left:auto}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:calc(52px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#14211b;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:#8c1f0e}
+
+  .skel{height:64px;border-radius:var(--r);background:linear-gradient(90deg,#e8ede8,#f4f7f4,#e8ede8);background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:8px}
+  @keyframes sk{to{background-position:-200% 0}}
+
+  footer{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut);padding-top:18px;padding-bottom:56px;border-top:1px solid var(--line);margin-top:10px}
+  footer a{font-weight:700;text-decoration:none}
+  footer .sp{flex:1}
+  footer button{background:none;border:1px solid #d5ddd6;border-radius:9px;padding:7px 12px;font-size:13px;color:var(--ink);min-height:36px}
+
+  @media (max-width:860px){
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .prod{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m m" "p s" "a a";row-gap:8px}
+    .p-main{grid-area:m}.p-price{grid-area:p}.p-stock{grid-area:s;min-width:110px}.p-acts{grid-area:a}
+    .p-acts button{flex:1;justify-content:center}
+    .ro{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n b" "s q";row-gap:4px}
+    .ro .nm{grid-area:n}.ro .st{grid-area:s}.ro .sq{grid-area:q;text-align:right}.ro .lc{display:none}.ro .btn-s{grid-area:b}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 12px}
+    .brand-row .btn-new span{display:none}
+    .sync .lbl{display:none}
+    .stat{padding:12px}
+    .stat .v{font-size:20px}
+
+    dialog.sheet,dialog.sheet.small{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92vh}
+    dialog form{padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+    .toolbar .chips{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    .toolbar .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none}
+    nav.tabs button{padding:10px 10px 11px;font-size:14px}
+    nav.tabs .long{display:none}
+    nav.tabs .short{display:inline}
+    .banner{font-size:13px;padding:8px 12px;gap:2px 12px}
+    .banner span{min-width:100%}
+    .prod{grid-template-areas:"m m" "s a";padding:10px}
+    .p-price{display:none}
+    .p-sub .mp{display:inline}
+    .p-stock{min-width:0}
+    .p-acts button{flex:none;padding:0 12px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand-row">
+      <div class="logo" aria-hidden="true">📦</div>
+      <div class="brand"><h1 id="shopName">Shop Stock</h1><small id="shopSub">Inventory</small></div>
+      <div class="sync" id="sync" role="status"><span class="dot" id="syncDot"></span><span class="lbl" id="syncLbl">Connecting…</span></div>
+      <button class="btn-new" id="bNew" type="button">＋<span> Product</span></button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Views">
+      <button type="button" data-v="stock" class="on">Stock</button>
+      <button type="button" data-v="reorder">Reorder <span class="cnt" id="cntLow" hidden>0</span></button>
+      <button type="button" data-v="activity">Activity</button>
+      <button type="button" data-v="settings"><span class="long">Team &amp; settings</span><span class="short">Team</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="alert" id="expired" hidden><span style="flex:1">Your session has expired. Sign in again to keep saving.</span><button class="btn ghost" id="bRelogin" type="button">Sign in again</button></div>
+  <div class="banner" id="demo" hidden>
+    <span>👋 You're looking at a sample shop. Sell, receive and edit freely, then make it yours.</span>
+    <button class="lnk" type="button" id="bReset">Reset sample data</button>
+    <button class="lnk" type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Totals"></section>
+
+  <!-- STOCK -->
+  <section id="v-stock">
+    <div class="toolbar">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search name, SKU or supplier" aria-label="Search products" autocomplete="off">
+      </div>
+      <div class="chips" id="cats" role="group" aria-label="Category filter"></div>
+    </div>
+    <div class="list" id="plist"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </section>
+
+  <!-- REORDER -->
+  <section id="v-reorder" hidden>
+    <div class="sec-h"><h2>Reorder list</h2><span id="roSum"></span></div>
+    <div id="rolist"></div>
+  </section>
+
+  <!-- ACTIVITY -->
+  <section id="v-activity" hidden>
+    <div class="card">
+      <div class="sec-h" style="margin:0 0 8px"><h2>Sales, last 14 days</h2></div>
+      <div class="chart-sum" id="chartSum"></div>
+      <div class="chart" id="chart" aria-label="Units sold per day"></div>
+    </div>
+    <div class="toolbar">
+      <div class="chips" id="mvf" role="group" aria-label="Movement filter">
+        <button class="chip on" type="button" data-f="all">All</button>
+        <button class="chip" type="button" data-f="in">Stock in</button>
+        <button class="chip" type="button" data-f="out">Stock out</button>
+      </div>
+    </div>
+    <div id="mvlist"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <div class="card">
+      <h2>Your shop</h2>
+      <p>The name shown at the top of the app.</p>
+      <form class="row" id="shopForm">
+        <label class="f">Shop name<input id="sName" maxlength="60" placeholder="My Shop" autocomplete="organization"></label>
+        <button class="btn primary" type="submit">Save</button>
+      </form>
+    </div>
+    <div class="card" id="teamCard">
+      <h2>Invite your staff</h2>
+      <p id="teamTxt">People you invite see the same stock and can sell and receive from their own phone.</p>
+      <form class="row" id="invForm">
+        <label class="f">Email address<input id="invEmail" type="email" placeholder="name@example.com" autocomplete="email" inputmode="email"></label>
+        <button class="btn primary" type="submit" id="bInvite">Send invite</button>
+      </form>
+      <p class="hint" id="invMsg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>Sample data</h2>
+      <p>Bring back the example shop, or remove it and keep only what you added yourself.</p>
+      <div class="row">
+        <button class="btn ghost" type="button" id="bReset2">Reset sample data</button>
+        <button class="btn dangerline" type="button" id="bClear2">Delete sample data</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Account</h2>
+      <p id="acct">—</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+    <span class="sp"></span>
+    <button type="button" id="switch">Switch project</button>
+    <button type="button" id="logout">Log out</button>
+  </footer>
+</main>
+
+<datalist id="catList"></datalist>
+<datalist id="supList"></datalist>
+
+<!-- product dialog -->
+<dialog class="sheet" id="pDlg" aria-labelledby="pTitle">
+  <form id="pForm" novalidate>
+    <div class="sh-head"><div><h3 id="pTitle">New product</h3><p id="pSubT">Add it once, then sell and receive with one tap.</p></div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="grid2">
+      <label class="f full">Product name<input id="pName" maxlength="80" autocomplete="off" required></label>
+      <label class="f">SKU<input id="pSku" maxlength="30" autocomplete="off"></label>
+      <label class="f">Category<input id="pCat" list="catList" maxlength="40" autocomplete="off"></label>
+      <label class="f full">Supplier<input id="pSup" list="supList" maxlength="60" autocomplete="off"></label>
+      <label class="f">Cost per unit ($)<input id="pCost" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label class="f">Selling price ($)<input id="pPrice" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label class="f" id="pStockWrap">Stock now<input id="pStock" type="number" step="1" min="0" inputmode="numeric"></label>
+      <label class="f">Minimum stock<input id="pMin" type="number" step="1" min="0" inputmode="numeric"></label>
+      <div class="full stockline" id="pStockLine" hidden></div>
+    </div>
+    <p class="hint" id="pMargin"></p>
+    <div class="acts">
+      <button type="button" class="btn dangerline" id="pDel">Delete</button>
+      <span class="sp"></span>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="pSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- movement dialog -->
+<dialog class="sheet small" id="mDlg" aria-labelledby="mTitle">
+  <form id="mForm" novalidate>
+    <div class="sh-head"><div><h3 id="mTitle">Stock movement</h3><p id="mProd"></p></div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <div class="seg" id="mType" role="group" aria-label="Direction">
+      <button type="button" data-t="in" class="in">＋ Stock in</button>
+      <button type="button" data-t="out" class="out">− Stock out</button>
+    </div>
+    <div class="qty">
+      <button type="button" id="mMinus" aria-label="One less">−</button>
+      <input id="mQty" type="number" min="1" step="1" inputmode="numeric" aria-label="Quantity">
+      <button type="button" id="mPlus" aria-label="One more">+</button>
+    </div>
+    <p class="after" id="mAfter"></p>
+    <div class="grid2">
+      <label class="f">Reason<select id="mReason"></select></label>
+      <label class="f">Date<input id="mDate" type="date"></label>
+      <label class="f full">Note (optional)<input id="mNote" maxlength="120" placeholder="e.g. invoice #, who took it"></label>
+    </div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary" id="mSave">Save</button></div>
+  </form>
+</dialog>
+
+<!-- confirm dialog -->
+<dialog class="sheet small" id="askDlg" aria-labelledby="askTitle">
+  <form id="askForm">
+    <div class="sh-head"><div><h3 id="askTitle"></h3><p id="askText"></p></div></div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" id="askNo">Cancel</button><button type="submit" class="btn danger" id="askOk">Delete</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: 'e7be7d8b-57ab-41a3-928d-add1bdd473f9',
+  appName: 'Shop Stock',
+  locale: 'en'
+});
+const C = {
+  products: db.collection('products'),
+  movements: db.collection('movements'),
+  settings: db.collection('settings')
+};
+const S = { products: [], moves: [], settings: null, view: 'stock', cat: 'all', q: '', lowOnly: false, mvf: 'all', loaded: false };
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayISO = () => isoDay(new Date());
+const parseDay = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const fmtTime = iso => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const USD0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const money = n => USD.format(n || 0);
+const money0 = n => USD0.format(Math.round(n || 0));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const int = v => { const n = parseInt(v, 10); return isFinite(n) ? n : 0; };
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const P = r => r.data;
+const stockOf = r => int(r.data.stock);
+const minOf = r => int(r.data.minStock);
+const isOut = r => stockOf(r) <= 0;
+const isLow = r => stockOf(r) <= minOf(r);
+const byId = id => S.products.find(p => p.id === id);
+const replace = (arr, rec) => { const i = arr.findIndex(x => x.id === rec.id); if (i >= 0) arr[i] = rec; else arr.push(rec); };
+const shopName = () => (S.settings && S.settings.data.shopName) || 'My Shop';
+
+const PALETTE = [['#e2f4eb', '#0a7550'], ['#fdeedc', '#9a4d00'], ['#e6efff', '#2450b8'], ['#f6e7fb', '#7a2f99'], ['#fde8e3', '#a8321c'], ['#e8f6f8', '#106b7a'], ['#f2f0e1', '#6a5b0e'], ['#eceaf9', '#4b3fb0']];
+function catColor(cat) { let h = 0; for (const ch of norm(cat)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function initials(s) { const w = String(s || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : (w[0][1] || ''))).toUpperCase(); }
+
+/* ---------- toast + confirm ---------- */
+let toastT;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), err ? 5200 : 2600);
+}
+function ask(title, text, okLabel = 'Delete', danger = true) {
+  return new Promise(res => {
+    const d = $('#askDlg');
+    $('#askTitle').textContent = title; $('#askText').textContent = text;
+    const ok = $('#askOk'); ok.textContent = okLabel; ok.className = 'btn ' + (danger ? 'danger' : 'primary');
+    const done = v => { if (d.open) d.close(); res(v); };
+    $('#askForm').onsubmit = e => { e.preventDefault(); done(true); };
+    $('#askNo').onclick = () => done(false);
+    d.oncancel = () => res(false);
+    d.showModal(); ok.focus();
+  });
+}
+
+/* ---------- errors (401 / 409 / 429) ---------- */
+let pausedUntil = 0;
+function handleError(e) {
+  const st = e && e.status;
+  if (st === 409) {
+    toast('Someone else changed this at the same time. I reloaded the latest data. Please try again.', true);
+    loadAll().catch(() => {});
+  } else if (st === 429) {
+    const secs = Math.max(5, Math.ceil(Number(e.details && e.details.retryAfter) || 30));
+    pausedUntil = Date.now() + secs * 1000;
+    toast(`Too many changes in a short time. Please wait ${secs} seconds and try again.`, true);
+  } else if (st === 401) {
+    $('#expired').hidden = false;
+    toast('Your session has expired. Please sign in again.', true);
+  } else if (st === 403) {
+    toast('You do not have access to do this. Ask the owner of the shop.', true);
+  } else if (st === 404) {
+    toast('That item no longer exists. I reloaded the list.', true);
+    loadAll().catch(() => {});
+  } else if (e instanceof TypeError || !navigator.onLine) {
+    toast('Could not save: no connection. Check your internet and try again.', true);
+  } else {
+    toast((e && e.message) || 'Something went wrong. Please try again.', true);
+  }
+  console.warn('[shop-stock]', e);
+}
+async function guard(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, true); return; }
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { handleError(e); } finally { if (btn) btn.disabled = false; }
+}
+
+/* ---------- connection status ---------- */
+function setSync(state) {
+  const dot = $('#syncDot'), l = $('#syncLbl');
+  dot.className = 'dot' + (state === 'connected' ? ' ok' : state === 'expired' || state === 'disconnected' ? ' bad' : '');
+  l.textContent = { connected: 'Synced', connecting: 'Connecting…', expired: 'Session expired', disconnected: 'Not connected' }[state] || state;
+  if (state === 'expired') $('#expired').hidden = false;
+  if (state === 'connected') $('#expired').hidden = true;
+}
+db.on('status', setSync);
+
+/* ---------- loading ---------- */
+async function loadAll() {
+  const [pr, mv, st] = await Promise.all([C.products.listAll(), C.movements.listAll(), C.settings.listAll()]);
+  S.products = pr; S.moves = mv; S.settings = st[0] || null; S.loaded = true;
+  render();
+}
+
+/* ---------- sample data ---------- */
+const SAMPLE_SHOP = 'Bean & Leaf Market';
+const SAMPLE_PRODUCTS = [
+  ['House Blend Coffee, 12 oz', 'COF-001', 'Coffee', 'Ridgeline Roasters', 7.2, 14.95, 31, 10],
+  ['Ethiopia Yirgacheffe, 12 oz', 'COF-002', 'Coffee', 'Ridgeline Roasters', 9.1, 18.5, 6, 8],
+  ['Decaf Colombia, 12 oz', 'COF-003', 'Coffee', 'Ridgeline Roasters', 8, 16, 11, 6],
+  ['Cold Brew Packs (4)', 'COF-004', 'Coffee', 'Ridgeline Roasters', 6.5, 12.99, 3, 6],
+  ['Earl Grey Loose Leaf, 4 oz', 'TEA-001', 'Tea', 'Leaf & Kettle Co.', 4.8, 11, 18, 8],
+  ['Ceremonial Matcha, 1 oz', 'TEA-002', 'Tea', 'Leaf & Kettle Co.', 12, 26, 2, 4],
+  ['Chamomile Tea Bags (20)', 'TEA-003', 'Tea', 'Leaf & Kettle Co.', 4.1, 9.5, 14, 6],
+  ['Ceramic Pour-Over Dripper', 'ACC-001', 'Accessories', 'Hearth Goods Supply', 11.5, 28, 7, 3],
+  ['Paper Filters (100)', 'ACC-002', 'Accessories', 'Hearth Goods Supply', 2.2, 6.5, 4, 10],
+  ['Stoneware Mug, 12 oz', 'ACC-003', 'Accessories', 'Hearth Goods Supply', 5.4, 16, 22, 8],
+  ['Glass Tea Infuser', 'ACC-004', 'Accessories', 'Leaf & Kettle Co.', 6.2, 15, 9, 4],
+  ['Manual Burr Grinder', 'ACC-005', 'Accessories', 'Hearth Goods Supply', 24, 54, 1, 2],
+  ['Almond Biscotti (6)', 'SNK-001', 'Snacks', 'Sweet Crumb Bakery', 3, 7.5, 16, 10],
+  ['Dark Chocolate Bar, 72%', 'SNK-002', 'Snacks', 'Sweet Crumb Bakery', 1.9, 4.75, 0, 12]
+];
+// [days ago, hour (or -minutes for today), product index, type, qty, reason, note]
+const SAMPLE_MOVES = [
+  [13, 9, 0, 'in', 24, 'Delivery', 'Invoice RR-2281'], [13, 10, 4, 'in', 12, 'Delivery', ''],
+  [12, 11, 0, 'out', 2, 'Sale', ''], [12, 15, 9, 'out', 1, 'Sale', ''], [11, 12, 1, 'out', 1, 'Sale', ''],
+  [10, 9, 12, 'in', 20, 'Delivery', 'Fresh batch'], [10, 14, 12, 'out', 3, 'Sale', ''], [9, 16, 7, 'out', 1, 'Sale', ''],
+  [8, 10, 13, 'out', 4, 'Sale', ''], [8, 13, 5, 'out', 1, 'Sale', ''], [7, 11, 0, 'out', 3, 'Sale', ''],
+  [7, 17, 10, 'out', 1, 'Damaged', 'Cracked in display'], [6, 12, 3, 'out', 2, 'Sale', ''], [5, 9, 9, 'in', 12, 'Delivery', ''],
+  [5, 15, 13, 'out', 6, 'Sale', 'Office order'], [4, 11, 2, 'out', 1, 'Sale', ''], [3, 10, 8, 'out', 2, 'Sale', ''],
+  [3, 16, 11, 'out', 1, 'Sale', ''], [2, 12, 0, 'out', 2, 'Sale', ''], [2, 14, 6, 'in', 1, 'Customer return', 'Unopened'],
+  [1, 11, 1, 'out', 2, 'Sale', ''], [1, 15, 13, 'out', 2, 'Sale', ''], [0, -35, 5, 'out', 1, 'Sale', ''],
+  [0, -110, 12, 'out', 1, 'Sale', ''], [0, -190, 3, 'out', 1, 'Sale', '']
+];
+async function chunked(items, fn, size = 10) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(fn)));
+  return out;
+}
+async function seedSample(run) {
+  const pre = `sample:${run}:`;
+  const shop = { shopName: SAMPLE_SHOP, sample: true };
+  if (S.settings) await C.settings.update(S.settings.id, { ...S.settings.data, ...shop }, { version: S.settings.version });
+  else await C.settings.add(shop, { idempotencyKey: pre + 'settings' });
+  const prods = await chunked(SAMPLE_PRODUCTS.map((p, i) => [p, i]), ([p, i]) => C.products.add({
+    name: p[0], sku: p[1], category: p[2], supplier: p[3], cost: p[4], price: p[5], stock: p[6], minStock: p[7], sample: true
+  }, { idempotencyKey: pre + 'product:' + i }));
+  // stock after each movement, computed backwards from today's stock
+  const cur = SAMPLE_PRODUCTS.map(p => p[6]);
+  const now = Date.now();
+  const rows = SAMPLE_MOVES.map((m, i) => {
+    let at;
+    if (m[0] === 0) at = new Date(now + m[1] * 60000);
+    else { const d = new Date(); d.setDate(d.getDate() - m[0]); d.setHours(m[1], (i * 17) % 60, 0, 0); at = d; }
+    return { m, i, at };
+  }).sort((a, b) => b.at - a.at);
+  for (const r of rows) { r.after = cur[r.m[2]]; cur[r.m[2]] -= r.m[3] === 'in' ? r.m[4] : -r.m[4]; }
+  await chunked(rows, r => {
+    const [, , pi, type, qty, reason, note] = r.m, p = prods[pi];
+    return C.movements.add({
+      productId: p.id, productName: p.data.name, sku: p.data.sku, type, qty, reason, note,
+      date: isoDay(r.at), at: r.at.toISOString(), stockAfter: r.after, unitPrice: p.data.price, unitCost: p.data.cost, sample: true
+    }, { idempotencyKey: pre + 'move:' + r.i });
+  });
+}
+async function removeSample() {
+  await chunked(S.moves.filter(r => r.data.sample), r => C.movements.remove(r.id, { version: r.version }));
+  await chunked(S.products.filter(r => r.data.sample), r => C.products.remove(r.id, { version: r.version }));
+  // Keep the settings record (it also tells the app not to seed again): just drop the sample name.
+  if (S.settings && S.settings.data.sample) S.settings = await C.settings.update(S.settings.id, { ...S.settings.data, shopName: '', sample: false }, { version: S.settings.version });
+}
+let lastReset = 0;
+async function resetSample(btn) {
+  if (Date.now() - lastReset < 20000) { toast('Sample data was just reset. Give it a few seconds.'); return; }
+  if (!await ask('Reset sample data?', 'The example products and history are replaced with fresh ones. Products you added yourself stay as they are.', 'Reset', false)) return;
+  await guard(btn, async () => {
+    lastReset = Date.now();
+    setSync('connecting');
+    await removeSample(); await loadAll();
+    await seedSample('r' + Date.now().toString(36));
+    await loadAll(); setSync('connected');
+    S.cat = 'all'; S.q = ''; $('#q').value = ''; S.lowOnly = false; show('stock');
+    toast('Sample shop restored');
+  });
+  setSync(db.isConnected() ? 'connected' : 'disconnected');
+}
+async function clearSample(btn) {
+  if (!await ask('Delete sample data?', 'All example products and their history are removed. Anything you added yourself stays.', 'Delete sample data')) return;
+  await guard(btn, async () => {
+    await removeSample(); await loadAll();
+    S.cat = 'all'; render();
+    toast('Sample data deleted. Add your first product with ＋ Product.');
+  });
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  if (!S.loaded) return;
+  const anySample = S.products.some(r => r.data.sample) || S.moves.some(r => r.data.sample) || !!(S.settings && S.settings.data.sample);
+  $('#demo').hidden = !anySample;
+  $('#shopName').textContent = shopName();
+  $('#shopSub').textContent = `Shop Stock · ${S.products.length} product${S.products.length === 1 ? '' : 's'}`;
+  document.title = shopName() + ' · Shop Stock';
+  const low = S.products.filter(isLow).length;
+  $('#cntLow').hidden = !low; $('#cntLow').textContent = low;
+  renderStats(); renderLists();
+  if (S.view === 'stock') renderStock();
+  if (S.view === 'reorder') renderReorder();
+  if (S.view === 'activity') renderActivity();
+  if (S.view === 'settings') renderSettings();
+}
+function renderStats() {
+  let cost = 0, retail = 0, units = 0;
+  for (const r of S.products) { const s = Math.max(0, stockOf(r)); cost += s * num(r.data.cost); retail += s * num(r.data.price); units += s; }
+  const profit = retail - cost, margin = retail ? Math.round(profit / retail * 100) : 0;
+  const low = S.products.filter(isLow), out = low.filter(isOut).length;
+  $('#stats').innerHTML = `
+    <div class="stat hl"><div class="k">Stock value (at cost)</div><div class="v">${money0(cost)}</div><div class="s">${units.toLocaleString('en-US')} units on the shelf</div></div>
+    <div class="stat"><div class="k">Retail value</div><div class="v">${money0(retail)}</div><div class="s">if everything sells</div></div>
+    <div class="stat"><div class="k">Potential profit</div><div class="v" style="color:var(--acc-d)">${money0(profit)}</div><div class="s">${margin}% average margin</div></div>
+    <button class="stat warnc" type="button" data-go="reorder"><div class="k">⚠️ Low stock</div><div class="v">${low.length} item${low.length === 1 ? '' : 's'}</div><div class="s">${out ? out + ' out of stock' : 'see reorder list'}</div></button>`;
+}
+function renderLists() {
+  const cats = [...new Set(S.products.map(r => r.data.category).filter(Boolean))].sort();
+  const sups = [...new Set(S.products.map(r => r.data.supplier).filter(Boolean))].sort();
+  $('#catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  $('#supList').innerHTML = sups.map(c => `<option value="${esc(c)}">`).join('');
+  if (S.cat !== 'all' && !cats.includes(S.cat)) S.cat = 'all';
+  $('#cats').innerHTML = [`<button type="button" class="chip ${S.cat === 'all' && !S.lowOnly ? 'on' : ''}" data-cat="all">All</button>`]
+    .concat(cats.map(c => `<button type="button" class="chip ${S.cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`))
+    .concat(`<button type="button" class="chip low ${S.lowOnly ? 'on' : ''}" data-cat="__low">Low stock</button>`).join('');
+}
+function filtered() {
+  const q = norm(S.q.trim());
+  return S.products.filter(r => {
+    const d = r.data;
+    if (S.cat !== 'all' && d.category !== S.cat) return false;
+    if (S.lowOnly && !isLow(r)) return false;
+    if (q && !norm([d.name, d.sku, d.supplier, d.category].join(' ')).includes(q)) return false;
+    return true;
+  }).sort((a, b) => (isOut(b) - isOut(a)) || (isLow(b) - isLow(a)) || String(a.data.name).localeCompare(String(b.data.name)));
+}
+function prodRow(r) {
+  const d = r.data, s = stockOf(r), m = minOf(r);
+  const cls = isOut(r) ? 'out' : isLow(r) ? 'low' : '';
+  const [bg, fg] = catColor(d.category || d.name);
+  const margin = num(d.price) ? Math.round((num(d.price) - num(d.cost)) / num(d.price) * 100) : 0;
+  const pct = Math.min(100, Math.round(s / Math.max(1, m * 2.5) * 100));
+  const tag = isOut(r) ? '<span class="tag out">Out</span>' : isLow(r) ? '<span class="tag low">Low</span>' : '';
+  const sub = [d.sku, d.category, d.supplier].filter(Boolean).map(esc).join(' · ');
+  return `<article class="prod ${cls}" data-id="${r.id}">
+    <button type="button" class="p-main" data-act="edit" aria-label="Edit ${esc(d.name)}">
+      <span class="av" style="background:${bg};color:${fg}">${esc(initials(d.category || d.name))}</span>
+      <span class="p-txt"><span class="p-name">${esc(d.name)}</span><span class="p-sub"><span class="mp">${money(d.price)} · </span>${sub || '&nbsp;'}</span></span>
+    </button>
+    <div class="p-price"><b>${money(d.price)}</b><span>cost ${money(d.cost)} · ${margin}%</span></div>
+    <div class="p-stock"><span class="n"><b>${s}</b><small>min ${m}</small>${tag}</span><span class="bar"><i style="width:${pct}%"></i></span></div>
+    <div class="p-acts">
+      <button type="button" class="b-sell" data-act="sell" ${s <= 0 ? 'disabled' : ''} aria-label="Sell one ${esc(d.name)}">−1 Sell</button>
+      <button type="button" class="b-recv" data-act="recv" aria-label="Receive ${esc(d.name)}">＋ Receive</button>
+    </div>
+  </article>`;
+}
+function renderStock() {
+  const list = filtered(), el = $('#plist');
+  if (!S.products.length) {
+    el.innerHTML = `<div class="empty"><b>No products yet</b>Add what you sell with <strong>＋ Product</strong>: name, price, cost and how many you have.<br><br><button class="btn primary" type="button" data-new>＋ Add your first product</button></div>`;
+    return;
+  }
+  if (!list.length) { el.innerHTML = `<div class="empty"><b>Nothing matches</b>Try another search or category.</div>`; return; }
+  el.innerHTML = list.map(prodRow).join('');
+}
+function reorderQty(r) { return Math.max(1, minOf(r) * 2 - stockOf(r)); }
+function renderReorder() {
+  const low = S.products.filter(isLow);
+  const groups = {};
+  for (const r of low) (groups[r.data.supplier || 'No supplier'] = groups[r.data.supplier || 'No supplier'] || []).push(r);
+  const total = low.reduce((t, r) => t + reorderQty(r) * num(r.data.cost), 0);
+  $('#roSum').textContent = low.length ? `${low.length} item${low.length === 1 ? '' : 's'} · about ${money0(total)} to restock` : '';
+  if (!low.length) { $('#rolist').innerHTML = `<div class="empty"><b>🎉 Everything is well stocked</b>Products appear here when their stock reaches the minimum.</div>`; return; }
+  $('#rolist').innerHTML = Object.keys(groups).sort().map(sup => {
+    const items = groups[sup].sort((a, b) => stockOf(a) - stockOf(b));
+    const cost = items.reduce((t, r) => t + reorderQty(r) * num(r.data.cost), 0);
+    return `<div class="sup"><div class="sup-h"><span class="av" style="background:#e2f4eb;color:#0a7550;width:32px;height:32px;border-radius:9px">${esc(initials(sup))}</span><h3>${esc(sup)}</h3><span class="meta">${items.length} item${items.length === 1 ? '' : 's'} · order ≈ <b>${money(cost)}</b></span></div>
+      ${items.map(r => `<div class="ro" data-id="${r.id}">
+        <div class="nm">${esc(r.data.name)}<small>${esc(r.data.sku || '')}</small></div>
+        <div class="c st">Stock <b style="color:${isOut(r) ? 'var(--bad)' : 'var(--warn)'}">${stockOf(r)}</b> / min ${minOf(r)}</div>
+        <div class="c sq">Order <b>${reorderQty(r)}</b></div>
+        <div class="c lc">${money(reorderQty(r) * num(r.data.cost))}</div>
+        <button type="button" class="btn-s" data-act="recv" data-qty="${reorderQty(r)}">Mark received</button>
+      </div>`).join('')}</div>`;
+  }).join('');
+}
+function dayLabel(iso) {
+  const t = todayISO(), y = new Date(); y.setDate(y.getDate() - 1);
+  if (iso === t) return 'Today';
+  if (iso === isoDay(y)) return 'Yesterday';
+  return parseDay(iso).toLocaleDateString('en-US', { weekday: 'short' }) + ' · ' + fmtDate(iso);
+}
+function renderActivity() {
+  // chart: units sold per day, last 14 days
+  const days = [];
+  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(isoDay(d)); }
+  const units = Object.fromEntries(days.map(d => [d, 0]));
+  let revenue = 0, profit = 0, sold = 0;
+  for (const r of S.moves) {
+    const d = r.data;
+    if (d.type === 'out' && d.reason === 'Sale' && d.date in units) {
+      units[d.date] += int(d.qty); sold += int(d.qty);
+      revenue += int(d.qty) * num(d.unitPrice); profit += int(d.qty) * (num(d.unitPrice) - num(d.unitCost));
+    }
+  }
+  const max = Math.max(1, ...Object.values(units));
+  $('#chartSum').innerHTML = `<div><b>${sold}</b>units sold</div><div><b>${money0(revenue)}</b>sales</div><div><b style="color:var(--acc-d)">${money0(profit)}</b>gross profit</div>`;
+  $('#chart').innerHTML = days.map((d, i) => `<div class="col" title="${fmtDate(d)}: ${units[d]} sold"><div class="bv ${units[d] ? '' : 'zero'}" style="height:${Math.round(units[d] / max * 78)}%"></div><span class="lb">${i % 2 === 1 ? parseDay(d).getDate() : '&nbsp;'}</span></div>`).join('');
+  $$('#mvf .chip').forEach(b => b.classList.toggle('on', b.dataset.f === S.mvf));
+  const list = S.moves.filter(r => S.mvf === 'all' || r.data.type === S.mvf)
+    .sort((a, b) => String(b.data.at || b.createdAt).localeCompare(String(a.data.at || a.createdAt)));
+  if (!list.length) { $('#mvlist').innerHTML = `<div class="empty"><b>No movements yet</b>Every sale, delivery and correction shows up here.</div>`; return; }
+  let html = '', last = '';
+  for (const r of list.slice(0, 120)) {
+    const d = r.data, day = d.date || String(r.createdAt).slice(0, 10);
+    if (day !== last) { html += `<div class="day-h">${dayLabel(day)}</div>`; last = day; }
+    const bad = d.type === 'out' && d.reason !== 'Sale';
+    html += `<button type="button" class="mv" data-mv="${r.id}">
+      <span class="ic ${d.type === 'in' ? 'in' : bad ? 'bad' : 'out'}">${d.type === 'in' ? '↓' : '↑'}</span>
+      <span class="t"><b>${esc(d.productName)}</b><small>${esc(d.reason)}${d.at ? ' · ' + fmtTime(d.at) : ''}${d.note ? ' · ' + esc(d.note) : ''}</small></span>
+      <span class="q ${d.type === 'in' ? 'in' : ''}">${d.type === 'in' ? '+' : '−'}${int(d.qty)}<small>stock ${int(d.stockAfter)}</small></span>
+    </button>`;
+  }
+  $('#mvlist').innerHTML = html;
+}
+function renderSettings() {
+  if (document.activeElement !== $('#sName')) $('#sName').value = (S.settings && S.settings.data.shopName) || '';
+  const owner = db.getRole() === 'owner';
+  $('#invForm').hidden = !owner;
+  $('#teamTxt').textContent = owner
+    ? 'People you invite see the same stock and can sell and receive from their own phone.'
+    : 'You are using a shop shared with you. Only its owner can invite more people.';
+  const role = db.getRole();
+  $('#acct').textContent = `Project: ${db.getProjectName() || '—'} · You are ${role === 'owner' ? 'the owner' : role === 'editor' ? 'a team member' : 'not signed in'}.`;
+}
+
+/* ---------- navigation ---------- */
+function show(v) {
+  S.view = v;
+  ['stock', 'reorder', 'activity', 'settings'].forEach(x => { $('#v-' + x).hidden = x !== v; });
+  $('#stats').hidden = v === 'settings';
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  render();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { show(b.dataset.v); window.scrollTo({ top: 0 }); } });
+$('#stats').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
+$('#cats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  if (b.dataset.cat === '__low') S.lowOnly = !S.lowOnly;
+  else { S.cat = b.dataset.cat; if (S.cat === 'all') S.lowOnly = false; }
+  renderLists(); renderStock();
+});
+$('#q').addEventListener('input', e => { S.q = e.target.value; renderStock(); });
+$('#mvf').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.mvf = b.dataset.f; renderActivity(); } });
+
+/* ---------- product dialog ---------- */
+let editing = null;
+function openProduct(r) {
+  editing = r || null;
+  const d = r ? r.data : { name: '', sku: '', category: S.cat !== 'all' ? S.cat : '', supplier: '', cost: '', price: '', stock: '', minStock: 5 };
+  $('#pTitle').textContent = r ? 'Edit product' : 'New product';
+  $('#pSubT').textContent = r ? (d.sku ? 'SKU ' + d.sku : 'Change the details of this product.') : 'Add it once, then sell and receive with one tap.';
+  $('#pName').value = d.name || ''; $('#pSku').value = d.sku || ''; $('#pCat').value = d.category || ''; $('#pSup').value = d.supplier || '';
+  $('#pCost').value = d.cost === '' ? '' : num(d.cost); $('#pPrice').value = d.price === '' ? '' : num(d.price);
+  $('#pStock').value = d.stock === '' ? '' : int(d.stock); $('#pMin').value = int(d.minStock);
+  $('#pStockWrap').hidden = !!r; $('#pDel').hidden = !r;
+  const line = $('#pStockLine'); line.hidden = !r;
+  if (r) line.innerHTML = `In stock: <b>${stockOf(r)}</b> <span>Change it with a movement so the history stays right.</span><button type="button" class="btn-s" id="pMove">Adjust stock</button>`;
+  updMargin();
+  $('#pDlg').showModal();
+  if (!r) $('#pName').focus();
+}
+function updMargin() {
+  const c = num($('#pCost').value), p = num($('#pPrice').value);
+  $('#pMargin').textContent = p > 0 ? `Profit per unit ${money(p - c)} · margin ${Math.round((p - c) / p * 100)}%` : '';
+}
+$('#pCost').addEventListener('input', updMargin); $('#pPrice').addEventListener('input', updMargin);
+$('#pDlg').addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) $('#pDlg').close();
+  if (e.target.id === 'pMove' && editing) { const r = editing; $('#pDlg').close(); openMove(r, 'in'); }
+});
+$('#pForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#pName').value.trim();
+  if (!name) { $('#pName').focus(); toast('Give the product a name', true); return; }
+  const data = {
+    name, sku: $('#pSku').value.trim(), category: $('#pCat').value.trim(), supplier: $('#pSup').value.trim(),
+    cost: Math.max(0, num($('#pCost').value)), price: Math.max(0, num($('#pPrice').value)), minStock: Math.max(0, int($('#pMin').value))
+  };
+  guard($('#pSave'), async () => {
+    if (editing) {
+      const cur = byId(editing.id) || editing;
+      const rec = await C.products.update(cur.id, { ...cur.data, ...data }, { version: cur.version });
+      replace(S.products, rec);
+      toast('Saved');
+    } else {
+      const stock = Math.max(0, int($('#pStock').value));
+      const rec = await C.products.add({ ...data, stock });
+      replace(S.products, rec);
+      if (stock > 0) {
+        const now = new Date();
+        const mv = await C.movements.add({ productId: rec.id, productName: name, sku: data.sku, type: 'in', qty: stock, reason: 'Opening stock', note: '', date: isoDay(now), at: now.toISOString(), stockAfter: stock, unitPrice: data.price, unitCost: data.cost }, { idempotencyKey: 'open:' + rec.id });
+        replace(S.moves, mv);
+      }
+      toast(`${name} added`);
+    }
+    $('#pDlg').close(); render();
+  });
+});
+$('#pDel').addEventListener('click', async () => {
+  const r = editing && byId(editing.id); if (!r) return;
+  $('#pDlg').close();
+  if (!await ask(`Delete “${r.data.name}”?`, 'The product disappears from your stock. Its past movements stay in the activity history.')) return;
+  guard(null, async () => {
+    await C.products.remove(r.id, { version: r.version });
+    S.products = S.products.filter(x => x.id !== r.id);
+    render(); toast('Product deleted');
+  });
+});
+
+/* ---------- movements ---------- */
+const REASONS = { in: ['Delivery', 'Customer return', 'Stock count correction', 'Other'], out: ['Sale', 'Damaged', 'Used in shop', 'Stock count correction', 'Other'] };
+let mvProd = null, mvType = 'in';
+function setMvType(t) {
+  mvType = t;
+  $$('#mType button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('#mReason').innerHTML = REASONS[t].map(x => `<option>${x}</option>`).join('');
+  $('#mSave').textContent = t === 'in' ? 'Add to stock' : 'Take from stock';
+  updAfter();
+}
+function updAfter() {
+  const r = mvProd && byId(mvProd.id); if (!r) return;
+  const q = Math.max(0, int($('#mQty').value)), after = stockOf(r) + (mvType === 'in' ? q : -q);
+  $('#mAfter').innerHTML = after < 0 ? `<span style="color:var(--bad)">Only ${stockOf(r)} in stock</span>` : `Stock now <b>${stockOf(r)}</b> → after <b>${after}</b>`;
+}
+function openMove(r, type, qty) {
+  mvProd = r;
+  $('#mProd').textContent = r.data.name + (r.data.sku ? ' · ' + r.data.sku : '');
+  $('#mQty').value = qty || (type === 'in' ? Math.max(1, minOf(r) * 2 - stockOf(r)) : 1);
+  $('#mDate').value = todayISO(); $('#mNote').value = '';
+  setMvType(type);
+  $('#mDlg').showModal();
+}
+$('#mType').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setMvType(b.dataset.t); });
+$('#mMinus').onclick = () => { $('#mQty').value = Math.max(1, int($('#mQty').value) - 1); updAfter(); };
+$('#mPlus').onclick = () => { $('#mQty').value = int($('#mQty').value) + 1; updAfter(); };
+$('#mQty').addEventListener('input', updAfter);
+$('#mDlg').addEventListener('click', e => { if (e.target.closest('[data-close]')) $('#mDlg').close(); });
+
+// One write at a time per product: taps queue up so each update uses the latest version.
+const queues = {};
+function enqueue(id, fn) { const p = (queues[id] || Promise.resolve()).then(fn, fn); queues[id] = p.catch(() => {}); return p; }
+
+async function applyMove(id, type, qty, reason, date, note) {
+  const r = byId(id);
+  if (!r) throw Object.assign(new Error('Product not found'), { status: 404 });
+  const stock = stockOf(r), after = stock + (type === 'in' ? qty : -qty);
+  if (after < 0) { toast(`Only ${stock} of ${r.data.name} in stock`, true); return null; }
+  const key = `move:${r.id}:v${r.version}`;
+  const rec = await C.products.update(r.id, { ...r.data, stock: after }, { version: r.version });
+  replace(S.products, rec);
+  const now = new Date();
+  const at = date && date !== isoDay(now) ? new Date(parseDay(date).setHours(12)) : now;
+  const mv = await C.movements.add({
+    productId: r.id, productName: r.data.name, sku: r.data.sku || '', type, qty, reason, note: note || '',
+    date: isoDay(at), at: at.toISOString(), stockAfter: after, unitPrice: num(r.data.price), unitCost: num(r.data.cost), sample: !!r.data.sample
+  }, { idempotencyKey: key });
+  replace(S.moves, mv);
+  render();
+  return rec;
+}
+$('#mForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const qty = int($('#mQty').value);
+  if (qty < 1) { toast('Enter a quantity of 1 or more', true); return; }
+  const id = mvProd.id, type = mvType, reason = $('#mReason').value, date = $('#mDate').value || todayISO(), note = $('#mNote').value.trim();
+  guard($('#mSave'), async () => {
+    const rec = await enqueue(id, () => applyMove(id, type, qty, reason, date, note));
+    if (!rec) return;
+    $('#mDlg').close();
+    toast(`${type === 'in' ? 'Added' : 'Removed'} ${qty} · ${rec.data.name} now ${stockOf(rec)}`);
+  });
+});
+
+function sellOne(id, btn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, true); return; }
+  if (btn) btn.classList.add('busy');
+  enqueue(id, () => applyMove(id, 'out', 1, 'Sale', todayISO(), ''))
+    .then(rec => { if (rec) toast(`Sold 1 · ${rec.data.name} · ${stockOf(rec)} left`); })
+    .catch(handleError);
+}
+
+$('main').addEventListener('click', e => {
+  if (e.target.closest('[data-new]')) { openProduct(null); return; }
+  if (e.target.closest('[data-reload]')) { location.reload(); return; }
+  const mvb = e.target.closest('[data-mv]');
+  if (mvb) { undoMove(mvb.dataset.mv); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const host = b.closest('[data-id]'); const r = host && byId(host.dataset.id); if (!r) return;
+  if (b.dataset.act === 'edit') openProduct(r);
+  else if (b.dataset.act === 'sell') sellOne(r.id, b);
+  else if (b.dataset.act === 'recv') openMove(r, 'in', b.dataset.qty ? int(b.dataset.qty) : 0);
+});
+
+async function undoMove(id) {
+  const m = S.moves.find(x => x.id === id); if (!m) return;
+  const d = m.data, p = byId(d.productId);
+  const text = p
+    ? `${d.type === 'in' ? '+' : '−'}${d.qty} ${d.productName} (${d.reason}). The entry is removed and the stock goes back from ${stockOf(p)} to ${stockOf(p) + (d.type === 'in' ? -d.qty : d.qty)}.`
+    : `${d.productName} no longer exists, so only the history entry is removed.`;
+  if (!await ask('Undo this movement?', text, 'Undo movement')) return;
+  guard(null, async () => {
+    if (p) {
+      await enqueue(p.id, async () => {
+        const cur = byId(p.id), after = stockOf(cur) + (d.type === 'in' ? -int(d.qty) : int(d.qty));
+        const rec = await C.products.update(cur.id, { ...cur.data, stock: Math.max(0, after) }, { version: cur.version });
+        replace(S.products, rec);
+      });
+    }
+    await C.movements.remove(m.id, { version: m.version });
+    S.moves = S.moves.filter(x => x.id !== m.id);
+    render(); toast('Movement undone');
+  });
+}
+
+/* ---------- settings ---------- */
+$('#shopForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#sName').value.trim();
+  guard(e.submitter || null, async () => {
+    if (S.settings) S.settings = await C.settings.update(S.settings.id, { ...S.settings.data, shopName: name }, { version: S.settings.version });
+    else S.settings = await C.settings.add({ shopName: name });
+    render(); toast('Shop name saved');
+  });
+});
+$('#invForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('#invEmail').value.trim(), msg = $('#invMsg');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; msg.className = 'hint'; $('#invEmail').focus(); return; }
+  guard($('#bInvite'), async () => {
+    try { await db.invite(email); }
+    catch (err) { if (err.status === 400 || err.status === 403) { msg.textContent = err.message; msg.className = 'hint'; return; } throw err; }
+    msg.textContent = `Invitation sent to ${email}. They need to accept the email from iavica, then open this app.`;
+    msg.className = 'hint ok-msg'; $('#invEmail').value = '';
+  });
+});
+$('#bReset').onclick = e => resetSample(e.currentTarget);
+$('#bReset2').onclick = e => resetSample(e.currentTarget);
+$('#bClear').onclick = e => clearSample(e.currentTarget);
+$('#bClear2').onclick = e => clearSample(e.currentTarget);
+$('#bNew').onclick = () => openProduct(null);
+$('#bRelogin').onclick = () => guard($('#bRelogin'), async () => { await db.ready(); if (db.isConnected()) { $('#expired').hidden = true; await loadAll(); } });
+$('#logout').onclick = async () => { await db.logout(); location.reload(); };
+$('#switch').onclick = async () => { await db.logout(); location.reload(); };
+
+/* ---------- start ---------- */
+(async () => {
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setSync('disconnected'); $('#plist').innerHTML = `<div class="empty"><b>Not connected</b>Sign in with your email to see your stock.<br><br><button class="btn primary" type="button" data-reload>Sign in</button></div>`; return; }
+    await loadAll();
+    if (!S.products.length && !S.moves.length && !S.settings) {
+      setSync('connecting');
+      await seedSample('first');
+      await loadAll();
+      setSync('connected');
+    }
+  } catch (e) {
+    handleError(e);
+    $('#plist').innerHTML = `<div class="empty"><b>Could not load your stock</b>Check your connection and reload the page.</div>`;
+  }
+})();
+</script>
+</body>
+</html>

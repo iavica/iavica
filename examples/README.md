@@ -3,10 +3,29 @@
 Complete apps made with iavica. Each folder has the app (`index.html`), screenshots and a README with the
 prompt that created it and what to try.
 
-| App | Live demo | For |
-|---|---|---|
-| [My Invoices](my-invoices) | [my-invoices.iavica.app](https://my-invoices.iavica.app/) | Seeing what one prompt can build: a complete invoicing app for the US. |
-| [Shopping list](shopping-list) | — | Reading the code: the smallest complete iavica app, with comments. |
+All of them are also in the gallery at **[iavica.com/apps](https://iavica.com/apps/)**, where you can try
+them and copy their prompts.
+
+<!-- gallery:start -->
+| | App | Live demo | What it is |
+|---|---|---|---|
+| <img src="family-budget/screenshot-mobile.webp" width="90" alt="Family Budget on a phone"> | [**Family Budget**](family-budget) | [family-budget.iavica.app](https://family-budget.iavica.app/) | See where your family's money goes and what's left this month. |
+| <img src="my-habits/screenshot-mobile.webp" width="90" alt="My Habits on a phone"> | [**My Habits**](my-habits) | [my-habits.iavica.app](https://my-habits.iavica.app/) | Tick off your day, watch your streaks grow, stay on track together. |
+| <img src="my-invoices/screenshot-mobile.png" width="90" alt="My Invoices on a phone"> | [**My Invoices**](my-invoices) | [my-invoices.iavica.app](https://my-invoices.iavica.app/) | Clients, products and invoices with PDF export, in your pocket. |
+| <img src="weekly-meals/screenshot-mobile.webp" width="90" alt="Weekly Meals on a phone"> | [**Weekly Meals**](weekly-meals) | [weekly-meals.iavica.app](https://weekly-meals.iavica.app/) | Plan the week's meals and get the shopping list made for you. |
+| <img src="my-workouts/screenshot-mobile.webp" width="90" alt="My Workouts on a phone"> | [**My Workouts**](my-workouts) | [my-workouts.iavica.app](https://my-workouts.iavica.app/) | Log every set in seconds and watch your lifts go up. |
+| <img src="shop-stock/screenshot-mobile.webp" width="90" alt="Shop Stock on a phone"> | [**Shop Stock**](shop-stock) | [shop-stock.iavica.app](https://shop-stock.iavica.app/) | Know what's on your shelves and what to reorder, from your phone. |
+| <img src="wedding-guests/screenshot-mobile.webp" width="90" alt="Wedding Guests on a phone"> | [**Wedding Guests**](wedding-guests) | [wedding-guests.iavica.app](https://wedding-guests.iavica.app/) | Your guest list, RSVPs, meals and seating chart in one place. |
+| <img src="my-job-search/screenshot-mobile.webp" width="90" alt="My Job Search on a phone"> | [**My Job Search**](my-job-search) | [my-job-search.iavica.app](https://my-job-search.iavica.app/) | Every application, follow-up and interview in one clear board. |
+| <img src="family-chores/screenshot-mobile.webp" width="90" alt="Family Chores on a phone"> | [**Family Chores**](family-chores) | [family-chores.iavica.app](https://family-chores.iavica.app/) | A chore chart kids love: tick it off, earn stars, top the board. |
+| <img src="my-clients/screenshot-mobile.webp" width="90" alt="My Clients on a phone"> | [**My Clients**](my-clients) | [my-clients.iavica.app](https://my-clients.iavica.app/) | A simple CRM for freelancers: clients, deals and follow-ups. |
+| <img src="my-bookshelf/screenshot-mobile.webp" width="90" alt="My Bookshelf on a phone"> | [**My Bookshelf**](my-bookshelf) | [my-bookshelf.iavica.app](https://my-bookshelf.iavica.app/) | Track every book you read and hit your yearly reading goal. |
+| <img src="class-register/screenshot-mobile.webp" width="90" alt="Class Register on a phone"> | [**Class Register**](class-register) | [class-register.iavica.app](https://class-register.iavica.app/) | Take attendance in seconds and keep grades, right from your phone. |
+| <img src="my-plants/screenshot-mobile.webp" width="90" alt="My Plants on a phone"> | [**My Plants**](my-plants) | [my-plants.iavica.app](https://my-plants.iavica.app/) | Never forget to water a plant again: see what's thirsty today. |
+<!-- gallery:end -->
+
+To read the code first, start with **[Shopping list](shopping-list)**: the smallest complete iavica app,
+with comments.
 
 ## Use an example as the starting point of your own app
 

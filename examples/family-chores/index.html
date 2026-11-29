@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Chores</title>
+<meta name="theme-color" content="#6d4aff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f5f3ff;--card:#fff;--ink:#221b3a;--mut:#6b6488;--line:#e7e3f7;--soft:#f0edfd;
+    --acc:#6d4aff;--acc-d:#4c2fd6;--acc-l:#ece7ff;--sun:#ffc83d;--today:#fff8dc;
+    --font:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    --sh:0 1px 2px rgba(40,20,120,.06),0 8px 24px rgba(40,20,120,.06);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.45 var(--font);background:var(--bg);color:var(--ink)}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  [hidden]{display:none!important}
+  .wrap{max-width:1180px;margin:0 auto;padding-left:20px;padding-right:20px}
+
+  .hdr{background:linear-gradient(120deg,#6d4aff 0%,#8b5cf6 55%,#c084fc 100%);color:#fff;position:relative;overflow:hidden}
+  .hdr::after{content:"⭐ ✨ ⭐";position:absolute;right:-10px;top:-14px;font-size:60px;opacity:.12;letter-spacing:10px;pointer-events:none}
+  .hdr .wrap{display:flex;align-items:center;gap:14px;padding-top:16px;padding-bottom:16px;flex-wrap:wrap;position:relative;z-index:1}
+  .brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+  .logo{width:46px;height:46px;border-radius:15px;background:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 6px 16px rgba(30,10,90,.25);transform:rotate(-6deg);flex:none}
+  .brand h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+  .brand small{display:block;color:#e6dcff;font-size:12.5px}
+  .week{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px}
+  .week button{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:20px}
+  .week button:hover{background:rgba(255,255,255,.2)}
+  .week span{min-width:150px;text-align:center;font-weight:750;font-size:14.5px}
+  .week .today{width:auto;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:#fff;color:var(--acc)}
+
+  .tabs{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .tabs .wrap{display:flex;gap:6px;padding-top:7px;padding-bottom:7px}
+  .tabs button{border:0;background:none;border-radius:999px;padding:8px 16px;font-weight:750;color:var(--mut);display:flex;align-items:center;gap:7px;font-size:14.5px;white-space:nowrap}
+  .tabs button.on{background:var(--acc);color:#fff;box-shadow:0 4px 12px rgba(109,74,255,.3)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--acc);background:var(--acc);color:#fff;border-radius:14px;padding:8px 16px;font-weight:750;font-size:14.5px;min-height:44px;white-space:nowrap}
+  .btn:hover{background:var(--acc-d);border-color:var(--acc-d)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;color:var(--acc);border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--acc)}
+  .btn.danger{background:#fff;color:#c0262d;border-color:#f6cfd2}
+  .btn.sm{min-height:36px;padding:5px 12px;font-size:13.5px;border-radius:11px}
+
+  .demo{margin:14px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px dashed #d9cffc;border-radius:16px;padding:8px 10px 8px 14px;font-size:14px;color:#4b3d8f}
+  .demo p{margin:0;flex:1;min-width:200px}
+  .demo .btn{min-height:34px;padding:4px 12px;font-size:13px;background:#fff;color:#4b3d8f;border-color:#ddd4fb}
+  .notice{margin:14px auto 0;background:#fdecec;border:1px solid #f3c4c4;color:#8a1c1c;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+  main{padding-top:18px;padding-bottom:40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh)}
+  .muted{color:var(--mut)}
+  h2{font-size:19px;margin:0;font-weight:800}
+  .thead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .thead p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+
+  .av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-size:18px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+  .av.lg{width:48px;height:48px;font-size:26px}
+  .av.sm{width:24px;height:24px;font-size:13px}
+  .pts{display:inline-flex;align-items:center;gap:3px;background:#fff6d6;color:#8a5a00;font-weight:800;font-size:12.5px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+
+  /* week layout */
+  .wk{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .chart{padding:8px 10px 10px;overflow-x:auto}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  th{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;padding:10px 4px 8px;text-align:center}
+  th .dn{display:block;font-size:18px;color:var(--ink);letter-spacing:0;margin-top:1px}
+  th.t,td.t{background:var(--today)}
+  th.t{border-radius:14px 14px 0 0;color:#8a5a00}
+  tr:last-child td.t{border-radius:0 0 14px 14px}
+  th:first-child{text-align:left;padding-left:8px}
+  td{padding:5px 2px;text-align:center;border-top:1px solid #f1eefb;height:52px}
+  td.cname{text-align:left;padding:6px 8px;min-width:220px}
+  .cn{display:flex;align-items:center;gap:10px}
+  .cn .ce{font-size:24px;width:32px;text-align:center;flex:none}
+  .cn b{display:block;font-weight:750;line-height:1.2}
+  .cn small{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;margin-top:2px}
+  .tick{width:38px;height:38px;border-radius:50%;border:2.5px solid #d9d2f5;background:#fff;display:inline-grid;place-items:center;font-size:17px;font-weight:900;color:#fff;transition:transform .12s}
+  .tick:hover{transform:scale(1.08);border-color:var(--acc)}
+  .tick.done{border-color:transparent;box-shadow:0 3px 8px rgba(40,20,120,.18)}
+  .tick.miss{border-style:solid;border-color:#efd9dc;background:#fff7f7}
+  .tick.future{border-style:dashed;border-color:#e2dcf7}
+  .nodue{color:#d6d0ea;font-size:20px}
+
+  .side{display:grid;gap:16px}
+  .lb{padding:16px}
+  .lb h2{display:flex;align-items:center;gap:8px}
+  .lbrow{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0}
+  .lbrow .rk{font-weight:900;color:var(--mut);text-align:center}
+  .lbrow .nm{font-weight:800;display:flex;align-items:center;gap:6px}
+  .lbrow .meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:5px}
+  .lbrow .meter i{display:block;height:100%;border-radius:99px;transition:width .4s}
+  .lbrow .sc{font-size:22px;font-weight:900;text-align:right;line-height:1}
+  .lbrow .sc small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+  .lbrow.first .av{box-shadow:0 0 0 3px var(--sun)}
+  .crown{font-size:16px}
+  .fam{padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+  .ring{width:76px;height:76px}
+  .fam b{font-size:16px}
+  .fam p{margin:2px 0 0;color:var(--mut);font-size:13.5px}
+
+  /* day list (phones) */
+  .daylist{display:none}
+  .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+  .strip button{border:0;background:#fff;border-radius:14px;padding:7px 0 6px;display:grid;justify-items:center;gap:1px;box-shadow:var(--sh);min-height:62px}
+  .strip button small{font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}
+  .strip button b{font-size:17px;font-weight:850}
+  .strip button i{width:22px;height:4px;border-radius:9px;background:#e8e3fa;display:block;overflow:hidden}
+  .strip button i em{display:block;height:100%;background:#22c55e}
+  .strip button.on{background:var(--acc);color:#fff}
+  .strip button.on small{color:#e6dcff}
+  .strip button.t:not(.on){background:var(--today)}
+  .dcard{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;margin-bottom:8px;border-radius:18px}
+  .dcard .ce{font-size:30px;text-align:center}
+  .dcard b{display:block;font-weight:800;font-size:15.5px}
+  .dcard small{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;margin-top:2px}
+  .dcard .tick{width:50px;height:50px;font-size:22px}
+  .dcard.isdone b{text-decoration:line-through;color:#9a93b5}
+  .mini-lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px;margin-bottom:12px}
+  .mini-lb div{background:#fff;border-radius:16px;padding:8px 4px;display:grid;justify-items:center;gap:2px;box-shadow:var(--sh);font-weight:800;font-size:13.5px;text-align:center;min-width:0}
+  .mini-lb div span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini-lb div.first{box-shadow:0 0 0 2px var(--sun),var(--sh)}
+  .mini-lb small{display:block;font-size:11.5px;color:#8a5a00;font-weight:800}
+  .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 8px;font-weight:800}
+  .dayhead span{color:var(--mut);font-size:13.5px;font-weight:700}
+
+  /* chores manage */
+  .cgroup{margin-bottom:18px}
+  .cgroup h3{display:flex;align-items:center;gap:10px;font-size:15px;margin:0 0 8px;font-weight:800}
+  .citem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;margin-bottom:8px;border-radius:18px;text-align:left;width:100%;border:1px solid var(--line);background:#fff}
+  .citem:hover{border-color:#cfc4fb}
+  .citem .ce{font-size:28px;text-align:center}
+  .citem b{display:block;font-weight:800}
+  .citem small{color:var(--mut);font-size:13px}
+  .empty{text-align:center;color:var(--mut);padding:36px 12px}
+  .empty .e{font-size:42px;display:block;margin-bottom:6px}
+
+  /* family */
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;align-items:start}
+  .fpad{padding:18px}
+  .fpad h2{margin-bottom:4px}
+  .fpad .sub{color:var(--mut);font-size:13.5px;margin:0 0 14px}
+  .mrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #f1eefb}
+  .mrow:last-of-type{border-bottom:0}
+  .mrow b{font-weight:800}
+  .mrow small{display:block;color:var(--mut);font-size:12.5px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row input{flex:1;min-width:170px;border:2px solid var(--line);border-radius:14px;padding:9px 12px;min-height:46px;background:#fff}
+
+  /* sheets */
+  .scrim{position:fixed;inset:0;background:rgba(34,27,58,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sheet{background:#fff;border-radius:26px;width:100%;max-width:500px;max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 24px 60px rgba(20,10,60,.3)}
+  .sheet h3{margin:0 0 14px;font-size:20px;font-weight:850;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .close{border:0;background:var(--soft);min-width:36px;height:36px;border-radius:50%;font-size:17px;color:var(--mut)}
+  .field{display:grid;gap:6px;margin-bottom:14px}
+  .field>span,.flabel{font-size:12.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .field input{border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:46px;width:100%;background:#fff}
+  input:focus{outline:none;border-color:var(--acc)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;min-height:40px;font-weight:750;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+  .chip.on{border-color:var(--acc);background:var(--acc-l);color:var(--acc-d)}
+  .chip.emo{font-size:22px;padding:4px 8px;min-width:46px;justify-content:center}
+  .chip.day{min-width:48px;justify-content:center}
+  .colors{display:flex;gap:8px;flex-wrap:wrap}
+  .colors button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+  .colors button.on{box-shadow:0 0 0 3px var(--ink)}
+  .acts{display:flex;gap:8px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+  .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+  .who button{border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px 8px;display:grid;justify-items:center;gap:6px;font-weight:800}
+  .who button:hover{border-color:var(--acc)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:14.5px;font-weight:700;z-index:80;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .toast.warn{background:#7a4d00}.toast.err{background:#9b1c1c}.toast.yay{background:linear-gradient(90deg,#6d4aff,#a855f7)}
+  .loading{padding:60px 10px;text-align:center;color:var(--mut)}
+
+  footer{max-width:1180px;margin:0 auto;padding:18px 20px 64px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+  footer a{font-weight:700}
+  footer button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px 13px;min-height:38px;color:var(--ink)}
+
+  @media (max-width:980px){ .wk{grid-template-columns:minmax(0,1fr)} .side{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))} }
+  @media (max-width:700px){
+    .wrap{padding-left:14px;padding-right:14px}
+    .hdr .wrap{gap:10px;padding-top:13px;padding-bottom:13px}
+    .brand h1{font-size:20px}
+    .logo{width:40px;height:40px;font-size:22px}
+    .week{order:3;width:100%;justify-content:space-between}
+    .week span{flex:1;min-width:0}
+    .tabs .wrap{gap:4px}
+    .tabs button{flex:1;justify-content:center;padding:8px 4px;font-size:14px}
+    .chart{display:none}
+    .daylist{display:block}
+    .side .lb{display:none}
+    .side{grid-template-columns:minmax(0,1fr)}
+    .scrim{align-items:flex-end;padding:0}
+    .sheet{border-radius:26px 26px 0 0;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+    .demo{padding:10px}
+    .demo p{min-width:100%;font-size:13.5px}
+    .demo .btn{flex:1 1 0;padding:4px 8px}
+    footer{gap:8px 10px;font-size:13.5px}
+  }
+  @media (min-width:701px){ .mini-lb{display:none} }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">⭐</div>
+      <div><h1>Family Chores</h1><small id="status">Connecting…</small></div>
+    </div>
+    <div class="week" role="group" aria-label="Week">
+      <button type="button" id="wPrev" aria-label="Previous week">‹</button>
+      <span id="wLabel" aria-live="polite"></span>
+      <button type="button" id="wNext" aria-label="Next week">›</button>
+      <button type="button" id="wToday" class="today" hidden>This week</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Views">
+  <div class="wrap" id="tabs">
+    <button type="button" data-v="week" class="on">🏆 This week</button>
+    <button type="button" data-v="chores">🧹 Chores</button>
+    <button type="button" data-v="family">👪 Family</button>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="demo" id="demoBanner" hidden>
+    <p>👋 Meet the sample family! Tick a chore, then make it yours.</p>
+    <button class="btn" type="button" id="bResetDemo">Reset sample data</button>
+    <button class="btn" type="button" id="bClearDemo">Delete sample data</button>
+  </div>
+  <div class="notice" id="expired" hidden>
+    <span>Your session has expired. Sign in again to keep saving.</span>
+    <button class="btn sm" type="button" id="bRelogin">Sign in again</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="loading" id="loading">Loading your chore chart…</div>
+
+  <section id="v-week" hidden>
+    <div class="wk">
+      <div>
+        <div class="mini-lb" id="miniLb"></div>
+        <div class="card chart" id="chart"></div>
+        <div class="daylist" id="daylist"></div>
+      </div>
+      <div class="side">
+        <div class="card lb" id="lb"></div>
+        <div class="card fam" id="famTotal"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-chores" hidden>
+    <div class="thead"><div><h2>All chores</h2><p id="choresSub"></p></div><button type="button" class="btn" id="bNewChore">＋ New chore</button></div>
+    <div id="choreList"></div>
+  </section>
+
+  <section id="v-family" hidden>
+    <div class="fgrid">
+      <div class="card fpad">
+        <h2>👪 Family members</h2>
+        <p class="sub">Everyone who helps out. Kids love picking their own emoji and color.</p>
+        <div id="memberList"></div>
+        <button type="button" class="btn ghost" id="bNewMember" style="margin-top:12px">＋ Add member</button>
+      </div>
+      <div class="card fpad" id="inviteCard" hidden>
+        <h2>💌 Invite the family</h2>
+        <p class="sub">Send an invitation by email. Once they accept it from iavica and open this app, they can tick chores on their own phone.</p>
+        <form class="row" id="inviteForm" novalidate>
+          <input id="inviteEmail" type="email" autocomplete="email" placeholder="name@example.com" aria-label="Email to invite">
+          <button class="btn" type="submit" id="bInvite">Send invite</button>
+        </form>
+        <p class="muted" id="inviteMsg" style="margin:10px 0 0;font-size:13.5px"></p>
+      </div>
+      <div class="card fpad">
+        <h2>🧪 Sample data</h2>
+        <p class="sub">The sample family and chores are marked as samples. Deleting them keeps everything you added yourself.</p>
+        <div class="row">
+          <button class="btn ghost" type="button" id="bResetDemo2">Reset sample data</button>
+          <button class="btn danger" type="button" id="bClearDemo2">Delete sample data</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- who did it -->
+<div class="scrim" id="whoScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="whoTitle" style="max-width:440px">
+    <h3><span id="whoTitle">Who did it?</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div class="who" id="whoList"></div>
+  </div>
+</div>
+
+<!-- chore editor -->
+<div class="scrim" id="choreScrim" hidden>
+  <form class="sheet" id="choreForm" role="dialog" aria-modal="true" aria-labelledby="choreTitle" novalidate>
+    <h3><span id="choreTitle">New chore</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <label class="field"><span>Chore</span><input id="chName" maxlength="50" placeholder="e.g. Feed the cat"></label>
+    <div class="field"><span class="flabel">Icon</span><div class="chips" id="chEmojis"></div></div>
+    <div class="field"><span class="flabel">Who does it</span><div class="chips" id="chWho"></div></div>
+    <div class="field"><span class="flabel">Points</span><div class="chips" id="chPts"></div></div>
+    <div class="field"><span class="flabel">How often</span>
+      <div class="chips" id="chFreq"><button type="button" class="chip" data-f="daily">Every day</button><button type="button" class="chip" data-f="weekly">Some days</button></div>
+      <div class="chips" id="chDays" style="margin-top:6px"></div>
+    </div>
+    <div class="acts"><button type="button" class="btn danger" id="bChDelete" hidden>Delete</button><button type="submit" class="btn" id="bChSave" style="margin-left:auto">Save chore</button></div>
+  </form>
+</div>
+
+<!-- member editor -->
+<div class="scrim" id="memberScrim" hidden>
+  <form class="sheet" id="memberForm" role="dialog" aria-modal="true" aria-labelledby="memberTitle" novalidate style="max-width:460px">
+    <h3><span id="memberTitle">New member</span><button class="close" type="button" data-close aria-label="Close">✕</button></h3>
+    <div style="display:flex;justify-content:center;margin-bottom:12px"><span class="av lg" id="mPreview" style="width:72px;height:72px;font-size:40px"></span></div>
+    <label class="field"><span>Name</span><input id="mName" maxlength="24" placeholder="e.g. Emma"></label>
+    <div class="field"><span class="flabel">Emoji</span><div class="chips" id="mEmojis"></div></div>
+    <div class="field"><span class="flabel">Color</span><div class="colors" id="mColors"></div></div>
+    <div class="acts"><button type="button" class="btn danger" id="bMDelete" hidden>Remove</button><button type="submit" class="btn" id="bMSave" style="margin-left:auto">Save</button></div>
+  </form>
+</div>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: 'a9a5f500-eb7e-4569-b7eb-78e3bbca65cd',
+  appName: 'Family Chores',
+  locale: 'en'
+});
+const C = { members: db.collection('members'), chores: db.collection('chores'), done: db.collection('completions') };
+const S = { members: [], chores: [], done: [], ready: false };
+const UI = { view: 'week', week: '', day: '' };
+const COLORS = ['#ff6b9a', '#4f8bff', '#22b573', '#ffb020', '#a35cff', '#ff7a45', '#14b8c4', '#e0457b'];
+const M_EMOJI = ['🦄', '🦖', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐙', '🚀', '⚽', '🎸', '👩', '👨', '👧', '👦', '👵', '👴'];
+const C_EMOJI = ['🛏️', '🍽️', '🧽', '🗑️', '🧺', '🐶', '🐱', '🪴', '🧸', '🧹', '🚗', '📚', '🦷', '🛁', '🛒', '🍳', '🧦', '🚲'];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+let pausedUntil = 0;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const today = () => isoDay(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return isoDay(d); };
+const weekOf = s => { const d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoDay(d); }; // school week: Monday to Sunday
+const weekDays = w => Array.from({ length: 7 }, (_, i) => addDays(w, i));
+const fmt = (s, o) => parse(s).toLocaleDateString('en-US', o);
+const weekLabel = w => { const e = addDays(w, 6); return `${fmt(w, { month: 'short', day: 'numeric' })} – ${fmt(e, parse(w).getMonth() === parse(e).getMonth() ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const upsert = (arr, r) => { const i = arr.findIndex(x => x.id === r.id); if (i < 0) arr.push(r); else arr[i] = r; };
+const drop = (arr, id) => { const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1); };
+const memberById = id => S.members.find(m => m.id === id);
+const sortedMembers = () => S.members.slice().sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99) || (a.data.name || '').localeCompare(b.data.name || ''));
+const avatar = (m, cls = '') => m ? `<span class="av ${cls}" style="background:${esc(m.data.color)}" aria-hidden="true">${esc(m.data.emoji || '🙂')}</span>` : `<span class="av ${cls}" style="background:#d9d2f5" aria-hidden="true">👪</span>`;
+const isDue = (c, date) => c.data.active !== false && (c.data.freq === 'daily' || (c.data.days || []).includes(parse(date).getDay()));
+const freqText = c => c.data.freq === 'daily' ? 'Every day' : (c.data.days || []).length ? [1, 2, 3, 4, 5, 6, 0].filter(d => c.data.days.includes(d)).map(d => DAY_NAMES[d]).join(', ') : 'No days picked';
+const doneFor = (choreId, date) => S.done.find(d => d.data.choreId === choreId && d.data.date === date);
+
+/* ---------- messages & errors ---------- */
+let toastTimer;
+function toast(msg, kind) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'toast' + (kind ? ' ' + kind : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+function fail(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('This was changed on another device. I reloaded it, please try again.', 'warn'); loadAll().catch(() => {}); }
+  else if (st === 429) {
+    const s = Math.max(1, Math.ceil(Number(e.details && e.details.retryAfter) || 30));
+    pausedUntil = Date.now() + s * 1000;
+    toast(`Whoa, that was fast! Please wait ${s} seconds and try again.`, 'warn');
+  }
+  else if (st === 401) showExpired();
+  else if (st === 403) toast('You no longer have access to this chart. Ask the owner to invite you again.', 'err');
+  else if (st === 404) { toast('That item no longer exists. I reloaded the chart.', 'warn'); loadAll().catch(() => {}); }
+  else toast(navigator.onLine === false ? 'You are offline. Your change was not saved.' : 'Something went wrong. Please try again.', 'err');
+  console.warn(e);
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, 'warn'); return; }
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { fail(e); } finally { if (btn) btn.disabled = false; }
+}
+function showExpired() { $('expired').hidden = false; $('status').textContent = 'Session expired'; }
+db.on('status', s => { if (s === 'expired') showExpired(); if (s === 'offline') $('status').textContent = 'Offline'; if (s === 'connected') $('status').textContent = statusText(); });
+$('bRelogin').onclick = () => act($('bRelogin'), async () => { await db.ready(); $('expired').hidden = true; await loadAll(); });
+function statusText() { return db.getRole() === 'editor' ? `Shared chart · ${db.getProjectName() || ''}` : 'Saved automatically'; }
+
+const writeLog = [];
+async function paced() {
+  for (;;) {
+    const now = Date.now();
+    while (writeLog.length && now - writeLog[0] > 10500) writeLog.shift();
+    if (writeLog.length < 85) { writeLog.push(now); return; }
+    await sleep(10600 - (now - writeLog[0]));
+  }
+}
+async function pool(tasks, n = 4) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const t = tasks[i++]; await paced(); await t(); } }));
+}
+async function removeQuiet(col, r) {
+  try { await col.remove(r.id, { version: r.version }); }
+  catch (e) { if (e.status !== 404) throw e; }
+}
+async function loadAll() {
+  const [m, c, d] = await Promise.all([C.members.listAll(), C.chores.listAll(), C.done.listAll()]);
+  S.members = m; S.chores = c; S.done = d;
+  render();
+}
+
+/* ---------- sample data ---------- */
+const SAMPLE_MEMBERS = [
+  { name: 'Mom', emoji: '👩', color: '#ff7a45' },
+  { name: 'Dad', emoji: '👨', color: '#4f8bff' },
+  { name: 'Emma', emoji: '🦄', color: '#ff6b9a' },
+  { name: 'Leo', emoji: '🦖', color: '#22b573' }
+];
+// [title, emoji, points, member index or -1 for anyone, 'daily' or day numbers (0 = Sunday)]
+const SAMPLE_CHORES = [
+  ['Make your bed', '🛏️', 1, 2, 'daily'],
+  ['Make your bed', '🛏️', 1, 3, 'daily'],
+  ['Set the table', '🍽️', 2, 3, 'daily'],
+  ['Load the dishwasher', '🧽', 2, 2, 'daily'],
+  ['Feed Biscuit', '🐶', 1, -1, 'daily'],
+  ['Take out the trash', '🗑️', 3, 1, [1, 4]],
+  ['Fold the laundry', '🧺', 4, 0, [3, 6]],
+  ['Water the plants', '🪴', 2, 2, [0, 3]],
+  ['Tidy the playroom', '🧸', 3, 3, [2, 5]],
+  ['Vacuum the living room', '🧹', 4, 0, [2, 6]],
+  ['Wash the car', '🚗', 5, 1, [6]],
+  ['Reading time (20 min)', '📚', 2, 3, [1, 3, 5]]
+];
+const hash = str => { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+async function seedSample(run) {
+  $('status').textContent = 'Adding sample data…';
+  const mems = [], chores = [];
+  await pool(SAMPLE_MEMBERS.map((m, i) => async () => { const r = await C.members.add({ ...m, order: i, sample: true }, { idempotencyKey: `sample:${run}:member:${i}` }); mems[i] = r; upsert(S.members, r); }));
+  await pool(SAMPLE_CHORES.map(([title, emoji, points, who, freq], i) => async () => {
+    const data = { title, emoji, points, assignee: who >= 0 ? mems[who].id : '', freq: freq === 'daily' ? 'daily' : 'weekly', days: freq === 'daily' ? [] : freq, active: true, order: i, sample: true };
+    const r = await C.chores.add(data, { idempotencyKey: `sample:${run}:chore:${i}` }); chores[i] = r; upsert(S.chores, r);
+  }));
+  // about 85% of the last 6 days done, and the easy ones today
+  const t = today(), tasks = [];
+  for (let back = 6; back >= 0; back--) {
+    const date = addDays(t, -back);
+    chores.forEach((c, i) => {
+      if (!isDue(c, date)) return;
+      const h = hash(`${i}|${date}`);
+      if (back === 0 ? c.data.points > 2 || !c.data.assignee || h < 45 : h >= 85) return; // leave today's "Anyone" chores to try
+      const who = c.data.assignee || mems[h % mems.length].id;
+      tasks.push(async () => upsert(S.done, await C.done.add({ choreId: c.id, date, memberId: who, points: c.data.points, sample: true }, { idempotencyKey: `done:${c.id}@${date}` })));
+    });
+  }
+  await pool(tasks);
+  $('status').textContent = statusText();
+}
+async function clearSampleData() {
+  const tasks = [];
+  S.done.filter(d => d.data.sample).forEach(d => tasks.push(async () => { await removeQuiet(C.done, d); drop(S.done, d.id); }));
+  await pool(tasks);
+  // sample members/chores that your own ticks point to stay (they become yours)
+  const usedChores = new Set(S.done.map(d => d.data.choreId));
+  const usedMembers = new Set([...S.done.map(d => d.data.memberId), ...S.chores.filter(c => !c.data.sample).map(c => c.data.assignee)]);
+  const t2 = [];
+  S.chores.filter(c => c.data.sample).forEach(c => t2.push(async () => {
+    if (usedChores.has(c.id)) { const { sample, ...rest } = c.data; upsert(S.chores, await C.chores.update(c.id, rest, { version: c.version })); }
+    else { await removeQuiet(C.chores, c); drop(S.chores, c.id); }
+  }));
+  await pool(t2);
+  S.chores.forEach(c => usedMembers.add(c.data.assignee));
+  const t3 = [];
+  S.members.filter(m => m.data.sample).forEach(m => t3.push(async () => {
+    if (usedMembers.has(m.id)) { const { sample, ...rest } = m.data; upsert(S.members, await C.members.update(m.id, rest, { version: m.version })); }
+    else { await removeQuiet(C.members, m); drop(S.members, m.id); }
+  }));
+  await pool(t3);
+}
+async function resetSample(btn) {
+  if (!confirm('Load the sample family again? Old sample chores and ticks are replaced. Everything you added yourself stays.')) return;
+  await act(btn, async () => { await clearSampleData(); await seedSample('r' + Date.now().toString(36)); UI.week = weekOf(today()); UI.day = today(); render(); toast('Sample family is back! 🎉'); });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete the sample family, chores and ticks? Everything you added yourself stays.')) return;
+  await act(btn, async () => { await clearSampleData(); render(); show(S.members.length ? UI.view : 'family'); toast('Sample data deleted. Add your family to get started!'); });
+}
+$('bResetDemo').onclick = () => resetSample($('bResetDemo'));
+$('bResetDemo2').onclick = () => resetSample($('bResetDemo2'));
+$('bClearDemo').onclick = () => clearSample($('bClearDemo'));
+$('bClearDemo2').onclick = () => clearSample($('bClearDemo2'));
+
+/* ---------- navigation ---------- */
+function show(v) {
+  UI.view = v;
+  ['week', 'chores', 'family'].forEach(x => { $('v-' + x).hidden = !S.ready || x !== v; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  render();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { show(b.dataset.v); window.scrollTo({ top: 0 }); } });
+function setWeek(w) { UI.week = w; const t = today(); UI.day = weekDays(w).includes(t) ? t : w; render(); }
+$('wPrev').onclick = () => setWeek(addDays(UI.week, -7));
+$('wNext').onclick = () => setWeek(addDays(UI.week, 7));
+$('wToday').onclick = () => setWeek(weekOf(today()));
+
+/* ---------- render ---------- */
+const isSampleMode = () => S.members.some(m => m.data.sample) || S.chores.some(c => c.data.sample) || S.done.some(d => d.data.sample);
+function render() {
+  if (!UI.week) { UI.week = weekOf(today()); UI.day = today(); }
+  $('wLabel').textContent = weekLabel(UI.week);
+  $('wToday').hidden = UI.week === weekOf(today());
+  if (!S.ready) return;
+  $('demoBanner').hidden = !isSampleMode();
+  if (UI.view === 'week') renderWeek();
+  if (UI.view === 'chores') renderChores();
+  if (UI.view === 'family') renderFamily();
+}
+function sortedChores() {
+  const order = new Map(sortedMembers().map((m, i) => [m.id, i]));
+  return S.chores.filter(c => c.data.active !== false).sort((a, b) => (order.has(a.data.assignee) ? order.get(a.data.assignee) : 98) - (order.has(b.data.assignee) ? order.get(b.data.assignee) : 98) || (a.data.order ?? 99) - (b.data.order ?? 99) || a.data.title.localeCompare(b.data.title));
+}
+function weekScores() {
+  const days = new Set(weekDays(UI.week)), pts = {}, cnt = {};
+  S.done.filter(d => days.has(d.data.date)).forEach(d => { pts[d.data.memberId] = (pts[d.data.memberId] || 0) + (d.data.points || 0); cnt[d.data.memberId] = (cnt[d.data.memberId] || 0) + 1; });
+  return { pts, cnt };
+}
+function tickHtml(c, date, big) {
+  const t = today(), d = doneFor(c.id, date), m = d && memberById(d.data.memberId);
+  const label = `${c.data.title}, ${fmt(date, { weekday: 'long' })}`;
+  if (d) return `<button type="button" class="tick done" style="background:${esc(m ? m.data.color : '#9a93b5')}" data-tick="${esc(c.id)}" data-date="${date}" aria-pressed="true" aria-label="${esc(label)}: done${m ? ' by ' + esc(m.data.name) : ''}">✓</button>`;
+  const cls = date < t ? ' miss' : date > t ? ' future' : '';
+  return `<button type="button" class="tick${cls}" data-tick="${esc(c.id)}" data-date="${date}" aria-pressed="false" aria-label="${esc(label)}: not done"></button>`;
+}
+function renderWeek() {
+  const days = weekDays(UI.week), t = today(), chores = sortedChores();
+  const { pts, cnt } = weekScores();
+  const ms = sortedMembers();
+  // chart (desktop)
+  if (!chores.length) {
+    $('chart').innerHTML = `<div class="empty"><span class="e">🧹</span>No chores yet. Add the first one in Chores.</div>`;
+    $('daylist').innerHTML = $('chart').innerHTML;
+  } else {
+    $('chart').innerHTML = `<table><thead><tr><th scope="col">Chore</th>${days.map(d => `<th scope="col" class="${d === t ? 't' : ''}">${fmt(d, { weekday: 'short' })}<span class="dn">${parse(d).getDate()}</span></th>`).join('')}</tr></thead>
+      <tbody>${chores.map(c => {
+        const m = memberById(c.data.assignee);
+        return `<tr><td class="cname"><div class="cn"><span class="ce" aria-hidden="true">${esc(c.data.emoji || '✨')}</span><div style="min-width:0"><b>${esc(c.data.title)}</b><small>${avatar(m, 'sm')}${esc(m ? m.data.name : 'Anyone')} · <span class="pts">⭐ ${c.data.points || 0}</span></small></div></div></td>
+          ${days.map(d => `<td class="${d === t ? 't' : ''}">${isDue(c, d) ? tickHtml(c, d) : '<span class="nodue" aria-hidden="true">·</span>'}</td>`).join('')}</tr>`;
+      }).join('')}</tbody></table>`;
+    // day list (phones)
+    if (!days.includes(UI.day)) UI.day = days.includes(t) ? t : days[0];
+    const strip = days.map(d => {
+      const due = chores.filter(c => isDue(c, d)), dn = due.filter(c => doneFor(c.id, d)).length;
+      return `<button type="button" class="${d === UI.day ? 'on' : ''}${d === t ? ' t' : ''}" data-day="${d}" aria-label="${fmt(d, { weekday: 'long' })}: ${dn} of ${due.length} done"><small>${fmt(d, { weekday: 'short' })}</small><b>${parse(d).getDate()}</b><i><em style="width:${due.length ? dn / due.length * 100 : 0}%"></em></i></button>`;
+    }).join('');
+    const due = chores.filter(c => isDue(c, UI.day));
+    const dueDone = due.filter(c => doneFor(c.id, UI.day)).length;
+    $('daylist').innerHTML = `<div class="strip">${strip}</div><div class="dayhead">${UI.day === t ? 'Today' : esc(fmt(UI.day, { weekday: 'long', month: 'short', day: 'numeric' }))}<span>${due.length ? `${dueDone} of ${due.length} done${dueDone === due.length ? ' 🎉' : ''}` : ''}</span></div>` + (due.length ? due.map(c => {
+      const m = memberById(c.data.assignee), d = doneFor(c.id, UI.day), dm = d && memberById(d.data.memberId);
+      return `<div class="card dcard${d ? ' isdone' : ''}"><span class="ce" aria-hidden="true">${esc(c.data.emoji || '✨')}</span>
+        <div style="min-width:0"><b>${esc(c.data.title)}</b><small>${avatar(dm || m, 'sm')}${esc(dm ? dm.data.name + ' did it!' : m ? m.data.name : 'Anyone')} · <span class="pts">⭐ ${c.data.points || 0}</span></small></div>
+        ${tickHtml(c, UI.day, true)}</div>`;
+    }).join('') : `<div class="card empty"><span class="e">🌈</span>No chores on ${fmt(UI.day, { weekday: 'long' })}. Enjoy!</div>`);
+  }
+  // leaderboard
+  const ranked = ms.map(m => ({ m, p: pts[m.id] || 0, n: cnt[m.id] || 0 })).sort((a, b) => b.p - a.p);
+  const max = Math.max(1, ...ranked.map(r => r.p));
+  $('lb').innerHTML = `<h2>🏆 Leaderboard</h2><p class="muted" style="margin:2px 0 8px;font-size:13.5px">Points ${UI.week === weekOf(t) ? 'this week' : 'for ' + weekLabel(UI.week)}</p>` +
+    (ranked.length ? ranked.map((r, i) => `<div class="lbrow${i === 0 && r.p ? ' first' : ''}"><span class="rk">${i + 1}</span>${avatar(r.m, 'lg')}
+      <div style="min-width:0"><div class="nm">${esc(r.m.data.name)}${i === 0 && r.p ? ' <span class="crown" aria-label="leader">👑</span>' : ''}</div><div class="meter"><i style="width:${r.p / max * 100}%;background:${esc(r.m.data.color)}"></i></div></div>
+      <div class="sc">${r.p}<small>${r.n} chore${r.n === 1 ? '' : 's'}</small></div></div>`).join('') : `<div class="empty" style="padding:20px">Add family members to start the race!</div>`);
+  $('miniLb').innerHTML = ranked.map((r, i) => `<div class="${i === 0 && r.p ? 'first' : ''}">${avatar(r.m)}<span>${i === 0 && r.p ? '👑 ' : ''}${esc(r.m.data.name)}</span><small>⭐ ${r.p}</small></div>`).join('');
+  // family total
+  let dueAll = 0, doneAll = 0;
+  days.filter(d => d <= t).forEach(d => chores.forEach(c => { if (isDue(c, d)) { dueAll++; if (doneFor(c.id, d)) doneAll++; } }));
+  const total = Object.values(pts).reduce((s, x) => s + x, 0);
+  const pct = dueAll ? doneAll / dueAll : 0, R = 30, CIRC = 2 * Math.PI * R;
+  $('famTotal').innerHTML = `<svg class="ring" viewBox="0 0 76 76" role="img" aria-label="${Math.round(pct * 100)}% of chores done so far"><circle cx="38" cy="38" r="${R}" fill="none" stroke="#ece7ff" stroke-width="9"/>
+      <circle cx="38" cy="38" r="${R}" fill="none" stroke="#22b573" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * CIRC).toFixed(1)} ${CIRC.toFixed(1)}" transform="rotate(-90 38 38)"/>
+      <text x="38" y="43" text-anchor="middle" font-size="16" font-weight="800" fill="#221b3a">${Math.round(pct * 100)}%</text></svg>
+    <div><b>Team total: ${total} ⭐</b><p>${dueAll ? `${doneAll} of ${dueAll} chores done so far${pct >= 0.8 ? ' — amazing teamwork! 🎉' : pct >= 0.5 ? ' — keep it up! 💪' : ''}` : 'This week has not started yet.'}</p></div>`;
+}
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-day]'); if (d) { UI.day = d.dataset.day; renderWeek(); return; }
+  const b = e.target.closest('[data-tick]'); if (b) toggleTick(b.dataset.tick, b.dataset.date, b);
+});
+let pendingTick = null;
+function toggleTick(choreId, date, btn) {
+  const c = S.chores.find(x => x.id === choreId); if (!c) return;
+  const existing = doneFor(choreId, date);
+  if (existing) {
+    act(btn, async () => { for (const d of S.done.filter(d => d.data.choreId === choreId && d.data.date === date)) { await removeQuiet(C.done, d); drop(S.done, d.id); } render(); });
+    return;
+  }
+  if (date > today()) { toast('That day has not come yet! ⏳', 'warn'); return; }
+  if (c.data.assignee && memberById(c.data.assignee)) { markDone(c, date, c.data.assignee, btn); return; }
+  pendingTick = { c, date };
+  $('whoTitle').textContent = `Who did “${c.data.title}”?`;
+  $('whoList').innerHTML = sortedMembers().map(m => `<button type="button" data-whom="${esc(m.id)}">${avatar(m, 'lg')}${esc(m.data.name)}</button>`).join('') || '<p class="muted">Add family members first.</p>';
+  openSheet('whoScrim');
+}
+$('whoList').addEventListener('click', e => { const b = e.target.closest('[data-whom]'); if (b && pendingTick) { closeSheets(); markDone(pendingTick.c, pendingTick.date, b.dataset.whom, b); pendingTick = null; } });
+function markDone(c, date, memberId, btn) {
+  act(btn, async () => {
+    const r = await C.done.add({ choreId: c.id, date, memberId, points: c.data.points || 0 }, { idempotencyKey: `done:${c.id}@${date}` });
+    upsert(S.done, r); render();
+    const m = memberById(memberId);
+    const left = sortedChores().filter(x => isDue(x, date) && (x.data.assignee === memberId) && !doneFor(x.id, date)).length;
+    const mine = sortedChores().some(x => isDue(x, date) && x.data.assignee === memberId);
+    toast(m ? (mine && !left && date === today() ? `🎉 ${m.data.name} finished all their chores today!` : `+${c.data.points || 0} ⭐ for ${m.data.name}!`) : 'Done!', 'yay');
+  });
+}
+
+/* chores manage */
+function renderChores() {
+  const ms = sortedMembers(), all = S.chores.slice().sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99) || a.data.title.localeCompare(b.data.title));
+  const totalWeek = all.reduce((s, c) => s + (c.data.freq === 'daily' ? 7 : (c.data.days || []).length) * (c.data.points || 0), 0);
+  $('choresSub').textContent = `${all.length} chore${all.length === 1 ? '' : 's'} · up to ${totalWeek} ⭐ to earn each week`;
+  const groups = [...ms.map(m => ({ m, list: all.filter(c => c.data.assignee === m.id) })), { m: null, list: all.filter(c => !memberById(c.data.assignee)) }].filter(g => g.list.length);
+  $('choreList').innerHTML = groups.length ? groups.map(g => `<div class="cgroup"><h3>${avatar(g.m)}${esc(g.m ? g.m.data.name : 'Anyone')}<span class="muted" style="font-weight:700;font-size:13px">${g.list.length}</span></h3>
+    ${g.list.map(c => `<button type="button" class="citem" data-chore="${esc(c.id)}"><span class="ce" aria-hidden="true">${esc(c.data.emoji || '✨')}</span><span style="min-width:0"><b>${esc(c.data.title)}</b><small>${esc(freqText(c))}</small></span><span class="pts">⭐ ${c.data.points || 0}</span></button>`).join('')}</div>`).join('')
+    : `<div class="card empty"><span class="e">🧹</span>No chores yet. Tap “New chore” to add one.</div>`;
+}
+$('choreList').addEventListener('click', e => { const b = e.target.closest('[data-chore]'); if (b) openChore(S.chores.find(c => c.id === b.dataset.chore)); });
+$('bNewChore').onclick = () => openChore(null);
+
+/* family */
+function renderFamily() {
+  const ms = sortedMembers(), { pts } = weekScores();
+  $('memberList').innerHTML = ms.length ? ms.map(m => {
+    const n = S.chores.filter(c => c.data.assignee === m.id).length;
+    return `<div class="mrow">${avatar(m, 'lg')}<div style="min-width:0"><b>${esc(m.data.name)}</b><small>${n} chore${n === 1 ? '' : 's'} · ${pts[m.id] || 0} ⭐ this week</small></div><button type="button" class="btn ghost sm" data-member="${esc(m.id)}">Edit</button></div>`;
+  }).join('') : `<div class="empty" style="padding:16px"><span class="e">👪</span>Add the people in your family.</div>`;
+  $('inviteCard').hidden = db.getRole() !== 'owner';
+}
+$('memberList').addEventListener('click', e => { const b = e.target.closest('[data-member]'); if (b) openMember(memberById(b.dataset.member)); });
+$('bNewMember').onclick = () => openMember(null);
+$('inviteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('inviteMsg').textContent = 'Please enter a valid email address.'; return; }
+  act($('bInvite'), async () => {
+    try { await db.invite(email); }
+    catch (err) { if (err.status === 400 || err.status === 403) { $('inviteMsg').textContent = err.message || 'Could not send the invitation.'; return; } throw err; }
+    $('inviteEmail').value = '';
+    $('inviteMsg').textContent = `✅ Invitation sent to ${email}. They must accept the email from iavica, then open this app.`;
+  });
+});
+
+/* ---------- sheets ---------- */
+function openSheet(id) { closeSheets(); $(id).hidden = false; document.body.style.overflow = 'hidden'; }
+function closeSheets() { document.querySelectorAll('.scrim').forEach(s => { s.hidden = true; }); document.body.style.overflow = ''; }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeSheets(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+
+// chore editor
+const F = { chore: null, emoji: '🧹', who: '', pts: 2, freq: 'daily', days: [] };
+function openChore(c) {
+  F.chore = c || null;
+  const d = c ? c.data : { emoji: '🧹', assignee: (sortedMembers()[0] || {}).id || '', points: 2, freq: 'daily', days: [] };
+  F.emoji = d.emoji || '🧹'; F.who = memberById(d.assignee) ? d.assignee : ''; F.pts = d.points || 1; F.freq = d.freq || 'daily'; F.days = (d.days || []).slice();
+  $('choreTitle').textContent = c ? 'Edit chore' : 'New chore';
+  $('chName').value = d.title || '';
+  $('bChDelete').hidden = !c;
+  paintChore(); openSheet('choreScrim');
+  $('chName').focus();
+}
+function paintChore() {
+  const emojis = C_EMOJI.includes(F.emoji) ? C_EMOJI : [F.emoji, ...C_EMOJI];
+  $('chEmojis').innerHTML = emojis.map(e => `<button type="button" class="chip emo${e === F.emoji ? ' on' : ''}" data-e="${esc(e)}" aria-pressed="${e === F.emoji}" aria-label="Icon ${esc(e)}">${esc(e)}</button>`).join('');
+  $('chWho').innerHTML = [...sortedMembers(), null].map(m => { const id = m ? m.id : ''; return `<button type="button" class="chip${id === F.who ? ' on' : ''}" data-w="${esc(id)}" aria-pressed="${id === F.who}">${avatar(m, 'sm')}${esc(m ? m.data.name : 'Anyone')}</button>`; }).join('');
+  $('chPts').innerHTML = [1, 2, 3, 4, 5, 10].map(p => `<button type="button" class="chip${p === F.pts ? ' on' : ''}" data-p="${p}" aria-pressed="${p === F.pts}">⭐ ${p}</button>`).join('');
+  document.querySelectorAll('#chFreq .chip').forEach(b => { b.classList.toggle('on', b.dataset.f === F.freq); b.setAttribute('aria-pressed', b.dataset.f === F.freq); });
+  $('chDays').hidden = F.freq !== 'weekly';
+  $('chDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="chip day${F.days.includes(d) ? ' on' : ''}" data-d="${d}" aria-pressed="${F.days.includes(d)}">${DAY_NAMES[d]}</button>`).join('');
+}
+$('chEmojis').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { F.emoji = b.dataset.e; paintChore(); } });
+$('chWho').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { F.who = b.dataset.w; paintChore(); } });
+$('chPts').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { F.pts = +b.dataset.p; paintChore(); } });
+$('chFreq').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { F.freq = b.dataset.f; if (F.freq === 'weekly' && !F.days.length) F.days = [parse(today()).getDay()]; paintChore(); } });
+$('chDays').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { const d = +b.dataset.d; F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : [...F.days, d]; paintChore(); } });
+$('choreForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('chName').value.trim();
+  if (!title) { toast('What is the chore called?', 'warn'); $('chName').focus(); return; }
+  if (F.freq === 'weekly' && !F.days.length) { toast('Pick at least one day.', 'warn'); return; }
+  act($('bChSave'), async () => {
+    const data = { ...(F.chore ? F.chore.data : { active: true, order: S.chores.length }), title, emoji: F.emoji, assignee: F.who, points: F.pts, freq: F.freq, days: F.freq === 'weekly' ? F.days.slice().sort() : [] };
+    upsert(S.chores, F.chore ? await C.chores.update(F.chore.id, data, { version: F.chore.version }) : await C.chores.add(data));
+    closeSheets(); render(); toast(F.chore ? 'Chore saved.' : `${F.emoji} ${title} added!`);
+  });
+});
+$('bChDelete').onclick = () => {
+  const c = F.chore;
+  if (!confirm(`Delete “${c.data.title}”? Points already earned stay on the leaderboard.`)) return;
+  act($('bChDelete'), async () => { await removeQuiet(C.chores, c); drop(S.chores, c.id); closeSheets(); render(); toast('Chore deleted.'); });
+};
+
+// member editor
+const MF = { m: null, emoji: '🦊', color: COLORS[0] };
+function openMember(m) {
+  MF.m = m || null;
+  const used = new Set(S.members.map(x => x.data.color));
+  MF.emoji = m ? m.data.emoji : M_EMOJI.find(e => !S.members.some(x => x.data.emoji === e)) || '🙂';
+  MF.color = m ? m.data.color : COLORS.find(c => !used.has(c)) || COLORS[0];
+  $('memberTitle').textContent = m ? `Edit ${m.data.name}` : 'New member';
+  $('mName').value = m ? m.data.name : '';
+  $('bMDelete').hidden = !m;
+  paintMember(); openSheet('memberScrim');
+  $('mName').focus();
+}
+function paintMember() {
+  $('mPreview').textContent = MF.emoji; $('mPreview').style.background = MF.color;
+  const emojis = M_EMOJI.includes(MF.emoji) ? M_EMOJI : [MF.emoji, ...M_EMOJI];
+  $('mEmojis').innerHTML = emojis.map(e => `<button type="button" class="chip emo${e === MF.emoji ? ' on' : ''}" data-e="${esc(e)}" aria-pressed="${e === MF.emoji}" aria-label="Emoji ${esc(e)}">${esc(e)}</button>`).join('');
+  $('mColors').innerHTML = COLORS.map(c => `<button type="button" class="${c === MF.color ? 'on' : ''}" style="background:${c}" data-c="${c}" aria-pressed="${c === MF.color}" aria-label="Color ${c}"></button>`).join('');
+}
+$('mEmojis').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { MF.emoji = b.dataset.e; paintMember(); } });
+$('mColors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { MF.color = b.dataset.c; paintMember(); } });
+$('memberForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('mName').value.trim();
+  if (!name) { toast('Type a name.', 'warn'); $('mName').focus(); return; }
+  act($('bMSave'), async () => {
+    const data = { ...(MF.m ? MF.m.data : { order: S.members.length }), name, emoji: MF.emoji, color: MF.color };
+    upsert(S.members, MF.m ? await C.members.update(MF.m.id, data, { version: MF.m.version }) : await C.members.add(data));
+    closeSheets(); render(); toast(MF.m ? 'Saved.' : `Welcome, ${name}! ${MF.emoji}`);
+  });
+});
+$('bMDelete').onclick = () => {
+  const m = MF.m, n = S.chores.filter(c => c.data.assignee === m.id).length;
+  if (!confirm(`Remove ${m.data.name} from the family?${n ? ` Their ${n} chore${n === 1 ? '' : 's'} will go to “Anyone”.` : ''}`)) return;
+  act($('bMDelete'), async () => {
+    for (const c of S.chores.filter(c => c.data.assignee === m.id)) { await paced(); upsert(S.chores, await C.chores.update(c.id, { ...c.data, assignee: '' }, { version: c.version })); }
+    await removeQuiet(C.members, m); drop(S.members, m.id); closeSheets(); render(); toast(`${m.data.name} was removed.`);
+  });
+};
+
+/* ---------- session ---------- */
+$('logout').addEventListener('click', async () => { await db.logout(); location.reload(); });
+$('switchProject').addEventListener('click', async () => { await db.logout(); location.reload(); });
+
+(async function start() {
+  render();
+  try {
+    await db.ready();
+    $('status').textContent = statusText();
+    await loadAll();
+    if (!S.members.length && !S.chores.length && !S.done.length) {
+      $('loading').textContent = 'Setting up a sample family for you…';
+      try { await seedSample('first'); }
+      catch (e) { if (e.status !== 409) throw e; await loadAll(); }
+    }
+    S.ready = true;
+    $('loading').hidden = true;
+    show(UI.view);
+  } catch (e) {
+    $('loading').textContent = 'Could not load your chore chart. Check your connection and reload the page.';
+    $('status').textContent = 'Not connected';
+    fail(e);
+  }
+})();
+</script>
+</body>
+</html>

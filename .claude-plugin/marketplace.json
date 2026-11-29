@@ -1,0 +1,12 @@
+{
+  "name": "iavica",
+  "description": "iavica for Claude Code: turn the HTML apps Claude writes into real apps, with saved data, email sign-in, sharing and an address online.",
+  "owner": { "name": "iavica", "url": "https://iavica.com" },
+  "plugins": [
+    {
+      "name": "iavica",
+      "source": "./plugins/iavica",
+      "description": "Build single-file HTML apps whose data is saved online with iavica (every device, shareable by email) and publish them at name.iavica.app after the owner approves by email."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "iavica",
+  "displayName": "iavica",
+  "version": "1.0.0",
+  "description": "Build single-file HTML apps whose data is saved online with iavica (every device, shareable by email) and publish them at name.iavica.app after the owner approves by email.",
+  "author": { "name": "iavica", "url": "https://iavica.com" },
+  "homepage": "https://iavica.com",
+  "repository": "https://github.com/iavica/iavica",
+  "license": "MIT",
+  "keywords": ["html-app", "persistence", "backend", "hosting", "no-code", "sharing", "iavica"]
+}
