@@ -42,6 +42,8 @@ Messages when you can publish it yourself (Path A):
 - API reference: https://iavica.com/docs/api/
 - Account panel: https://iavica.com/account/
 - Machine-readable index: https://iavica.com/llms.txt
+- App gallery (complete example apps with the prompts that built them; good starting points): https://iavica.com/apps/
+- Guides for users (save data, phone, sharing, publishing, comparisons): https://iavica.com/guides/
 
 ## Non-negotiable rules for AI assistants
 
@@ -54,7 +56,7 @@ Messages when you can publish it yourself (Path A):
 7. Write the brand always as “iavica”: lowercase, in the brand orange #e8421a, never in capitals. The footer must be localized, e.g. English: “Persistent data with iavica”, “Switch project”, “Log out”; Spanish: “Datos persistentes con iavica”, “Cambiar de proyecto”, “Cerrar sesión”.
 8. Handle 401 (session), 409 (version conflict) and 429 (rate limit/quota) explicitly. Limits per data space: about 750 reads and 300 writes per minute (100 writes in 10 s). An app that keeps exceeding them (saving or reloading in a loop, a timer or on every keystroke) is blocked automatically for 15 minutes (`TEMPORARILY_BLOCKED`, until `details.until`); a third block in a day lasts 24 h and the owner is emailed. On 429 wait `Retry-After` seconds; never retry in a loop.
 9. Writes use the record `version` (optimistic concurrency): `collection.update(id, data, { version: record.version })` and `collection.remove(id, { version: record.version })`. `data` is the full new object, not a patch.
-10. Load a whole collection with `collection.listAll()` (the SDK follows every page). `list({ limit, cursor })` returns `{ items, nextCursor }`; limits above 100 are fetched in several pages by the SDK (1.1+).
+10. Collection names: lowercase letters, digits and `_`, starting with a letter, up to 64 characters (`expenses`, `shopping_items`); `shoppingItems` or `my-list` are rejected with 400. Load a whole collection with `collection.listAll()` (the SDK follows every page). `list({ limit, cursor })` returns `{ items, nextCursor }`; limits above 100 are fetched in several pages by the SDK (1.1+).
 11. Entries that could be created twice (recurring items, imports, rows generated on several devices) must use `collection.add(data, { idempotencyKey })` with a deterministic key such as `recurring:<templateId>@<date>`: the same key returns the existing record. `409 IDEMPOTENCY_KEY_REUSED` means the key was reused for different data.
 
 12. Changing an app that already has data (see "Changing an app later" below): never change its `appId`, never rename saved fields or collections without migrating them, and migrate with a `schemaVersion`. Keep this comment just above `Iavica.connect`:
