@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8F%B1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Log hours per client and project with a start/stop timer, and see what's ready to invoice.">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f5f4f1;--card:#fff;--ink:#1c1917;--mut:#6b655f;--line:#e7e4df;--soft:#f3f1ed;
+    --acc:#b45309;--accd:#92400e;--acc2:#fdf1e1;--hero1:#1c1917;--hero2:#33281d;
+    --good:#13795b;--goodbg:#e3f5ee;--warn:#9a5b00;--warnbg:#fff4dd;--bad:#b4232c;--badbg:#fde8ea;
+    --nb:#cfcac2;--r:16px;--sh:0 1px 2px rgba(30,20,10,.05),0 4px 18px rgba(30,20,10,.05);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:30px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:disabled{opacity:.55;cursor:default}
+  input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+  [hidden]{display:none!important}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 16px}
+  .num{font-variant-numeric:tabular-nums}
+
+  .hdr{background:var(--hero1);color:#fff}
+  .hdr .wrap{display:flex;align-items:center;gap:14px;padding-top:14px;padding-bottom:14px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#f59e0b,#b45309);display:grid;place-items:center;font-size:23px;flex-shrink:0}
+  .hdr h1{font-size:20px;margin:0;letter-spacing:-.01em}
+  .hdr .hs{font-size:13px;opacity:.7}
+  .hdr .grow{flex:1;min-width:0}
+  .hdr .mini{font-size:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:7px 12px;border-radius:12px;white-space:nowrap}
+  .hdr .mini b{color:#fbbf24}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:12px;padding:10px 16px;font-weight:650;font-size:14px;min-height:42px;background:var(--acc);color:#fff;white-space:nowrap}
+  .btn:hover{background:var(--accd)}
+  .btn.light{background:#fff;color:var(--ink)}
+  .btn.sec{background:#fff;color:var(--acc);border-color:var(--line)}
+  .btn.sec:hover{background:var(--acc2)}
+  .btn.ghost{background:transparent;color:var(--mut);border-color:var(--line)}
+  .btn.danger{background:#fff;color:var(--bad);border-color:#f3c5c9}
+  .btn.sm{min-height:34px;padding:6px 12px;font-size:13px;border-radius:10px}
+
+  .tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .tabs .wrap{display:flex;gap:4px;padding-top:8px;padding-bottom:8px}
+  .tabs button{border:0;background:none;padding:9px 15px;border-radius:11px;font-weight:650;color:var(--mut);display:flex;align-items:center;gap:8px;font-size:14px}
+  .tabs button .i{font-size:17px}
+  .tabs button.on{background:var(--acc2);color:var(--acc)}
+  main.wrap{padding-top:18px}
+
+  .banner{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;background:#fff7e6;border:1px solid #f4dfb0;color:#6b4a00;border-radius:14px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .banner .grow{flex:1;min-width:200px}
+  .banner .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .banner .btn{background:#fff;color:#6b4a00;border-color:#efd9a6}
+  .notice{background:var(--badbg);border:1px solid #f3c5c9;color:var(--bad);border-radius:14px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+
+  /* timer */
+  .timer{background:radial-gradient(120% 140% at 100% 0%,#5b3a17 0%,#2a2118 45%,#1c1917 100%);color:#fff;border-radius:22px;padding:22px;margin-bottom:16px;box-shadow:0 12px 32px rgba(40,25,10,.25);display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
+  .timer .lab{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;font-weight:700;display:flex;align-items:center;gap:8px}
+  .live{width:9px;height:9px;border-radius:50%;background:#f87171;box-shadow:0 0 0 0 rgba(248,113,113,.7);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(248,113,113,.6)}70%{box-shadow:0 0 0 10px rgba(248,113,113,0)}100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}}
+  .clock{font-size:60px;font-weight:800;letter-spacing:-.02em;line-height:1;margin:8px 0 10px;font-variant-numeric:tabular-nums}
+  .clock.idle{opacity:.35}
+  .tproj{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650;flex-wrap:wrap}
+  .tproj .dot{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+  .tproj .cl{opacity:.65;font-weight:500}
+  .tnote{opacity:.8;font-size:14px;margin-top:3px}
+  .tmeta{font-size:13px;opacity:.6;margin-top:8px}
+  .tacts{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:170px}
+  .bigbtn{border:0;border-radius:18px;min-height:64px;padding:0 26px;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+  .bigbtn.go{background:linear-gradient(135deg,#f59e0b,#d97706);color:#1c1917;box-shadow:0 8px 20px rgba(217,119,6,.35)}
+  .bigbtn.stop{background:#ef4444;color:#fff;box-shadow:0 8px 20px rgba(239,68,68,.35)}
+  .bigbtn .sq{width:16px;height:16px;border-radius:3px;background:#fff}
+  .tsmall{display:flex;gap:8px}
+  .tsmall button{flex:1;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:11px;min-height:40px;font-size:13.5px;font-weight:600}
+  .tform{display:grid;grid-template-columns:1.2fr 1.5fr;gap:10px;margin-top:4px}
+  .tform select,.tform input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:11px 12px;min-height:46px;width:100%}
+  .tform select option,.tform select optgroup{color:#1c1917}
+  .tform input::placeholder{color:rgba(255,255,255,.5)}
+  .tform .row2{display:flex;gap:10px;grid-column:1/-1;flex-wrap:wrap;align-items:center}
+  .billtog{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:20px;padding:6px 12px;font-size:13.5px;font-weight:600;min-height:38px}
+  .billtog .sw{width:30px;height:18px;border-radius:10px;background:rgba(255,255,255,.25);position:relative;transition:.15s}
+  .billtog .sw::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.15s}
+  .billtog.on .sw{background:#f59e0b}.billtog.on .sw::after{left:14px}
+  .tform .tperson{max-width:170px;width:auto;min-height:38px;padding:6px 12px;border-radius:20px;font-size:14px}
+  .recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;grid-column:1/-1}
+  .recent button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;border-radius:20px;padding:6px 12px 6px 9px;font-size:13px;display:inline-flex;gap:7px;align-items:center;max-width:100%;min-height:36px}
+  .recent button span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  .recent .dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+  .also{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);display:grid;gap:8px;grid-column:1/-1}
+  .also .ar{display:flex;align-items:center;gap:10px;font-size:14px}
+  .also .ar .g{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .also .ar .c{font-weight:700;font-variant-numeric:tabular-nums}
+  .also .ar button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;min-height:34px}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--sh);min-width:0}
+  .tile .k{font-size:13px;color:var(--mut);font-weight:600}
+  .tile .v{font-size:25px;font-weight:800;letter-spacing:-.01em;margin-top:2px;white-space:nowrap}
+  .tile .s{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog{height:6px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:7px}
+  .prog i{display:block;height:100%;background:var(--acc);border-radius:4px}
+
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+  .col{display:grid;gap:16px;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh);min-width:0}
+  .card h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  .hint{font-size:13px;color:var(--mut);margin-top:2px}
+  .chead{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+  .chead .tot{font-weight:750;font-size:17px;white-space:nowrap}
+  .empty{color:var(--mut);font-size:14px;padding:14px 0 6px;text-align:center}
+
+  .ent{display:flex;align-items:center;gap:12px;padding:10px 4px;border:0;border-top:1px solid var(--soft);width:100%;background:none;text-align:left}
+  .ent:first-child{border-top:0}
+  .ent:hover{background:#fcfbf9}
+  .ent .bar{width:4px;align-self:stretch;border-radius:3px;flex-shrink:0}
+  .ent .mid{flex:1;min-width:0}
+  .ent .nm{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ent .nm .cl{color:var(--mut);font-weight:500}
+  .ent .meta{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ent .r{text-align:right;white-space:nowrap}
+  .ent .r b{font-size:15.5px}
+  .ent .r small{display:block;font-size:12.5px;color:var(--mut)}
+  .pill{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--mut);white-space:nowrap;display:inline-block}
+  .pill.inv{background:var(--goodbg);color:var(--good)}
+  .pill.nb{background:#efedea;color:#77716a}
+  .who{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10.5px;font-weight:800;vertical-align:-4px;margin-right:4px}
+  .dayh{font-size:13px;font-weight:700;color:var(--mut);padding:12px 4px 4px;display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:4px}
+  .dayh:first-child{border-top:0;margin-top:0;padding-top:0}
+
+  .inv{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--soft)}
+  .inv:first-child{border-top:0;padding-top:2px}
+  .inv .mid{flex:1;min-width:0}
+  .inv .nm{font-weight:700}
+  .inv .meta{font-size:13px;color:var(--mut)}
+  .inv .ir{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .inv .amt{font-weight:800;font-size:17px;white-space:nowrap;text-align:right}
+  .inv .amt small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+  .initial{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;flex-shrink:0}
+  .invsum{margin-top:10px;padding:11px 12px;border-radius:12px;background:var(--acc2);color:var(--accd);font-weight:650;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:auto}
+  .chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:7px 10px;border-radius:9px;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:3}
+  .chart .tip b{display:block;font-size:13px}
+  .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-bottom:6px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-top:1px solid var(--soft)}
+  .hbar:first-child{border-top:0}
+  .hbar .n{font-weight:650;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hbar .n .cl{color:var(--mut);font-weight:500}
+  .hbar .v{font-size:14px;text-align:right;white-space:nowrap}
+  .hbar .v small{color:var(--mut);margin-left:6px}
+  .hbar .track{grid-column:1/-1;height:8px;background:var(--soft);border-radius:5px;overflow:hidden}
+  .hbar .track i{display:block;height:100%;border-radius:5px}
+
+  /* timesheet */
+  .weeknav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .weeknav .wl{font-weight:750;font-size:16px;min-width:150px;text-align:center}
+  .iconbtn{border:1px solid var(--line);background:#fff;border-radius:11px;width:42px;height:42px;font-size:18px;color:var(--mut)}
+  .tswrap{overflow-x:auto;margin:0 -18px;padding:0 18px}
+  table.ts{width:100%;border-collapse:separate;border-spacing:0;min-width:720px;font-size:14px}
+  .ts th{font-size:12px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+  .ts th.today{color:var(--acc)}
+  .ts th:first-child,.ts td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}
+  .ts td{border-bottom:1px solid var(--soft);padding:4px;text-align:center}
+  .ts td:first-child{padding:8px 10px 8px 0;min-width:190px;max-width:240px}
+  .ts .pn{display:flex;align-items:center;gap:8px}
+  .ts .pn .dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+  .ts .pn b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ts .pn small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ts .pn > span{min-width:0}
+  .cell{width:100%;min-height:42px;border:1px solid transparent;border-radius:10px;background:none;font-variant-numeric:tabular-nums;font-weight:650;color:var(--ink)}
+  .cell.z{color:#c9c4bc;font-weight:400}
+  .cell.has{background:var(--acc2);color:var(--accd)}
+  .cell:hover{border-color:#e8c99c}
+  .cell.today{box-shadow:inset 0 0 0 1px #f2d3a6}
+  .ts td.tot,.ts th.tot{font-weight:800;font-variant-numeric:tabular-nums}
+  .ts tfoot td{border-bottom:0;border-top:2px solid var(--line);font-weight:800;padding:10px 4px;font-variant-numeric:tabular-nums}
+  .tssum{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--mut)}
+  .tssum b{color:var(--ink)}
+
+  /* filters */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-size:13.5px;font-weight:600;color:var(--mut);min-height:38px;white-space:nowrap}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .filters select,.filters input{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-height:42px}
+  .custom{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start;margin-bottom:16px}
+
+  /* clients */
+  .cgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;align-items:start}
+  .ccard .top{display:flex;gap:12px;align-items:center}
+  .ccard .top .mid{flex:1;min-width:0}
+  .ccard .top .nm{font-weight:750;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ccard .top .meta{font-size:13px;color:var(--mut)}
+  .unb{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px;padding:10px 12px;border-radius:12px;background:var(--soft);flex-wrap:wrap}
+  .unb .a{font-weight:800;font-size:18px}
+  .unb .a small{font-weight:500;font-size:13px;color:var(--mut);margin-left:6px}
+  .unb.none{color:var(--mut);font-size:14px}
+  .prow{display:flex;align-items:center;gap:10px;padding:9px 2px;border:0;border-top:1px solid var(--soft);width:100%;background:none;text-align:left}
+  .prow .dot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+  .prow .n{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow .v{font-size:13px;color:var(--mut);white-space:nowrap}
+  .prow:hover{background:#fcfbf9}
+
+  /* settings */
+  .setgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .people{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+  .person{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:30px;padding:4px 4px 4px 6px;background:#fff;font-weight:600}
+  .person .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
+  .person button{border:0;background:var(--soft);border-radius:50%;width:30px;height:30px;color:var(--mut)}
+  .inrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .inrow input{flex:1;min-width:160px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+  .okmsg{font-size:14px;margin-top:8px;color:var(--good)}
+  .okmsg.err{color:var(--bad)}
+
+  /* sheets */
+  .scrim{position:fixed;inset:0;background:rgba(20,14,8,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .sheet{background:#fff;border-radius:20px;width:100%;max-width:540px;max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .sheet .sh{display:flex;align-items:center;gap:12px;padding:18px 20px 6px;position:sticky;top:0;background:#fff;z-index:2}
+  .sheet .sh h2{flex:1;margin:0;font-size:19px}
+  .x{border:0;background:var(--soft);width:38px;height:38px;border-radius:50%;font-size:18px;color:var(--mut)}
+  .sheet form,.sheet .body{padding:8px 20px 20px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .f{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .f.full{grid-column:1/-1}
+  .f > span:first-child{font-size:13px;font-weight:650;color:var(--mut)}
+  .f input,.f select{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-height:44px;width:100%}
+  .f input:focus,.f select:focus,.inrow input:focus{outline:2px solid #f2c48a;border-color:var(--acc)}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;grid-column:1/-1}
+  .money{position:relative;display:block}
+  .money::before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .money input{padding-left:24px}
+  .money::after{content:"/ hour";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:14px}
+  .togrow{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+  .tog{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font-weight:600;font-size:14px;min-height:40px;color:var(--mut)}
+  .tog.on{background:var(--acc2);border-color:#f0c995;color:var(--accd)}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .swatches button{width:34px;height:34px;border-radius:10px;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .swatches button.on{box-shadow:0 0 0 2px var(--ink)}
+  .preview{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+  .preview b{color:var(--ink)}
+  .sfoot{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+  .sfoot .r{display:flex;gap:10px;margin-left:auto}
+
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+  .toast.warn{background:#7a4a00}.toast.err{background:var(--bad)}
+  .loading{text-align:center;color:var(--mut);padding:50px 10px}
+
+  footer{max-width:1140px;margin:26px auto 0;padding:14px 16px 24px;display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--mut)}
+  footer span{margin-right:auto}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;color:var(--mut);min-height:36px}
+
+  @media (max-width:900px){
+    .grid,.rgrid,.setgrid,.cgrid{grid-template-columns:1fr}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:640px){
+    body{padding-bottom:100px}
+    .hdr .wrap{padding-top:12px;padding-bottom:12px}
+    .hdr .btn,.hdr .mini{display:none}
+    .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+    .tabs .wrap{padding:6px 4px;gap:2px}
+    .tabs button{flex:1;flex-direction:column;gap:2px;font-size:11.5px;padding:7px 2px;min-width:0}
+    .tabs button .i{font-size:20px}
+    main.wrap{padding-top:14px}
+    .timer{grid-template-columns:1fr;padding:18px;border-radius:20px;gap:14px}
+    .clock{font-size:52px}
+    .tacts{min-width:0}
+    .tform{grid-template-columns:1fr}
+    .tform .tperson{max-width:none;flex:1}
+    .tiles{gap:10px}
+    .tile{padding:12px}
+    .tile .v{font-size:21px}
+    .card{padding:15px}
+    .tswrap{margin:0 -15px;padding:0 15px}
+    table.ts{min-width:0;font-size:13px;table-layout:fixed}
+    .ts th{padding:6px 2px;font-size:11px;letter-spacing:0}
+    .ts td{padding:3px 2px}
+    .ts td:first-child{min-width:0;max-width:112px;width:112px;padding-right:6px}
+    .ts .pn small{display:none}
+    .ts .pn b{font-size:12.5px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+    .ts .pn{gap:6px}
+    .cell{min-height:40px;padding:0;font-size:13px;border-radius:8px}
+    .weeknav .wl{min-width:0;font-size:15px}
+    .dk{display:none}
+    .banner{padding:10px 12px;font-size:13.5px}
+    .banner .btn{font-size:12.5px;padding:5px 10px;min-height:34px}
+    .filters .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;width:calc(100% + 32px);scrollbar-width:none}
+    .filters select{flex:1;min-width:0}
+    .scrim{align-items:flex-end;padding:0}
+    .sheet{border-radius:20px 20px 0 0;max-height:92vh}
+    .fgrid{grid-template-columns:1fr}
+    .three{grid-template-columns:1fr 1fr 1fr}
+    .toast{bottom:96px}
+    footer span{flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true">⏱️</div>
+    <div class="grow">
+      <h1>Time Tracker</h1>
+      <div class="hs" id="status">Connecting…</div>
+    </div>
+    <div class="mini" id="hdrWeek"></div>
+    <button class="btn light" id="bAddTop" type="button">＋ Add time</button>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap" id="tabs">
+    <button type="button" data-v="track" class="on"><span class="i" aria-hidden="true">⏱️</span>Track</button>
+    <button type="button" data-v="sheet"><span class="i" aria-hidden="true">🗓️</span>Timesheet</button>
+    <button type="button" data-v="reports"><span class="i" aria-hidden="true">📊</span>Reports</button>
+    <button type="button" data-v="clients"><span class="i" aria-hidden="true">💼</span>Clients</button>
+    <button type="button" data-v="settings"><span class="i" aria-hidden="true">⚙️</span>Settings</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="notice" id="expired" hidden>
+    <span>Your session has expired. Sign in again to keep saving.</span>
+    <button class="btn sm" id="bRelogin" type="button">Sign in again</button>
+  </div>
+  <div class="banner" id="demoBanner" hidden>
+    <span class="grow">👋 <span class="dk">You're looking at a sample freelancer's week. </span>Play with the sample data, then make it yours.</span>
+    <span class="acts"><button class="btn sm" id="bReset" type="button">Reset sample data</button><button class="btn sm" id="bClear" type="button">Delete sample data</button></span>
+  </div>
+  <div class="loading" id="loading">Loading your hours…</div>
+
+  <!-- TRACK -->
+  <section id="v-track" hidden>
+    <div class="timer" id="timerCard"></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Today</div><div class="v num" id="tToday">0h 00m</div><div class="s" id="tTodayS"></div></div>
+      <div class="tile"><div class="k">This week</div><div class="v num" id="tWeek">0:00</div><div class="prog"><i id="tWeekBar" style="width:0"></i></div><div class="s" id="tWeekS"></div></div>
+      <div class="tile"><div class="k">Earned this week</div><div class="v num" id="tEarn">$0</div><div class="s" id="tEarnS"></div></div>
+      <div class="tile"><div class="k">Ready to invoice</div><div class="v num" id="tUnb">$0</div><div class="s" id="tUnbS"></div></div>
+    </div>
+    <div class="grid">
+      <div class="col">
+        <div class="card">
+          <div class="chead"><div><h2>Today</h2><div class="hint" id="todayLabel"></div></div><button class="btn sm sec" type="button" id="bAddToday">＋ Add time</button></div>
+          <div id="todayList"></div>
+        </div>
+        <div class="card">
+          <div class="chead"><div><h2>This week</h2><div class="hint">Hours per day</div></div><div class="tot num" id="weekTot"></div></div>
+          <div class="legend"><span><i style="background:var(--acc)"></i>Billable</span><span><i style="background:var(--nb)"></i>Non-billable</span></div>
+          <div class="chart" id="weekChart"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="chead"><div><h2>Ready to invoice</h2><div class="hint">Billable time not invoiced yet</div></div></div>
+          <div id="unbList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMESHEET -->
+  <section id="v-sheet" hidden>
+    <div class="card">
+      <div class="chead">
+        <div class="weeknav">
+          <button class="iconbtn" type="button" id="wPrev" aria-label="Previous week">‹</button>
+          <div class="wl" id="wLabel"></div>
+          <button class="iconbtn" type="button" id="wNext" aria-label="Next week">›</button>
+          <button class="btn sm ghost" type="button" id="wToday">This week</button>
+        </div>
+        <div class="tot num" id="wTot"></div>
+      </div>
+      <div class="tswrap"><table class="ts" id="tsTable"></table></div>
+      <div class="tssum" id="tsSum"></div>
+    </div>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="v-reports" hidden>
+    <div class="filters">
+      <div class="chips" id="rRange">
+        <button type="button" class="chip" data-r="week">This week</button>
+        <button type="button" class="chip" data-r="lastweek">Last week</button>
+        <button type="button" class="chip" data-r="4w">Last 4 weeks</button>
+        <button type="button" class="chip" data-r="month">This month</button>
+        <button type="button" class="chip" data-r="lastmonth">Last month</button>
+        <button type="button" class="chip" data-r="custom">Custom</button>
+      </div>
+      <span class="custom" id="rCustom" hidden>
+        <input type="date" id="rFrom" aria-label="From">
+        <span aria-hidden="true">–</span>
+        <input type="date" id="rTo" aria-label="To">
+      </span>
+      <select id="rClient" aria-label="Client"></select>
+      <select id="rPerson" aria-label="Person"></select>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Total time</div><div class="v num" id="rHours">0:00</div><div class="s" id="rHoursS"></div></div>
+      <div class="tile"><div class="k">Billable</div><div class="v num" id="rBill">0:00</div><div class="s" id="rBillS"></div></div>
+      <div class="tile"><div class="k">Amount</div><div class="v num" id="rAmt">$0</div><div class="s" id="rAmtS"></div></div>
+      <div class="tile"><div class="k">Not invoiced</div><div class="v num" id="rUnb">$0</div><div class="s" id="rUnbS"></div></div>
+    </div>
+    <div class="rgrid">
+      <div class="card">
+        <div class="chead"><div><h2>Hours per day</h2><div class="hint" id="rRangeLabel"></div></div></div>
+        <div class="legend"><span><i style="background:var(--acc)"></i>Billable</span><span><i style="background:var(--nb)"></i>Non-billable</span></div>
+        <div class="chart" id="rChart"></div>
+      </div>
+      <div class="card">
+        <div class="chead"><div><h2>By project</h2><div class="hint">Hours and amount</div></div></div>
+        <div id="rProjects"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chead"><div><h2>Entries</h2><div class="hint" id="rCount"></div></div><button class="btn sm sec" type="button" id="bAddRep">＋ Add time</button></div>
+      <div id="rEntries"></div>
+    </div>
+  </section>
+
+  <!-- CLIENTS -->
+  <section id="v-clients" hidden>
+    <div class="chead" style="margin-bottom:14px">
+      <div><h2 style="font-size:20px;margin:0">Clients &amp; projects</h2><div class="hint">Hourly rates, colors and what's ready to invoice</div></div>
+      <div class="inrow"><button class="btn sec" type="button" id="bNewClient">＋ Client</button><button class="btn" type="button" id="bNewProject">＋ Project</button></div>
+    </div>
+    <div class="cgrid" id="clientGrid"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <div class="setgrid">
+      <div class="col">
+        <div class="card">
+          <h2>Who logs time</h2>
+          <div class="hint">Each entry and timer says who did the work.</div>
+          <div class="people" id="people"></div>
+          <form class="inrow" id="personForm">
+            <input id="personName" placeholder="Add a name, e.g. Sam" aria-label="New person's name" maxlength="30">
+            <button class="btn sec" type="submit">Add</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Weekly goal</h2>
+          <div class="hint" style="margin-bottom:10px">Hours you want to log each week (shown on the Track screen).</div>
+          <form class="inrow" id="goalForm">
+            <input id="goalIn" inputmode="decimal" aria-label="Weekly goal in hours" style="max-width:140px">
+            <span style="color:var(--mut)">hours / week</span>
+            <button class="btn sec" type="submit" id="bGoal">Save</button>
+          </form>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" id="inviteCard" hidden>
+          <h2>🤝 Invite a partner or assistant</h2>
+          <div class="hint" style="margin-bottom:12px">Invite a partner or assistant to log time on the same projects. They get an email from iavica, accept it, and then see and edit the same clients, projects and hours.</div>
+          <form class="inrow" id="inviteForm">
+            <input id="inviteEmail" type="email" placeholder="assistant@email.com" aria-label="Email of the person to invite" autocomplete="email">
+            <button class="btn" id="bInvite" type="submit">Invite</button>
+          </form>
+          <div class="okmsg" id="inviteMsg" role="status"></div>
+        </div>
+        <div class="card">
+          <h2>Sample data</h2>
+          <div class="hint" style="margin-bottom:12px">See the app full of example clients and hours again. Anything you created yourself is never touched.</div>
+          <div class="inrow"><button class="btn sec" id="bReset2" type="button">Reset sample data</button><button class="btn ghost" id="bClear2" type="button">Delete sample data</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<div class="scrim" id="scrim" hidden>
+  <!-- entry -->
+  <div class="sheet" id="shEntry" role="dialog" aria-modal="true" aria-labelledby="eTitle" hidden>
+    <div class="sh"><h2 id="eTitle">Add time</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <form id="entryForm" novalidate>
+      <div class="fgrid">
+        <label class="f full"><span>Project</span><select id="eProject"></select></label>
+        <label class="f full"><span>What did you work on?</span><input id="eNote" placeholder="e.g. Homepage layout" maxlength="140"></label>
+        <label class="f"><span>Date</span><input id="eDate" type="date"></label>
+        <label class="f" id="wPerson"><span>Who</span><select id="ePerson"></select></label>
+        <div class="three">
+          <label class="f"><span>Start</span><input id="eStart" type="time"></label>
+          <label class="f"><span>End</span><input id="eEnd" type="time"></label>
+          <label class="f"><span>Duration</span><input id="eDur" placeholder="1:30" inputmode="decimal"></label>
+        </div>
+        <div class="togrow"><button type="button" class="tog" id="eBill" aria-pressed="true">💵 Billable</button><button type="button" class="tog" id="eInv" aria-pressed="false">✅ Invoiced</button></div>
+        <div class="preview" id="ePreview"></div>
+      </div>
+      <div class="sfoot">
+        <button class="btn danger" type="button" id="eDelete" hidden>Delete</button>
+        <div class="r"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="eSave">Save</button></div>
+      </div>
+    </form>
+  </div>
+  <!-- running timer -->
+  <div class="sheet" id="shTimer" role="dialog" aria-modal="true" aria-labelledby="tTitle" hidden>
+    <div class="sh"><h2 id="tTitle">Edit running timer</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <form id="timerForm" novalidate>
+      <div class="fgrid">
+        <label class="f full"><span>Project</span><select id="tmProject"></select></label>
+        <label class="f full"><span>What are you working on?</span><input id="tmNote" maxlength="140"></label>
+        <label class="f"><span>Started on</span><input id="tmDate" type="date"></label>
+        <label class="f"><span>At</span><input id="tmTime" type="time"></label>
+        <div class="togrow"><button type="button" class="tog" id="tmBill">💵 Billable</button></div>
+      </div>
+      <div class="sfoot">
+        <button class="btn danger" type="button" id="tmDiscard">Discard timer</button>
+        <div class="r"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="tmSave">Save</button></div>
+      </div>
+    </form>
+  </div>
+  <!-- client -->
+  <div class="sheet" id="shClient" role="dialog" aria-modal="true" aria-labelledby="cTitle" hidden>
+    <div class="sh"><h2 id="cTitle">New client</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <form id="clientForm" novalidate>
+      <div class="fgrid">
+        <label class="f full"><span>Client name</span><input id="cName" placeholder="e.g. Acme Inc." maxlength="80"></label>
+        <label class="f"><span>Hourly rate</span><span class="money"><input id="cRate" inputmode="decimal" placeholder="0"></span></label>
+        <label class="f"><span>Contact (optional)</span><input id="cContact" placeholder="Name or email" maxlength="80"></label>
+      </div>
+      <div class="sfoot">
+        <button class="btn danger" type="button" id="cDelete" hidden>Delete</button>
+        <div class="r"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="cSave">Save</button></div>
+      </div>
+    </form>
+  </div>
+  <!-- project -->
+  <div class="sheet" id="shProject" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden>
+    <div class="sh"><h2 id="pTitle">New project</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <form id="projectForm" novalidate>
+      <div class="fgrid">
+        <label class="f full"><span>Project name</span><input id="pName" placeholder="e.g. Website redesign" maxlength="80"></label>
+        <label class="f"><span>Client</span><select id="pClient"></select></label>
+        <label class="f"><span>Hourly rate (blank = client's)</span><span class="money"><input id="pRate" inputmode="decimal" placeholder=""></span></label>
+        <div class="f full"><span>Color</span><div class="swatches" id="pColors"></div></div>
+        <div class="togrow"><button type="button" class="tog" id="pBill">💵 Billable by default</button><button type="button" class="tog" id="pArch">📦 Archived</button></div>
+      </div>
+      <div class="sfoot">
+        <button class="btn danger" type="button" id="pDelete" hidden>Delete</button>
+        <div class="r"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="pSave">Save</button></div>
+      </div>
+    </form>
+  </div>
+  <!-- timesheet cell -->
+  <div class="sheet" id="shCell" role="dialog" aria-modal="true" aria-labelledby="clTitle" hidden>
+    <div class="sh"><h2 id="clTitle">Entries</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <div class="body"><div id="cellList"></div>
+      <div class="sfoot"><div class="r"><button class="btn" type="button" id="cellAdd">＋ Add time</button></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '626a54a4-a642-47c5-b6b6-9138a0c744d3',
+  appName: 'Time Tracker',
+  locale: 'en'
+});
+const C = {
+  clients: db.collection('clients'),
+  projects: db.collection('projects'),
+  entries: db.collection('entries'),
+  timers: db.collection('timers'),
+  settings: db.collection('settings')
+};
+const S = { clients: [], projects: [], entries: [], timers: [], settings: null, ready: false };
+const UI = { showN: 40, view: 'track', week: null, range: '4w', from: '', to: '', client: '', person: '', tProject: '', tNote: '', tBill: null, tPerson: '' };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => isoOf(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return isoOf(d); };
+const mondayOf = s => { const d = parse(s); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return isoOf(d); };
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const isTime = s => /^\d{2}:\d{2}$/.test(s || '');
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const ofMin = m => { m = ((m % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fdate = s => { if (!isDate(s)) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const fmd = s => { const d = parse(s); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`; };
+const fday = s => { const d = parse(s); return `${DOW[d.getDay()]} ${fmd(s)}`; };
+const flong = s => { const d = parse(s); return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`; };
+const ampm = t => { if (!isTime(t)) return ''; let [h, m] = t.split(':').map(Number); const p = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${pad(m)} ${p}`; };
+const hm = m => `${Math.floor(m / 60)}:${pad(Math.round(m % 60))}`;
+const hmT = m => { m = Math.round(m); return `${Math.floor(m / 60)}h ${pad(m % 60)}m`; };
+const hmLong = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+const fmt = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = c => '$' + Math.round(c / 100).toLocaleString('en-US');
+const cents = v => { const n = parseFloat(String(v ?? '').replace(/[$,\s]/g, '')); return isFinite(n) ? Math.round(n * 100) : NaN; };
+const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const upsert = (arr, r) => { const i = arr.findIndex(x => x.id === r.id); if (i < 0) arr.push(r); else arr[i] = r; };
+const drop = (arr, id) => { const i = arr.findIndex(x => x.id === id); if (i >= 0) arr.splice(i, 1); };
+// "1:30", "1.5", "90m", "1h 30m", "2h" -> minutes
+function parseDur(v) {
+  v = String(v || '').trim().toLowerCase(); if (!v) return NaN;
+  let m;
+  if ((m = v.match(/^(\d+):(\d{1,2})$/))) return +m[1] * 60 + +m[2];
+  if ((m = v.match(/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/)) && (m[1] || m[2])) return Math.round((+m[1] || 0) * 60) + (+m[2] || 0);
+  if (/^\d+(\.\d+)?$/.test(v)) return Math.round(parseFloat(v) * 60);
+  return NaN;
+}
+
+/* ---------- model ---------- */
+const COLORS = ['#257de0', '#00b894', '#6a4ce2', '#f47230', '#ee7fac', '#008a17', '#f2a600', '#ec4647', '#8a837b'];
+const PEOPLE_COLORS = ['#b45309', '#2563eb', '#0f766e', '#a21caf', '#15803d', '#be123c'];
+const people = () => (S.settings && S.settings.data.people && S.settings.data.people.length ? S.settings.data.people : ['Me']);
+const personColor = n => { const i = people().indexOf(n); return PEOPLE_COLORS[(i < 0 ? 5 : i) % PEOPLE_COLORS.length]; };
+const whoDot = n => people().length > 1 && n ? `<span class="who" style="background:${personColor(n)}" title="${esc(n)}">${esc(n[0].toUpperCase())}</span>` : '';
+const goalMin = () => (S.settings && S.settings.data.weeklyGoalMin) || 0;
+const proj = id => S.projects.find(p => p.id === id);
+const client = id => S.clients.find(c => c.id === id);
+const clientOfProj = p => p ? client(p.data.clientId) : null;
+const projName = id => { const p = proj(id); return p ? p.data.name : 'Deleted project'; };
+const projColor = id => { const p = proj(id); return p ? p.data.color || COLORS[8] : '#bbb'; };
+const projClientName = id => { const c = clientOfProj(proj(id)); return c ? c.data.name : ''; };
+const clientIdOfEntry = e => { const p = proj(e.projectId); return p ? p.data.clientId : ''; };
+function rateOf(projectId) {
+  const p = proj(projectId); if (!p) return 0;
+  if (typeof p.data.rateCents === 'number') return p.data.rateCents;
+  const c = clientOfProj(p); return c && typeof c.data.rateCents === 'number' ? c.data.rateCents : 0;
+}
+const amountOf = d => d.billable ? Math.round((d.minutes || 0) * (typeof d.rateCents === 'number' ? d.rateCents : rateOf(d.projectId)) / 60) : 0;
+const activeProjects = () => S.projects.filter(p => !p.data.archived).sort((a, b) => (projClientName(a.id)).localeCompare(projClientName(b.id)) || (a.data.name || '').localeCompare(b.data.name || ''));
+function projectOptions(sel, includeId) {
+  const list = S.projects.filter(p => !p.data.archived || p.id === includeId);
+  const groups = S.clients.slice().sort((a, b) => a.data.name.localeCompare(b.data.name)).map(c => [c, list.filter(p => p.data.clientId === c.id).sort((a, b) => a.data.name.localeCompare(b.data.name))]).filter(g => g[1].length);
+  const orphan = list.filter(p => !client(p.data.clientId));
+  sel.innerHTML = (list.length ? '' : '<option value="">Create a project first</option>') + groups.map(([c, ps]) => `<optgroup label="${esc(c.data.name)}">${ps.map(p => `<option value="${p.id}">${esc(p.data.name)}</option>`).join('')}</optgroup>`).join('') + orphan.map(p => `<option value="${p.id}">${esc(p.data.name)}</option>`).join('');
+}
+const runMin = t => Math.max(0, Math.floor((Date.now() - new Date(t.data.startedAt).getTime()) / 60000));
+const isSampleMode = () => [S.clients, S.projects, S.entries].some(a => a.some(r => r.data.sample));
+
+/* ---------- messages & errors ---------- */
+let toastTimer, pausedUntil = 0;
+function toast(msg, kind) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'toast' + (kind ? ' ' + kind : ''); t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800);
+}
+function fail(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('This was changed on another device. I reloaded it, please try again.', 'warn'); loadAll().catch(() => {}); }
+  else if (st === 429) {
+    const s = Math.max(1, Math.ceil(Number(e.details && e.details.retryAfter) || 30));
+    pausedUntil = Date.now() + s * 1000;
+    toast(`Too many changes at once. Please wait ${s} seconds and try again.`, 'warn');
+  }
+  else if (st === 401) showExpired();
+  else if (st === 403) toast('You no longer have access to these projects. Ask the owner to invite you again.', 'err');
+  else if (st === 404) { toast('That item no longer exists. I reloaded the data.', 'warn'); loadAll().catch(() => {}); }
+  else toast(navigator.onLine === false ? 'You are offline. Your change was not saved.' : 'Something went wrong. Please try again.', 'err');
+  console.warn(e);
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds before saving again.`, 'warn'); return; }
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { fail(e); } finally { if (btn) btn.disabled = false; }
+}
+function statusText() { return db.getRole() === 'editor' ? `Shared · ${db.getProjectName() || ''}` : 'Saved automatically'; }
+function showExpired() { $('expired').hidden = false; $('status').textContent = 'Session expired'; }
+db.on('status', s => { if (s === 'expired') showExpired(); if (s === 'offline') $('status').textContent = 'Offline'; if (s === 'connected' && S.ready) $('status').textContent = statusText(); });
+$('bRelogin').onclick = () => act($('bRelogin'), async () => { await db.ready(); $('expired').hidden = true; $('status').textContent = statusText(); await loadAll(); });
+async function removeQuiet(col, r) { try { await col.remove(r.id, { version: r.version }); } catch (e) { if (e.status !== 404) throw e; } }
+// Bulk jobs (sample data, marking many entries invoiced) stay well under 100 writes per 10 seconds.
+const writeLog = [];
+async function paced() {
+  for (;;) {
+    const now = Date.now();
+    while (writeLog.length && now - writeLog[0] > 10500) writeLog.shift();
+    if (writeLog.length < 80) { writeLog.push(now); return; }
+    $('status').textContent = 'Saving…';
+    await sleep(10600 - (now - writeLog[0]));
+  }
+}
+async function pool(tasks, n = 4) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const t = tasks[i++]; await paced(); await t(); } }));
+}
+
+async function loadAll() {
+  const [cl, pr, en, tm, st] = await Promise.all([C.clients.listAll(), C.projects.listAll(), C.entries.listAll(), C.timers.listAll(), C.settings.listAll()]);
+  S.clients = cl; S.projects = pr; S.entries = en; S.timers = tm; S.settings = st[0] || null;
+  render();
+}
+
+/* ---------- sample data ---------- */
+const SAMPLE_CLIENTS = [
+  { name: 'Northwind Coffee Co.', rate: 95, contact: 'Maria Chen' },
+  { name: 'Brightline Dental', rate: 110, contact: 'Dr. Patel' },
+  { name: 'Harbor & Pine Architects', rate: 125, contact: 'Owen Brooks' },
+  { name: 'Internal', rate: 0, contact: '' }
+];
+// [client index, name, rate override or null, color, billable]
+const SAMPLE_PROJECTS = [
+  [0, 'Website redesign', null, COLORS[0], true],
+  [0, 'Monthly retainer', 85, COLORS[1], true],
+  [1, 'Patient booking app', 120, COLORS[2], true],
+  [1, 'SEO & content', null, COLORS[3], true],
+  [2, 'Brand refresh', null, COLORS[4], true],
+  [3, 'Admin & invoicing', null, COLORS[8], false],
+  [3, 'Learning', null, COLORS[6], false]
+];
+// One plan per weekday: [project index, minutes, note, start, person]
+const PLANS = [
+  [[5, 45, 'Weekly planning & email', '08:45'], [0, 180, 'Homepage hero and navigation', '09:30'], [2, 150, 'Booking calendar API', '13:30'], [3, 120, 'Blog post: 5 tips for whiter teeth', '10:00', 1]],
+  [[2, 210, 'Appointment reminder flow', '09:00'], [4, 120, 'Logo concepts, round 2', '13:30'], [1, 60, 'Plugin updates & backups', '15:45'], [3, 90, 'Location pages copy', '09:30', 1]],
+  [[0, 150, 'Menu page & online ordering', '09:00'], [4, 90, 'Client call: color palette', '11:45'], [6, 60, 'Course: accessibility basics', '14:00'], [3, 90, 'Keyword research', '09:30', 1]],
+  [[2, 240, 'Patient forms + validation', '08:30'], [0, 105, 'Product page layout', '13:30'], [5, 30, 'Invoices and receipts', '16:00', 1]],
+  [[4, 150, 'Brand guidelines PDF', '09:00'], [1, 45, 'Monthly analytics report', '12:00'], [0, 90, 'Fixes after review', '13:30'], [5, 40, 'Timesheets & admin', '15:30']]
+];
+async function seedSample(run) {
+  $('status').textContent = 'Adding sample data…';
+  if (!S.settings) { await paced(); S.settings = await C.settings.add({ people: ['Jordan', 'Riley'], weeklyGoalMin: 30 * 60, sample: true }, { idempotencyKey: 'settings:main' }); }
+  const ppl = ['Jordan', 'Riley'];
+  const cl = [], pr = [];
+  await pool(SAMPLE_CLIENTS.map((c, i) => async () => { cl[i] = await C.clients.add({ name: c.name, rateCents: c.rate * 100, contact: c.contact, sample: true }, { idempotencyKey: `sample:${run}:client:${i}` }); upsert(S.clients, cl[i]); }));
+  await pool(SAMPLE_PROJECTS.map((p, i) => async () => {
+    const d = { name: p[1], clientId: cl[p[0]].id, color: p[3], billable: p[4], archived: false, sample: true };
+    if (p[2] !== null) d.rateCents = p[2] * 100;
+    pr[i] = await C.projects.add(d, { idempotencyKey: `sample:${run}:project:${i}` }); upsert(S.projects, pr[i]);
+  }));
+  const t = today(), mon0 = mondayOf(t), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const F = [1, 0.9, 1.1, 0.95], list = [];
+  for (let w = 3; w >= 0; w--) {
+    const monday = addDays(mon0, -7 * w);
+    for (let di = 0; di < 5; di++) {
+      const date = addDays(monday, di);
+      if (date > t) continue;
+      PLANS[(di + w) % 5].forEach(([pi, min, note, start, who], k) => {
+        if ((w * 7 + di * 3 + k) % 9 === 8) return;
+        const minutes = Math.max(15, Math.round(min * F[w] / 15) * 15);
+        if (date === t && toMin(start) + minutes > nowMin - 50) return;
+        const p = pr[pi], cIdx = SAMPLE_PROJECTS[pi][0];
+        const invoiced = w >= 3 || (w === 2 && cIdx !== 1);
+        const d = { date, projectId: p.id, minutes, note, billable: p.data.billable, person: ppl[who || 0], start, end: ofMin(toMin(start) + minutes), rateCents: rateOf(p.id), invoiced, sample: true };
+        if (invoiced) d.invoicedOn = addDays(monday, 7);
+        list.push(d);
+      });
+    }
+  }
+  await pool(list.map((d, i) => async () => upsert(S.entries, await C.entries.add(d, { idempotencyKey: `sample:${run}:entry:${i}` }))));
+  await paced();
+  const startedAt = new Date(Date.now() - 47 * 60000 - 12000).toISOString();
+  upsert(S.timers, await C.timers.add({ projectId: pr[0].id, note: 'Checkout page: payment step', billable: true, person: 'Jordan', startedAt, sample: true }, { idempotencyKey: `sample:${run}:timer` }));
+}
+async function removeSample() {
+  const tasks = [];
+  S.timers.filter(x => x.data.sample).forEach(r => tasks.push(async () => { await removeQuiet(C.timers, r); drop(S.timers, r.id); }));
+  S.entries.filter(x => x.data.sample).forEach(r => tasks.push(async () => { await removeQuiet(C.entries, r); drop(S.entries, r.id); }));
+  await pool(tasks);
+  // Keep sample projects/clients that your own entries still use.
+  const usedP = new Set([...S.entries.map(e => e.data.projectId), ...S.timers.map(t => t.data.projectId)]);
+  const tp = S.projects.filter(p => p.data.sample && !usedP.has(p.id)).map(r => async () => { await removeQuiet(C.projects, r); drop(S.projects, r.id); });
+  await pool(tp);
+  const usedC = new Set(S.projects.map(p => p.data.clientId));
+  await pool(S.clients.filter(c => c.data.sample && !usedC.has(c.id)).map(r => async () => { await removeQuiet(C.clients, r); drop(S.clients, r.id); }));
+}
+async function resetSample(btn) {
+  if (!confirm('Load fresh sample data? Old sample clients, projects and hours are replaced. Anything you created yourself stays.')) return;
+  await act(btn, async () => {
+    await removeSample(); await loadAll();
+    await seedSample('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    await loadAll(); $('status').textContent = statusText();
+    show('track'); toast('Sample data loaded.');
+  });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete all sample clients, projects, hours and timers? Anything you created yourself stays.')) return;
+  await act(btn, async () => {
+    await removeSample();
+    if (S.settings && S.settings.data.sample) S.settings = await C.settings.update(S.settings.id, { ...S.settings.data, people: ['Me'], sample: false }, { version: S.settings.version });
+    await loadAll(); $('status').textContent = statusText();
+    show(S.projects.length ? 'track' : 'clients');
+    toast(S.projects.length ? 'Sample data deleted.' : 'Sample data deleted. Add your first client and project to start tracking.');
+  });
+}
+$('bReset').onclick = () => resetSample($('bReset'));
+$('bReset2').onclick = () => resetSample($('bReset2'));
+$('bClear').onclick = () => clearSample($('bClear'));
+$('bClear2').onclick = () => clearSample($('bClear2'));
+
+/* ---------- navigation ---------- */
+const VIEWS = ['track', 'sheet', 'reports', 'clients', 'settings'];
+function show(v) {
+  UI.view = v;
+  if (!S.ready) return;
+  VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'track') renderWeekChart();
+  if (v === 'reports') renderReports();
+}
+$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { show(b.dataset.v); window.scrollTo(0, 0); } };
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.ready) return;
+  $('demoBanner').hidden = !isSampleMode();
+  renderTimer(); renderTrack(); renderSheet(); renderReports(); renderClients(); renderSettings();
+}
+let rzTimer;
+window.addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(() => { if (!S.ready) return; if (UI.view === 'track') renderWeekChart(); if (UI.view === 'reports') renderReports(); renderSheet(); }, 150); });
+
+// Timer: the running state lives in the "timers" collection, so it survives reloads and shows on every device.
+function myPerson() { const ps = people(); return ps.includes(UI.tPerson) ? UI.tPerson : ps[0]; }
+function renderTimer() {
+  const me = myPerson(), mine = S.timers.find(t => (t.data.person || people()[0]) === me) || (people().length === 1 ? S.timers[0] : null);
+  const others = S.timers.filter(t => t !== mine);
+  const alsoHtml = others.length ? `<div class="also">${others.map(t => `<div class="ar"><span class="live"></span><span class="g">${esc(t.data.person || '')} · ${esc(projName(t.data.projectId))}${t.data.note ? ' · ' + esc(t.data.note) : ''}</span><span class="c" data-clock="${t.id}">${clockText(t)}</span><button type="button" data-stop="${t.id}">Stop</button></div>`).join('')}</div>` : '';
+  if (mine) {
+    const d = mine.data, st = new Date(d.startedAt);
+    $('timerCard').innerHTML = `<div style="min-width:0">
+        <div class="lab"><span class="live"></span>Tracking now${people().length > 1 ? ' · ' + esc(d.person || '') : ''}</div>
+        <div class="clock" id="clock" data-clock="${mine.id}">${clockText(mine)}</div>
+        <div class="tproj"><span class="dot" style="background:${projColor(d.projectId)}"></span>${esc(projName(d.projectId))}<span class="cl">${esc(projClientName(d.projectId))}</span></div>
+        ${d.note ? `<div class="tnote">${esc(d.note)}</div>` : ''}
+        <div class="tmeta">Started ${st.toDateString() === new Date().toDateString() ? 'today' : fdate(isoOf(st))} at ${ampm(`${pad(st.getHours())}:${pad(st.getMinutes())}`)} · ${d.billable ? `billable at ${fmt0(rateOf(d.projectId))}/h` : 'non-billable'}</div>
+      </div>
+      <div class="tacts"><button type="button" class="bigbtn stop" id="bStop" data-stop="${mine.id}"><span class="sq"></span>Stop</button>
+        <div class="tsmall"><button type="button" id="bEditTimer">Edit</button><button type="button" id="bDiscard">Discard</button></div></div>${alsoHtml}`;
+    $('bEditTimer').onclick = () => openTimerSheet(mine);
+    $('bDiscard').onclick = () => discardTimer(mine, $('bDiscard'));
+    return;
+  }
+  const ps = people();
+  const recent = [];
+  S.entries.slice().sort((a, b) => (b.data.date + (b.data.start || '')).localeCompare(a.data.date + (a.data.start || ''))).forEach(e => {
+    if (recent.length >= 4 || !proj(e.data.projectId) || proj(e.data.projectId).data.archived) return;
+    if (!recent.some(r => r.projectId === e.data.projectId && r.note === e.data.note)) recent.push(e.data);
+  });
+  $('timerCard').innerHTML = `<div style="min-width:0">
+      <div class="lab">Ready when you are</div>
+      <div class="clock idle">0:00:00</div>
+      <div class="tform">
+        <select id="tProject" aria-label="Project"></select>
+        <input id="tNote" placeholder="What are you working on?" aria-label="What are you working on?" maxlength="140">
+        <div class="row2"><button type="button" class="billtog" id="tBill" aria-pressed="true"><span class="sw"></span>Billable</button>
+          ${ps.length > 1 ? `<select id="tPerson" class="tperson" aria-label="Who">${ps.map(p => `<option>${esc(p)}</option>`).join('')}</select>` : ''}</div>
+        ${recent.length ? `<div class="recent"><span style="font-size:13px;opacity:.6;align-self:center">Recent:</span>${recent.map((r, i) => `<button type="button" data-recent="${i}"><span class="dot" style="background:${projColor(r.projectId)}"></span><span class="t">${esc(projName(r.projectId))}${r.note ? ' · ' + esc(r.note) : ''}</span></button>`).join('')}</div>` : ''}
+      </div>
+    </div>
+    <div class="tacts"><button type="button" class="bigbtn go" id="bStart">▶ Start</button></div>${alsoHtml}`;
+  projectOptions($('tProject'));
+  if (UI.tProject && proj(UI.tProject)) $('tProject').value = UI.tProject;
+  $('tNote').value = UI.tNote;
+  if ($('tPerson')) $('tPerson').value = me;
+  const paintBill = () => { const p = proj($('tProject').value); const on = UI.tBill === null ? !!(p && p.data.billable !== false) : UI.tBill; $('tBill').classList.toggle('on', on); $('tBill').setAttribute('aria-pressed', on); return on; };
+  paintBill();
+  $('tProject').onchange = () => { UI.tProject = $('tProject').value; UI.tBill = null; paintBill(); };
+  $('tNote').oninput = () => { UI.tNote = $('tNote').value; };
+  $('tBill').onclick = () => { UI.tBill = !paintBill(); paintBill(); };
+  if ($('tPerson')) $('tPerson').onchange = () => { UI.tPerson = $('tPerson').value; renderTimer(); };
+  $('bStart').onclick = () => startTimer($('tProject').value, $('tNote').value.trim(), paintBill(), $('bStart'));
+  $('timerCard').querySelectorAll('[data-recent]').forEach(b => b.onclick = () => { const r = recent[+b.dataset.recent]; startTimer(r.projectId, r.note || '', r.billable !== false, b); });
+}
+function clockText(t) {
+  const s = Math.max(0, Math.floor((Date.now() - new Date(t.data.startedAt).getTime()) / 1000));
+  return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+let tick = 0;
+setInterval(() => {
+  if (!S.ready) return;
+  document.querySelectorAll('[data-clock]').forEach(el => { const t = S.timers.find(x => x.id === el.dataset.clock); if (t) el.textContent = clockText(t); });
+  if (++tick % 30 === 0 && UI.view === 'track') renderTiles();
+}, 1000);
+function startTimer(projectId, note, billable, btn) {
+  if (!projectId || !proj(projectId)) { toast('Create a client and a project first (Clients tab).', 'warn'); show('clients'); return; }
+  const person = myPerson();
+  act(btn, async () => {
+    const running = S.timers.find(t => (t.data.person || people()[0]) === person);
+    if (running) await stopTimer(running);
+    const t = await C.timers.add({ projectId, note, billable, person, startedAt: new Date().toISOString() });
+    upsert(S.timers, t);
+    UI.tNote = ''; UI.tProject = projectId; UI.tBill = null;
+    render(); toast(`Timer started: ${projName(projectId)}.`);
+  });
+}
+async function stopTimer(t) {
+  const d = t.data, st = new Date(d.startedAt), end = new Date();
+  const minutes = Math.max(1, Math.round((end - st) / 60000));
+  const data = { date: isoOf(st), projectId: d.projectId, minutes, note: d.note || '', billable: d.billable !== false, person: d.person || people()[0], start: `${pad(st.getHours())}:${pad(st.getMinutes())}`, end: `${pad(end.getHours())}:${pad(end.getMinutes())}`, rateCents: rateOf(d.projectId), invoiced: false };
+  if (d.sample) data.sample = true;
+  try { upsert(S.entries, await C.entries.add(data, { idempotencyKey: `timer:${t.id}` })); }
+  catch (e) { if (e.status !== 409) throw e; } // already stopped on another device
+  await removeQuiet(C.timers, t); drop(S.timers, t.id);
+  return minutes;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-stop]'); if (!b) return;
+  const t = S.timers.find(x => x.id === b.dataset.stop); if (!t) return;
+  act(b, async () => { const m = await stopTimer(t); await loadAll(); toast(`Saved ${hmLong(m)} on ${projName(t.data.projectId)}.`); });
+});
+function discardTimer(t, btn) {
+  if (!confirm('Discard this timer? The time will not be saved.')) return;
+  act(btn, async () => { await removeQuiet(C.timers, t); drop(S.timers, t.id); render(); toast('Timer discarded.'); });
+}
+
+function entriesBetween(from, to) { return S.entries.filter(e => e.data.date >= from && e.data.date <= to); }
+function renderTiles() {
+  const t = today(), mon = mondayOf(t), sun = addDays(mon, 6);
+  const todayE = entriesBetween(t, t).map(e => e.data), weekE = entriesBetween(mon, sun).map(e => e.data);
+  const runWeek = sum(S.timers.filter(x => isoOf(new Date(x.data.startedAt)) >= mon), x => runMin(x));
+  const runTodayOnly = sum(S.timers.filter(x => isoOf(new Date(x.data.startedAt)) === t), x => runMin(x));
+  const tm = sum(todayE, e => e.minutes) + runTodayOnly, wm = sum(weekE, e => e.minutes) + runWeek;
+  $('tToday').textContent = hmT(tm);
+  $('tTodayS').textContent = `${todayE.length} entr${todayE.length === 1 ? 'y' : 'ies'}${S.timers.length ? ' + timer' : ''}`;
+  $('tWeek').textContent = hmT(wm);
+  const g = goalMin();
+  $('tWeekBar').style.width = g ? Math.min(100, wm / g * 100) + '%' : '0';
+  $('tWeekS').textContent = g ? `${Math.round(wm / g * 100)}% of ${g / 60}h goal` : 'Set a weekly goal in Settings';
+  const bill = sum(weekE.filter(e => e.billable), e => e.minutes);
+  $('tEarn').textContent = fmt0(sum(weekE, amountOf));
+  $('tEarnS').textContent = `${hmLong(bill)} billable`;
+  const unb = S.entries.filter(e => e.data.billable && !e.data.invoiced);
+  $('tUnb').textContent = fmt0(sum(unb, e => amountOf(e.data)));
+  const ncl = new Set(unb.map(e => clientIdOfEntry(e.data))).size;
+  $('tUnbS').textContent = unb.length ? `${hmLong(sum(unb, e => e.data.minutes))} · ${ncl} client${ncl === 1 ? '' : 's'}` : 'All invoiced';
+  $('hdrWeek').innerHTML = `This week <b class="num">${hmT(wm)}</b>`;
+}
+function entryRow(r, showDate) {
+  const d = r.data;
+  const time = d.start && d.end ? `${ampm(d.start)} – ${ampm(d.end)}` : '';
+  const meta = [showDate ? fday(d.date) : '', time, d.note].filter(Boolean).join(' · ');
+  return `<button type="button" class="ent" data-entry="${r.id}"><span class="bar" style="background:${projColor(d.projectId)}"></span><div class="mid">
+    <div class="nm">${whoDot(d.person)}${esc(projName(d.projectId))} <span class="cl">· ${esc(projClientName(d.projectId))}</span></div>
+    <div class="meta">${esc(meta)}</div></div>
+    <div class="r"><b class="num">${hm(d.minutes || 0)}</b><small>${d.billable ? (d.invoiced ? '<span class="pill inv">Invoiced</span>' : fmt(amountOf(d))) : '<span class="pill nb">Non-billable</span>'}</small></div></button>`;
+}
+function renderTrack() {
+  renderTiles();
+  const t = today();
+  $('todayLabel').textContent = flong(t);
+  const list = entriesBetween(t, t).sort((a, b) => (b.data.start || '').localeCompare(a.data.start || ''));
+  $('todayList').innerHTML = list.length ? list.map(r => entryRow(r)).join('') : '<div class="empty">No time logged today yet. Start the timer or add time by hand.</div>';
+  // Ready to invoice per client
+  const by = {};
+  S.entries.filter(e => e.data.billable && !e.data.invoiced).forEach(e => { const c = clientIdOfEntry(e.data) || '-'; (by[c] = by[c] || { m: 0, a: 0, n: 0, from: e.data.date }); by[c].m += e.data.minutes || 0; by[c].a += amountOf(e.data); by[c].n++; if (e.data.date < by[c].from) by[c].from = e.data.date; });
+  const rows = Object.entries(by).sort((a, b) => b[1].a - a[1].a);
+  $('unbList').innerHTML = rows.length ? rows.map(([cid, v]) => {
+    const c = client(cid), name = c ? c.data.name : 'No client';
+    return `<div class="inv"><div class="initial" style="background:${clientColor(cid)}">${esc(name[0] || '?')}</div><div class="mid"><div class="nm">${esc(name)}</div><div class="meta">${hmLong(v.m)} · ${v.n} entr${v.n === 1 ? 'y' : 'ies'} since ${fmd(v.from)}</div></div>
+      <div class="ir"><div class="amt num">${fmt(v.a)}</div>${c ? `<button type="button" class="btn sm sec" data-invoice="${cid}">Mark invoiced</button>` : ''}</div></div>`;
+  }).join('') + `<div class="invsum"><span>Total ready to invoice</span><span class="num">${fmt(sum(rows, r => r[1].a))}</span></div>`
+    : '<div class="empty">Nothing waiting to be invoiced. 🎉</div>';
+  if (UI.view === 'track') renderWeekChart();
+}
+function clientColor(cid) { const p = S.projects.find(x => x.data.clientId === cid); return p ? p.data.color || COLORS[8] : COLORS[8]; }
+
+/* ---------- bar chart (stacked billable / non-billable) ---------- */
+function barChart(el, days, opts = {}) {
+  const box = $(el);
+  const W = Math.max(300, Math.round(box.clientWidth || 640)), narrow = W < 520, H = opts.h || (narrow ? 180 : 200), L = 34, B = 24, T = 18;
+  const max = Math.max(60, ...days.map(d => d.b + d.n));
+  const stepH = max / 60 <= 4 ? 1 : max / 60 <= 8 ? 2 : max / 60 <= 20 ? 4 : max / 60 <= 50 ? 10 : 20;
+  const top = Math.ceil(max / 60 / stepH) * stepH * 60;
+  const y = v => T + (H - T - B) * (1 - v / top), bw = (W - L) / days.length;
+  let g = '';
+  for (let v = 0; v <= top; v += stepH * 60) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#eeebe6"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8a837b">${v / 60}h</text>`;
+  const every = days.length > 16 ? (narrow ? 7 : 3) : days.length > 8 && narrow ? 2 : 1;
+  const bars = days.map((d, i) => {
+    const w = Math.max(3, Math.min(42, bw * 0.62)), x = L + i * bw + (bw - w) / 2;
+    const yb = y(d.b), yt = y(d.b + d.n), r = Math.min(4, w / 2);
+    let s = '';
+    const top2 = d.n ? yt : yb;
+    if (d.b) s += d.n ? `<rect x="${x}" y="${yb}" width="${w}" height="${y(0) - yb}" fill="var(--acc)"/>` : `<path d="M${x},${y(0)} V${yb + r} Q${x},${yb} ${x + r},${yb} H${x + w - r} Q${x + w},${yb} ${x + w},${yb + r} V${y(0)} Z" fill="var(--acc)"/>`;
+    if (d.n) { const bot = d.b ? yb - 2 : y(0); const hh = bot - yt; if (hh > 0) s += `<path d="M${x},${bot} V${yt + Math.min(r, hh)} Q${x},${yt} ${x + Math.min(r, hh)},${yt} H${x + w - Math.min(r, hh)} Q${x + w},${yt} ${x + w},${yt + Math.min(r, hh)} V${bot} Z" fill="var(--nb)"/>`; }
+    if (opts.labels && d.b + d.n) s += `<text x="${x + w / 2}" y="${top2 - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1c1917">${hm(d.b + d.n)}</text>`;
+    if (i % every === 0) s += `<text x="${x + w / 2}" y="${H - 7}" text-anchor="middle" font-size="11.5" fill="${d.today ? '#b45309' : '#6b655f'}" font-weight="${d.today ? 700 : 500}">${esc(d.label)}</text>`;
+    return s + `<rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent"/>`;
+  }).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || 'Hours per day')}">${g}${bars}</svg><div class="tip" hidden></div>`;
+  const tip = box.querySelector('.tip'), svg = box.querySelector('svg');
+  const showTip = hit => {
+    const d = days[+hit.dataset.i];
+    tip.innerHTML = `<b>${esc(d.title)} · ${hm(d.b + d.n)}</b>${hmLong(d.b)} billable · ${hmLong(d.n)} non-billable${d.a ? ' · ' + fmt(d.a) : ''}`;
+    tip.hidden = false;
+    const br = hit.getBoundingClientRect(), bx = box.getBoundingClientRect(), sr = svg.getBoundingClientRect(), tw = tip.offsetWidth;
+    tip.style.left = Math.max(tw / 2, Math.min(bx.width - tw / 2, br.left + br.width / 2 - bx.left)) + 'px';
+    tip.style.top = (sr.top - bx.top + (y(d.b + d.n) / H) * sr.height - 8) + 'px';
+  };
+  svg.querySelectorAll('rect.hit').forEach(h => { h.addEventListener('mouseenter', () => showTip(h)); h.addEventListener('click', () => showTip(h)); });
+  svg.addEventListener('mouseleave', () => { tip.hidden = true; });
+}
+function dayData(from, to, entries) {
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push({ date: d, b: 0, n: 0, a: 0 });
+  const idx = Object.fromEntries(out.map((x, i) => [x.date, i]));
+  entries.forEach(e => { const i = idx[e.data.date]; if (i === undefined) return; if (e.data.billable) out[i].b += e.data.minutes || 0; else out[i].n += e.data.minutes || 0; out[i].a += amountOf(e.data); });
+  return out;
+}
+function renderWeekChart() {
+  const t = today(), mon = mondayOf(t), sun = addDays(mon, 6);
+  const days = dayData(mon, sun, entriesBetween(mon, sun)).map(d => ({ ...d, label: DOW[parse(d.date).getDay()], title: fday(d.date), today: d.date === t }));
+  $('weekTot').textContent = hm(sum(days, d => d.b + d.n));
+  barChart('weekChart', days, { labels: true, aria: 'Hours per day this week' });
+}
+
+/* ---------- timesheet ---------- */
+function renderSheet() {
+  const t = today(), mon = UI.week || mondayOf(t), sun = addDays(mon, 6);
+  const ws = entriesBetween(mon, sun);
+  // On a phone, empty weekends are hidden so the whole week fits on screen.
+  const hideWknd = window.innerWidth < 640 && !ws.some(e => e.data.date > addDays(mon, 4));
+  const days = Array.from({ length: hideWknd ? 5 : 7 }, (_, i) => addDays(mon, i));
+  $('wLabel').textContent = `${MON[parse(mon).getMonth()]} ${parse(mon).getDate()} – ${parse(mon).getMonth() === parse(sun).getMonth() ? '' : MON[parse(sun).getMonth()] + ' '}${parse(sun).getDate()}, ${parse(sun).getFullYear()}`;
+  $('wToday').hidden = mon === mondayOf(t);
+  const rows = activeProjects();
+  ws.forEach(e => { const p = proj(e.data.projectId); if (p && !rows.includes(p)) rows.push(p); });
+  const orphan = ws.some(e => !proj(e.data.projectId));
+  const cellMin = (pid, d) => sum(ws.filter(e => (pid === null ? !proj(e.data.projectId) : e.data.projectId === pid) && e.data.date === d), e => e.data.minutes || 0);
+  const head = `<thead><tr><th>Project</th>${days.map(d => `<th class="${d === t ? 'today' : ''}">${DOW[parse(d).getDay()]}<br><span style="font-weight:600">${hideWknd || window.innerWidth < 640 ? parse(d).getDate() : fmd(d)}</span></th>`).join('')}<th class="tot">Total</th></tr></thead>`;
+  const rowHtml = (pid, name, cl, color) => {
+    const cells = days.map(d => { const m = cellMin(pid, d); return `<td><button type="button" class="cell ${m ? 'has' : 'z'} ${d === t ? 'today' : ''}" data-cell="${pid || ''}|${d}" aria-label="${esc(name)} on ${fday(d)}: ${m ? hm(m) : 'no time'}">${m ? hm(m) : '–'}</button></td>`; }).join('');
+    const tot = sum(days, d => cellMin(pid, d));
+    return `<tr><td><div class="pn"><span class="dot" style="background:${color}"></span><span><b>${esc(name)}</b><small>${esc(cl)}</small></span></div></td>${cells}<td class="tot">${tot ? hm(tot) : '–'}</td></tr>`;
+  };
+  const body = rows.map(p => rowHtml(p.id, p.data.name, projClientName(p.id), p.data.color || COLORS[8])).join('') + (orphan ? rowHtml(null, 'Deleted project', '', '#bbb') : '');
+  const dayTot = days.map(d => sum(ws.filter(e => e.data.date === d), e => e.data.minutes || 0));
+  const total = sum(dayTot);
+  const foot = `<tfoot><tr><td>Total</td>${dayTot.map(m => `<td>${m ? hm(m) : '–'}</td>`).join('')}<td class="tot">${hm(total)}</td></tr></tfoot>`;
+  $('tsTable').innerHTML = rows.length || orphan ? head + `<tbody>${body}</tbody>` + foot : '<tbody><tr><td class="empty" style="position:static">Add a client and a project in the Clients tab to fill in your timesheet.</td></tr></tbody>';
+  $('wTot').textContent = hm(total);
+  const bill = sum(ws.filter(e => e.data.billable), e => e.data.minutes || 0);
+  $('tsSum').innerHTML = `<span>Billable <b class="num">${hm(bill)}</b></span><span>Non-billable <b class="num">${hm(total - bill)}</b></span><span>Amount <b class="num">${fmt(sum(ws, e => amountOf(e.data)))}</b></span>${goalMin() ? `<span>Goal <b class="num">${Math.round(total / goalMin() * 100)}%</b> of ${goalMin() / 60}h</span>` : ''}<span>${hideWknd ? 'Weekend hidden (no time logged). ' : ''}Tap a cell to see or add time.</span>`;
+}
+$('wPrev').onclick = () => { UI.week = addDays(UI.week || mondayOf(today()), -7); renderSheet(); };
+$('wNext').onclick = () => { UI.week = addDays(UI.week || mondayOf(today()), 7); renderSheet(); };
+$('wToday').onclick = () => { UI.week = mondayOf(today()); renderSheet(); };
+let cellCtx = null;
+$('tsTable').onclick = e => {
+  const b = e.target.closest('[data-cell]'); if (!b) return;
+  const [pid, date] = b.dataset.cell.split('|');
+  const list = S.entries.filter(x => x.data.date === date && (pid ? x.data.projectId === pid : !proj(x.data.projectId)));
+  if (!list.length) { openEntry(null, { projectId: pid, date }); return; }
+  cellCtx = { pid, date };
+  $('clTitle').textContent = `${pid ? projName(pid) : 'Deleted project'} · ${fday(date)}`;
+  renderCell();
+  openSheet('shCell');
+};
+function renderCell() {
+  if (!cellCtx) return;
+  const list = S.entries.filter(x => x.data.date === cellCtx.date && (cellCtx.pid ? x.data.projectId === cellCtx.pid : !proj(x.data.projectId)));
+  $('cellList').innerHTML = list.length ? list.map(r => entryRow(r)).join('') : '<div class="empty">No entries.</div>';
+}
+$('cellAdd').onclick = () => openEntry(null, { projectId: cellCtx && cellCtx.pid, date: cellCtx && cellCtx.date });
+
+/* ---------- reports ---------- */
+function rangeDates() {
+  const t = today(), mon = mondayOf(t), first = t.slice(0, 8) + '01';
+  const lastFirst = (() => { const d = parse(first); d.setMonth(d.getMonth() - 1); return isoOf(d); })();
+  switch (UI.range) {
+    case 'week': return [mon, addDays(mon, 6)];
+    case 'lastweek': return [addDays(mon, -7), addDays(mon, -1)];
+    case 'month': return [first, addDays((() => { const d = parse(first); d.setMonth(d.getMonth() + 1); return isoOf(d); })(), -1)];
+    case 'lastmonth': return [lastFirst, addDays(first, -1)];
+    case 'custom': return [isDate(UI.from) ? UI.from : addDays(t, -29), isDate(UI.to) ? UI.to : t];
+    default: return [addDays(mon, -21), addDays(mon, 6)];
+  }
+}
+function renderReports() {
+  document.querySelectorAll('#rRange .chip').forEach(b => b.classList.toggle('on', b.dataset.r === UI.range));
+  $('rCustom').hidden = UI.range !== 'custom';
+  let [from, to] = rangeDates();
+  if (to < from) [from, to] = [to, from];
+  if (UI.range === 'custom') { $('rFrom').value = from; $('rTo').value = to; }
+  const cls = S.clients.slice().sort((a, b) => a.data.name.localeCompare(b.data.name));
+  $('rClient').innerHTML = '<option value="">All clients</option>' + cls.map(c => `<option value="${c.id}">${esc(c.data.name)}</option>`).join('');
+  $('rClient').value = cls.some(c => c.id === UI.client) ? UI.client : '';
+  const ps = people();
+  $('rPerson').hidden = ps.length < 2;
+  $('rPerson').innerHTML = '<option value="">Everyone</option>' + ps.map(p => `<option>${esc(p)}</option>`).join('');
+  $('rPerson').value = ps.includes(UI.person) ? UI.person : '';
+  const list = entriesBetween(from, to).filter(e => (!$('rClient').value || clientIdOfEntry(e.data) === $('rClient').value) && (!$('rPerson').value || e.data.person === $('rPerson').value));
+  const tot = sum(list, e => e.data.minutes || 0), bill = sum(list.filter(e => e.data.billable), e => e.data.minutes || 0), amt = sum(list, e => amountOf(e.data));
+  const unb = list.filter(e => e.data.billable && !e.data.invoiced);
+  const nDays = Math.round((parse(to) - parse(from)) / 864e5) + 1;
+  const worked = new Set(list.map(e => e.data.date)).size;
+  $('rHours').textContent = hmT(tot);
+  $('rHoursS').textContent = worked ? `${worked} day${worked === 1 ? '' : 's'} · ${hm(Math.round(tot / worked))} a day` : 'No time in this range';
+  $('rBill').textContent = hmT(bill);
+  $('rBillS').textContent = tot ? `${Math.round(bill / tot * 100)}% of your time` : '–';
+  $('rAmt').textContent = fmt0(amt);
+  $('rAmtS').textContent = bill ? `${fmt(Math.round(amt / (bill / 60)))} per billable hour` : '–';
+  $('rUnb').textContent = fmt0(sum(unb, e => amountOf(e.data)));
+  $('rUnbS').textContent = unb.length ? `${hmLong(sum(unb, e => e.data.minutes))} to invoice` : 'All invoiced';
+  $('rRangeLabel').textContent = `${fdate(from)} – ${fdate(to)}`;
+  // chart: per day up to 62 days, else per week
+  let days;
+  if (nDays <= 62) days = dayData(from, to, list).map(d => ({ ...d, label: nDays <= 8 ? DOW[parse(d.date).getDay()] : fmd(d.date).replace(/^0/, ''), title: fday(d.date), today: d.date === today() }));
+  else {
+    days = [];
+    for (let w = mondayOf(from); w <= to; w = addDays(w, 7)) { const we = addDays(w, 6), dd = dayData(w, we, list); days.push({ b: sum(dd, x => x.b), n: sum(dd, x => x.n), a: sum(dd, x => x.a), label: fmd(w).replace(/^0/, ''), title: `Week of ${fmd(w)}` }); }
+  }
+  if (!S.ready || UI.view === 'reports') barChart('rChart', days, { labels: nDays <= 8, aria: 'Hours per day in the selected range' });
+  // by project
+  const by = {};
+  list.forEach(e => { const k = e.data.projectId; (by[k] = by[k] || { m: 0, a: 0 }); by[k].m += e.data.minutes || 0; by[k].a += amountOf(e.data); });
+  const prow = Object.entries(by).sort((a, b) => b[1].m - a[1].m), pmax = Math.max(1, ...prow.map(r => r[1].m));
+  $('rProjects').innerHTML = prow.length ? prow.map(([pid, v]) => `<div class="hbar"><div class="n">${esc(projName(pid))} <span class="cl">· ${esc(projClientName(pid))}</span></div><div class="v num"><b>${hm(v.m)}</b><small>${v.a ? fmt0(v.a) : 'non-billable'}</small></div><div class="track"><i style="width:${v.m / pmax * 100}%;background:${projColor(pid)}"></i></div></div>`).join('') : '<div class="empty">No time in this range.</div>';
+  // entries grouped by day
+  const sorted = list.slice().sort((a, b) => b.data.date.localeCompare(a.data.date) || (b.data.start || '').localeCompare(a.data.start || ''));
+  $('rCount').textContent = `${sorted.length} entr${sorted.length === 1 ? 'y' : 'ies'}`;
+  let html = '', cur = '';
+  const shown = sorted.slice(0, UI.showN);
+  shown.forEach(r => {
+    if (r.data.date !== cur) { cur = r.data.date; const dm = sum(sorted.filter(x => x.data.date === cur), x => x.data.minutes || 0); html += `<div class="dayh"><span>${flong(cur)}</span><span class="num">${hm(dm)}</span></div>`; }
+    html += entryRow(r);
+  });
+  if (sorted.length > shown.length) html += `<div class="empty"><button type="button" class="btn sm sec" id="bMore">Show ${Math.min(40, sorted.length - shown.length)} more</button></div>`;
+  $('rEntries').innerHTML = html || '<div class="empty">No entries in this range.</div>';
+}
+document.addEventListener('click', e => { if (e.target.id === 'bMore') { UI.showN += 40; renderReports(); } });
+$('rRange').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; UI.range = b.dataset.r; UI.showN = 40; if (UI.range === 'custom' && !UI.from) { const [f, t] = [addDays(today(), -29), today()]; UI.from = f; UI.to = t; } renderReports(); };
+$('rFrom').onchange = () => { UI.from = $('rFrom').value; UI.showN = 40; renderReports(); };
+$('rTo').onchange = () => { UI.to = $('rTo').value; UI.showN = 40; renderReports(); };
+$('rClient').onchange = () => { UI.client = $('rClient').value; UI.showN = 40; renderReports(); };
+$('rPerson').onchange = () => { UI.person = $('rPerson').value; UI.showN = 40; renderReports(); };
+
+/* ---------- clients & projects ---------- */
+function renderClients() {
+  const cls = S.clients.slice().sort((a, b) => a.data.name.localeCompare(b.data.name));
+  if (!cls.length) { $('clientGrid').innerHTML = '<div class="card empty" style="grid-column:1/-1">No clients yet. Add your first client, then a project with its hourly rate.</div>'; return; }
+  $('clientGrid').innerHTML = cls.map(c => {
+    const ps = S.projects.filter(p => p.data.clientId === c.id).sort((a, b) => (a.data.archived ? 1 : 0) - (b.data.archived ? 1 : 0) || a.data.name.localeCompare(b.data.name));
+    const unb = S.entries.filter(e => e.data.billable && !e.data.invoiced && clientIdOfEntry(e.data) === c.id);
+    const total = sum(S.entries.filter(e => clientIdOfEntry(e.data) === c.id), e => e.data.minutes || 0);
+    return `<div class="card ccard"><div class="top"><div class="initial" style="background:${clientColor(c.id)}">${esc(c.data.name[0] || '?')}</div><div class="mid"><div class="nm">${esc(c.data.name)}</div><div class="meta">${c.data.rateCents ? fmt0(c.data.rateCents) + '/h' : 'No rate'}${c.data.contact ? ' · ' + esc(c.data.contact) : ''} · ${hmLong(total)} logged</div></div><button type="button" class="btn sm ghost" data-eclient="${c.id}">Edit</button></div>
+      ${unb.length ? `<div class="unb"><div class="a num">${fmt(sum(unb, e => amountOf(e.data)))}<small>${hmLong(sum(unb, e => e.data.minutes))} not invoiced</small></div><button type="button" class="btn sm" data-invoice="${c.id}">Mark as invoiced</button></div>` : '<div class="unb none">Nothing to invoice right now.</div>'}
+      ${ps.map(p => `<button type="button" class="prow" data-eproject="${p.id}"><span class="dot" style="background:${p.data.color || COLORS[8]}"></span><span class="n">${esc(p.data.name)}${p.data.archived ? ' <span class="pill">Archived</span>' : ''}</span><span class="v num">${p.data.billable === false ? 'Non-billable' : fmt0(rateOf(p.id)) + '/h'} · ${hmLong(sum(S.entries.filter(e => e.data.projectId === p.id), e => e.data.minutes || 0))}</span></button>`).join('')}
+      <button type="button" class="btn sm ghost" style="margin-top:10px" data-newproject="${c.id}">＋ Project</button></div>`;
+  }).join('');
+}
+$('clientGrid').onclick = e => {
+  const ec = e.target.closest('[data-eclient]'); if (ec) return openClient(client(ec.dataset.eclient));
+  const ep = e.target.closest('[data-eproject]'); if (ep) return openProject(proj(ep.dataset.eproject));
+  const np = e.target.closest('[data-newproject]'); if (np) return openProject(null, np.dataset.newproject);
+};
+$('bNewClient').onclick = () => openClient(null);
+$('bNewProject').onclick = () => { if (!S.clients.length) { toast('Add a client first.', 'warn'); openClient(null); return; } openProject(null); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-invoice]'); if (!b) return;
+  const c = client(b.dataset.invoice); if (!c) return;
+  const list = S.entries.filter(x => x.data.billable && !x.data.invoiced && clientIdOfEntry(x.data) === c.id);
+  if (!list.length) return;
+  if (!confirm(`Mark ${list.length} entr${list.length === 1 ? 'y' : 'ies'} for ${c.data.name} (${hmLong(sum(list, x => x.data.minutes))}, ${fmt(sum(list, x => amountOf(x.data)))}) as invoiced?`)) return;
+  act(b, async () => {
+    const day = today();
+    await pool(list.map(r => async () => upsert(S.entries, await C.entries.update(r.id, { ...r.data, invoiced: true, invoicedOn: day }, { version: r.version }))));
+    $('status').textContent = statusText();
+    render(); toast(`${c.data.name}: ${list.length} entries marked as invoiced.`);
+  });
+});
+
+/* ---------- sheets ---------- */
+let sheetOpen = null;
+function openSheet(id) {
+  document.querySelectorAll('#scrim .sheet').forEach(s => { s.hidden = s.id !== id; });
+  $('scrim').hidden = false; sheetOpen = id; document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  $('scrim').hidden = true; sheetOpen = null; document.body.style.overflow = ''; cellCtx = null;
+}
+$('scrim').addEventListener('click', e => { if (e.target === $('scrim') || e.target.closest('[data-close]')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen) closeSheet(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-entry]'); if (b) openEntry(S.entries.find(x => x.id === b.dataset.entry)); });
+
+// entry
+let editEntry = null, E = {};
+function openEntry(r, preset = {}) {
+  editEntry = r || null;
+  const d = r ? r.data : { projectId: preset.projectId || UI.tProject || (activeProjects()[0] || {}).id || '', date: preset.date || today(), person: myPerson() };
+  const p = proj(d.projectId);
+  E = { billable: r ? d.billable !== false : !!(p ? p.data.billable !== false : true), invoiced: !!d.invoiced };
+  $('eTitle').textContent = r ? 'Edit time' : 'Add time';
+  projectOptions($('eProject'), d.projectId);
+  if (d.projectId && proj(d.projectId)) $('eProject').value = d.projectId;
+  $('eNote').value = d.note || '';
+  $('eDate').value = d.date || today();
+  const ps = [...new Set([...people(), ...(d.person ? [d.person] : [])])];
+  $('ePerson').innerHTML = ps.map(x => `<option>${esc(x)}</option>`).join('');
+  $('ePerson').value = d.person || ps[0];
+  $('wPerson').hidden = ps.length < 2;
+  $('eStart').value = d.start || '';
+  $('eEnd').value = d.end || '';
+  $('eDur').value = d.minutes ? hm(d.minutes) : '';
+  $('eDelete').hidden = !r;
+  paintEntry();
+  openSheet('shEntry');
+}
+function paintEntry() {
+  $('eBill').classList.toggle('on', E.billable); $('eBill').setAttribute('aria-pressed', E.billable);
+  $('eInv').classList.toggle('on', E.invoiced); $('eInv').setAttribute('aria-pressed', E.invoiced);
+  $('eInv').hidden = !E.billable;
+  const m = parseDur($('eDur').value), pid = $('eProject').value;
+  const rate = editEntry && editEntry.data.projectId === pid && typeof editEntry.data.rateCents === 'number' ? editEntry.data.rateCents : rateOf(pid);
+  $('ePreview').innerHTML = isNaN(m) || m <= 0 ? 'Enter a start and end time, or just the duration (like 1:30 or 1.5).' : `<b class="num">${hmLong(m)}</b>${E.billable ? ` × ${fmt0(rate)}/h = <b class="num">${fmt(Math.round(m * rate / 60))}</b>` : ' · non-billable'}`;
+}
+$('eProject').onchange = () => { const p = proj($('eProject').value); if (p && !editEntry) E.billable = p.data.billable !== false; paintEntry(); };
+$('eBill').onclick = () => { E.billable = !E.billable; if (!E.billable) E.invoiced = false; paintEntry(); };
+$('eInv').onclick = () => { E.invoiced = !E.invoiced; paintEntry(); };
+const syncFromTimes = () => { if (isTime($('eStart').value) && isTime($('eEnd').value)) { let m = toMin($('eEnd').value) - toMin($('eStart').value); if (m < 0) m += 1440; $('eDur').value = hm(m); } paintEntry(); };
+$('eStart').addEventListener('input', () => { const m = parseDur($('eDur').value); if (isTime($('eStart').value) && !isTime($('eEnd').value) && m > 0) $('eEnd').value = ofMin(toMin($('eStart').value) + m); syncFromTimes(); });
+$('eEnd').addEventListener('input', syncFromTimes);
+$('eDur').addEventListener('input', () => { const m = parseDur($('eDur').value); if (isTime($('eStart').value) && m > 0) $('eEnd').value = ofMin(toMin($('eStart').value) + m); paintEntry(); });
+$('entryForm').onsubmit = e => {
+  e.preventDefault();
+  const pid = $('eProject').value, minutes = parseDur($('eDur').value);
+  if (!pid || !proj(pid)) { toast('Choose a project (create one in the Clients tab).', 'warn'); return; }
+  if (!isDate($('eDate').value)) { toast('Please choose the date.', 'warn'); return; }
+  if (isNaN(minutes) || minutes <= 0 || minutes > 24 * 60) { toast('Enter how long you worked, like 1:30 or 1.5 hours.', 'warn'); $('eDur').focus(); return; }
+  const was = editEntry;
+  const data = { ...(was ? was.data : {}), projectId: pid, note: $('eNote').value.trim(), date: $('eDate').value, person: $('ePerson').value || myPerson(), minutes, billable: E.billable, invoiced: E.billable && E.invoiced };
+  if (isTime($('eStart').value)) { data.start = $('eStart').value; data.end = ofMin(toMin(data.start) + minutes); } else { delete data.start; delete data.end; }
+  if (!was || was.data.projectId !== pid || typeof was.data.rateCents !== 'number') data.rateCents = rateOf(pid);
+  if (data.invoiced && !data.invoicedOn) data.invoicedOn = today();
+  if (!data.invoiced) delete data.invoicedOn;
+  act($('eSave'), async () => {
+    if (was) upsert(S.entries, await C.entries.update(was.id, data, { version: was.version }));
+    else upsert(S.entries, await C.entries.add(data));
+    closeSheet(); render(); toast(was ? 'Entry saved.' : `Added ${hmLong(minutes)} on ${projName(pid)}.`);
+  });
+};
+$('eDelete').onclick = () => {
+  const r = editEntry; if (!r) return;
+  if (!confirm(`Delete ${hmLong(r.data.minutes)} on ${projName(r.data.projectId)} (${fdate(r.data.date)})?`)) return;
+  act($('eDelete'), async () => { await removeQuiet(C.entries, r); drop(S.entries, r.id); closeSheet(); render(); toast('Entry deleted.'); });
+};
+$('bAddTop').onclick = () => openEntry(null);
+$('bAddToday').onclick = () => openEntry(null);
+$('bAddRep').onclick = () => openEntry(null);
+
+// running timer
+let editTimer = null, TB = true;
+function openTimerSheet(t) {
+  editTimer = t; const d = t.data, st = new Date(d.startedAt);
+  projectOptions($('tmProject'), d.projectId); $('tmProject').value = d.projectId;
+  $('tmNote').value = d.note || '';
+  $('tmDate').value = isoOf(st); $('tmTime').value = `${pad(st.getHours())}:${pad(st.getMinutes())}`;
+  TB = d.billable !== false; $('tmBill').classList.toggle('on', TB);
+  openSheet('shTimer');
+}
+$('tmBill').onclick = () => { TB = !TB; $('tmBill').classList.toggle('on', TB); };
+$('timerForm').onsubmit = e => {
+  e.preventDefault();
+  const t = editTimer; if (!t) return;
+  if (!isDate($('tmDate').value) || !isTime($('tmTime').value)) { toast('Please enter when the timer started.', 'warn'); return; }
+  const [y, mo, da] = $('tmDate').value.split('-').map(Number), [h, mi] = $('tmTime').value.split(':').map(Number);
+  const st = new Date(y, mo - 1, da, h, mi);
+  if (st > new Date()) { toast('The start time cannot be in the future.', 'warn'); return; }
+  act($('tmSave'), async () => {
+    upsert(S.timers, await C.timers.update(t.id, { ...t.data, projectId: $('tmProject').value, note: $('tmNote').value.trim(), billable: TB, startedAt: st.toISOString() }, { version: t.version }));
+    closeSheet(); render(); toast('Timer updated.');
+  });
+};
+$('tmDiscard').onclick = () => { const t = editTimer; if (!t) return; closeSheet(); discardTimer(t, null); };
+
+// client
+let editClient = null;
+function openClient(c) {
+  editClient = c || null;
+  $('cTitle').textContent = c ? 'Edit client' : 'New client';
+  $('cName').value = c ? c.data.name : '';
+  $('cRate').value = c && c.data.rateCents ? (c.data.rateCents / 100).toString() : '';
+  $('cContact').value = c ? c.data.contact || '' : '';
+  $('cDelete').hidden = !c;
+  openSheet('shClient');
+  if (!c) setTimeout(() => $('cName').focus(), 50);
+}
+$('clientForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('cName').value.trim(), rate = $('cRate').value.trim() ? cents($('cRate').value) : 0;
+  if (!name) { toast('Please enter the client name.', 'warn'); return; }
+  if (isNaN(rate) || rate < 0) { toast('Enter the hourly rate in dollars, like 85.', 'warn'); return; }
+  const was = editClient;
+  act($('cSave'), async () => {
+    const data = { ...(was ? was.data : {}), name, rateCents: rate, contact: $('cContact').value.trim() };
+    let rec;
+    if (was) rec = await C.clients.update(was.id, data, { version: was.version }); else rec = await C.clients.add(data);
+    upsert(S.clients, rec); closeSheet(); render();
+    if (!was && !S.projects.some(p => p.data.clientId === rec.id)) { toast(`${name} added. Now add a project for it.`); openProject(null, rec.id); }
+    else toast(`${name} saved.`);
+  });
+};
+$('cDelete').onclick = () => {
+  const c = editClient; if (!c) return;
+  if (S.projects.some(p => p.data.clientId === c.id)) { toast('Delete or move this client\'s projects first.', 'warn'); return; }
+  if (!confirm(`Delete ${c.data.name}?`)) return;
+  act($('cDelete'), async () => { await removeQuiet(C.clients, c); drop(S.clients, c.id); closeSheet(); render(); toast('Client deleted.'); });
+};
+
+// project
+let editProject = null, P = {};
+function openProject(p, clientId) {
+  editProject = p || null;
+  const used = new Set(S.projects.map(x => x.data.color));
+  P = { color: p ? p.data.color || COLORS[0] : (COLORS.find(c => !used.has(c)) || COLORS[0]), billable: p ? p.data.billable !== false : true, archived: p ? !!p.data.archived : false };
+  $('pTitle').textContent = p ? 'Edit project' : 'New project';
+  $('pName').value = p ? p.data.name : '';
+  $('pClient').innerHTML = S.clients.slice().sort((a, b) => a.data.name.localeCompare(b.data.name)).map(c => `<option value="${c.id}">${esc(c.data.name)}</option>`).join('');
+  $('pClient').value = p ? p.data.clientId : clientId || (S.clients[0] || {}).id || '';
+  $('pRate').value = p && typeof p.data.rateCents === 'number' ? (p.data.rateCents / 100).toString() : '';
+  $('pDelete').hidden = !p;
+  paintProject();
+  openSheet('shProject');
+  if (!p) setTimeout(() => $('pName').focus(), 50);
+}
+function paintProject() {
+  $('pColors').innerHTML = COLORS.map(c => `<button type="button" data-color="${c}" class="${c === P.color ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+  $('pBill').classList.toggle('on', P.billable); $('pArch').classList.toggle('on', P.archived);
+  const c = client($('pClient').value);
+  $('pRate').placeholder = c && c.data.rateCents ? `${c.data.rateCents / 100} (client's rate)` : '';
+}
+$('pColors').onclick = e => { const b = e.target.closest('[data-color]'); if (b) { P.color = b.dataset.color; paintProject(); } };
+$('pBill').onclick = () => { P.billable = !P.billable; paintProject(); };
+$('pArch').onclick = () => { P.archived = !P.archived; paintProject(); };
+$('pClient').onchange = paintProject;
+$('projectForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('pName').value.trim(), cid = $('pClient').value, rv = $('pRate').value.trim(), rate = rv ? cents(rv) : null;
+  if (!name) { toast('Please enter the project name.', 'warn'); return; }
+  if (!cid) { toast('Please choose a client.', 'warn'); return; }
+  if (rate !== null && (isNaN(rate) || rate < 0)) { toast('Enter the hourly rate in dollars, or leave it blank.', 'warn'); return; }
+  const was = editProject;
+  const data = { ...(was ? was.data : {}), name, clientId: cid, color: P.color, billable: P.billable, archived: P.archived };
+  if (rate === null) delete data.rateCents; else data.rateCents = rate;
+  act($('pSave'), async () => {
+    upsert(S.projects, was ? await C.projects.update(was.id, data, { version: was.version }) : await C.projects.add(data));
+    closeSheet(); render(); toast(`${name} saved.`);
+  });
+};
+$('pDelete').onclick = () => {
+  const p = editProject; if (!p) return;
+  const n = S.entries.filter(e => e.data.projectId === p.id).length;
+  if (!confirm(n ? `${p.data.name} has ${n} time entries. They stay in your reports as “Deleted project”. Tip: mark it Archived instead. Delete anyway?` : `Delete ${p.data.name}?`)) return;
+  act($('pDelete'), async () => { await removeQuiet(C.projects, p); drop(S.projects, p.id); closeSheet(); render(); toast('Project deleted.'); });
+};
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  const ps = people();
+  $('people').innerHTML = ps.map((p, i) => `<span class="person"><span class="av" style="background:${PEOPLE_COLORS[i % PEOPLE_COLORS.length]}">${esc((p[0] || '?').toUpperCase())}</span>${esc(p)}${ps.length > 1 ? `<button type="button" data-rmp="${i}" aria-label="Remove ${esc(p)}">✕</button>` : ''}</span>`).join('');
+  if (document.activeElement !== $('goalIn')) $('goalIn').value = goalMin() ? goalMin() / 60 : '';
+  $('inviteCard').hidden = db.getRole() !== 'owner';
+}
+async function saveSettings(patch) {
+  const data = { ...(S.settings ? S.settings.data : { people: people() }), ...patch, sample: false };
+  S.settings = S.settings ? await C.settings.update(S.settings.id, data, { version: S.settings.version }) : await C.settings.add(data, { idempotencyKey: 'settings:main' });
+  render();
+}
+$('personForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('personName').value.trim(); if (!n) return;
+  if (people().some(p => p.toLowerCase() === n.toLowerCase())) { toast(`${n} is already on the list.`, 'warn'); return; }
+  act(null, async () => { await saveSettings({ people: [...people(), n] }); $('personName').value = ''; toast(`${n} added.`); });
+};
+$('people').onclick = e => {
+  const b = e.target.closest('[data-rmp]'); if (!b) return;
+  const ps = people(), n = ps[+b.dataset.rmp];
+  if (!confirm(`Remove ${n}? Their entries keep their name.`)) return;
+  act(b, async () => { await saveSettings({ people: ps.filter((_, i) => i !== +b.dataset.rmp) }); });
+};
+$('goalForm').onsubmit = e => {
+  e.preventDefault();
+  const h = parseFloat($('goalIn').value);
+  if (!isFinite(h) || h < 0 || h > 168) { toast('Enter the hours per week, like 30.', 'warn'); return; }
+  act($('bGoal'), async () => { await saveSettings({ weeklyGoalMin: Math.round(h * 60) }); toast('Weekly goal saved.'); });
+};
+$('inviteForm').onsubmit = e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim(), msg = $('inviteMsg');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.className = 'okmsg err'; msg.textContent = 'Please enter a valid email address.'; return; }
+  act($('bInvite'), async () => {
+    try {
+      await db.invite(email);
+      msg.className = 'okmsg'; msg.textContent = `Invitation sent to ${email}. They must accept the email from iavica, then open this app. Add their name above so they can log their own time.`;
+      $('inviteEmail').value = '';
+    } catch (err) {
+      if (err.status === 429 || err.status === 401) throw err;
+      msg.className = 'okmsg err'; msg.textContent = err.message || 'Could not send the invitation.';
+    }
+  });
+};
+
+/* ---------- session ---------- */
+$('logout').addEventListener('click', async () => { await db.logout(); location.reload(); });
+$('switchProject').addEventListener('click', async () => { await db.logout(); location.reload(); });
+
+(async function start() {
+  try {
+    await db.ready();
+    $('status').textContent = statusText();
+    await loadAll();
+    if (!S.clients.length && !S.projects.length && !S.entries.length && !S.settings) {
+      $('loading').textContent = 'Setting up a sample week for you…';
+      try { await seedSample('first'); }
+      catch (e) { if (e.status !== 409) throw e; } // another device added it first
+      await loadAll();
+      $('status').textContent = statusText();
+    }
+    S.ready = true;
+    UI.week = mondayOf(today());
+    $('loading').hidden = true;
+    render();
+    show(UI.view);
+  } catch (e) {
+    $('loading').textContent = 'Could not load your hours. Check your connection and reload the page.';
+    $('status').textContent = 'Not connected';
+    fail(e);
+  }
+})();
+</script>
+</body>
+</html>

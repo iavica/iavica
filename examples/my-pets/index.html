@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c7b">
+<title>Pet Care</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f5f3ee;--card:#fff;--ink:#1f2a2a;--mut:#5f6b6a;--line:#e5e1d8;--soft:#f0ede5;
+    --acc:#0e7c7b;--acc2:#0a6261;--accsoft:#e0f2f0;--sun:#f6b93b;--sunsoft:#fff4d9;
+    --red:#c2410c;--redsoft:#fdece4;--amber:#8a5a00;--ambersoft:#fff4d6;--blue:#1d5fa8;--bluesoft:#e6f0fb;--green:#15803d;--greensoft:#e5f6ea;
+    --r:18px;--sh:0 1px 2px rgba(31,42,42,.05),0 8px 24px rgba(31,42,42,.06);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
+  button,input,select,textarea{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+  a{color:var(--acc)}
+
+  .top{background:linear-gradient(140deg,#0b5f5e 0%,#0e7c7b 55%,#169a8f 100%);color:#fff;position:relative;overflow:hidden}
+  .top::after{content:"";position:absolute;right:-10px;top:-6px;width:170px;height:120px;opacity:.12;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='white'%3E%3Cellipse cx='32' cy='42' rx='13' ry='11'/%3E%3Cellipse cx='16' cy='27' rx='5.5' ry='7'/%3E%3Cellipse cx='26' cy='17' rx='5.5' ry='7.5'/%3E%3Cellipse cx='38' cy='17' rx='5.5' ry='7.5'/%3E%3Cellipse cx='48' cy='27' rx='5.5' ry='7'/%3E%3C/svg%3E") 0 0/60px 60px repeat;transform:rotate(-14deg)}
+  .hrow{display:flex;align-items:center;gap:10px;padding:14px 0 12px;position:relative;z-index:1}
+  .logo{width:40px;height:40px;border-radius:13px;background:var(--sun);display:grid;place-items:center;flex:none;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+  .logo svg{width:24px;height:24px}
+  .brand h1{font-size:19px;margin:0;font-weight:770;letter-spacing:-.01em}
+  .brand .st{font-size:12.5px;opacity:.88;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#fbbf24}
+  .dot.on{background:#6ee7a0}.dot.off{background:#fca5a5}
+  .hbtn{margin-left:auto;width:44px;height:44px;border-radius:13px;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .hbtn svg{width:20px;height:20px}
+  nav.tabs{position:sticky;top:0;z-index:20;background:#0d7271;padding:8px 0 10px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+  .tabbar{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;border-radius:14px;max-width:560px}
+  .tabbar button{flex:1;border:0;background:none;color:rgba(255,255,255,.92);padding:8px 4px;border-radius:10px;cursor:pointer;font-size:14.5px;font-weight:650;min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tabbar button.on{background:#fff;color:var(--acc2);box-shadow:0 2px 8px rgba(0,40,40,.2)}
+  .tabbar .n{background:var(--red);color:#fff;border-radius:999px;font-size:11.5px;padding:0 6px;min-width:19px;line-height:19px;font-weight:800}
+
+  main.wrap{padding-top:16px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+  h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:18px 0 8px;font-weight:750;display:flex;align-items:center;gap:8px}
+  h3:first-child{margin-top:0}
+  .sub{color:var(--mut);font-size:14px;margin:2px 0 0}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sp{flex:1}
+  .cols{display:grid;gap:0 18px;grid-template-columns:minmax(0,1fr)}
+  .cols>div{min-width:0}
+  @media(min-width:860px){.cols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+
+  .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:650;font-size:15px;cursor:pointer;background:var(--acc);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+  .btn:hover{filter:brightness(1.07)}
+  .btn.sec{background:var(--accsoft);color:var(--acc2)}
+  .btn.del{background:var(--redsoft);color:var(--red)}
+  .btn.sun{background:var(--sun);color:#3d2a00}
+  .btn.sm{min-height:38px;padding:7px 12px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.55;cursor:default}
+
+  .banner{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--sunsoft);color:#6b4600;font-size:14px;margin-bottom:14px;border:1px solid #f6dc9a}
+  .banner .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .banner .btn{background:#fff;color:#6b4600;border:1px solid #f0d68f;min-height:36px;padding:5px 9px;font-size:12.5px}
+
+  .av{display:block;flex:none;border-radius:50%}
+
+  /* hero */
+  .hero{background:linear-gradient(135deg,#fff 0%,#fff 55%,#fff6df 100%);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .hero .date{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:700}
+  .hero h2{font-size:22px;margin:2px 0 4px}
+  .hero .msg{color:var(--mut);font-size:14.5px;margin:0}
+  .stack{display:flex}
+  .stack button{border:3px solid #fff;border-radius:50%;padding:0;background:none;margin-left:-12px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+  .stack button:first-child{margin-left:0}
+
+  /* due items */
+  .due{list-style:none;margin:0;padding:0}
+  .due li{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:12px;border-radius:16px;background:var(--card);box-shadow:var(--sh);margin-bottom:10px;border-left:5px solid transparent}
+  .due li.over{border-left-color:var(--red)}
+  .due li.today{border-left-color:var(--sun)}
+  .due li.soon{border-left-color:#8cc9c3}
+  .due .ic{position:relative;flex:none}
+  .due .ic .k{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .due .tx{flex:1;min-width:0}
+  .due .tx b{display:block;font-size:15.5px}
+  .due .tx span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .due .act{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+  .due .tx small{display:block;font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  @media(max-width:560px){.due .act{flex-direction:row;align-items:center;justify-content:space-between;width:100%;padding-left:58px}}
+  .badge{display:inline-block;font-size:12px;font-weight:750;border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .badge.over{background:var(--redsoft);color:var(--red)}
+  .badge.today{background:var(--ambersoft);color:var(--amber)}
+  .badge.soon{background:var(--accsoft);color:var(--acc2)}
+  .badge.ok{background:var(--greensoft);color:var(--green)}
+  .badge.up{background:var(--bluesoft);color:var(--blue)}
+  .badge.off{background:var(--soft);color:var(--mut)}
+  .allclear{text-align:center;padding:22px 12px;color:var(--mut)}
+  .allclear .big{font-size:40px;display:block;margin-bottom:4px}
+
+  /* pet cards */
+  .pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .pcard{border:0;background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;text-align:center;min-width:0;position:relative}
+  .pcard:hover{box-shadow:0 2px 4px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.09)}
+  .pcard b{font-size:16px}
+  .pcard span{font-size:12.5px;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard .pill{position:absolute;top:8px;right:8px}
+  .pcard.add{border:2px dashed #cfc8b8;background:transparent;box-shadow:none;color:var(--mut);justify-content:center;min-height:170px;font-weight:650}
+  .mini{display:flex;flex-direction:column;gap:8px}
+  .mrow{display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px 4px;border-radius:12px;cursor:pointer;text-align:left;width:100%}
+  .mrow:hover{background:var(--soft)}
+  .mrow .tx{flex:1;min-width:0}
+  .mrow .tx b{display:block}
+  .mrow .tx span{font-size:13px;color:var(--mut)}
+
+  /* pet detail */
+  .back{border:0;background:none;color:var(--acc2);font-weight:700;cursor:pointer;padding:6px 0;margin-bottom:6px;font-size:15px;min-height:40px}
+  .phead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .phead h2{font-size:24px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tag{background:var(--soft);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--ink)}
+  .seg{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:14px;margin:4px 0 14px;overflow-x:auto}
+  .seg button{flex:1;border:0;background:none;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:650;font-size:14.5px;color:var(--mut);min-height:42px;white-space:nowrap}
+  .seg button.on{background:var(--card);color:var(--acc2);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:11px 0;border-top:1px solid var(--line)}
+  .list li:first-child{border-top:0}
+  .list .em{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none;background:var(--soft)}
+  .list .tx{flex:1;min-width:0}
+  .list .tx b{display:block;font-size:15px}
+  .list .tx span{display:block;font-size:13px;color:var(--mut)}
+  .list .rt{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .list .lk{display:flex;gap:2px 12px;flex-wrap:wrap}
+  @media(max-width:560px){.list .rt{flex-direction:row;align-items:center;justify-content:space-between;width:100%;padding-left:50px}.list .rt:empty{display:none}}
+  .phc{position:relative}
+  .phc .edit{position:absolute;top:14px;right:14px}
+  .phead .sp{padding-right:64px}
+  .phead{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}
+  .phead svg.av{grid-row:span 2}
+  .phead .tags{grid-column:2;margin-top:4px;align-self:start}
+  .phead .sp{align-self:end}
+  @media(max-width:599px){.phead svg.av{width:64px;height:64px;grid-row:auto}.phead h2{font-size:22px}.phead .tags{grid-column:1/-1;margin-top:12px}.phead .sp{align-self:center}}
+  .linkbtn{border:0;background:none;color:var(--acc2);font-weight:650;cursor:pointer;padding:4px 2px;font-size:13.5px;min-height:32px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14.5px;margin:0}
+  .kv dt{color:var(--mut)}
+  .kv dd{margin:0;overflow-wrap:anywhere}
+  .sitter{background:var(--sunsoft);border:1px solid #f6dc9a}
+  .sitter p{margin:4px 0 12px;white-space:pre-wrap;font-size:15px}
+  .sitter p:last-child{margin-bottom:0}
+  .empty{color:var(--mut);font-size:14.5px;padding:10px 0}
+
+  svg.chart{width:100%;height:auto;display:block}
+  svg.chart text{font-family:inherit;fill:var(--mut);font-size:12px}
+  svg.chart text.val{fill:var(--ink);font-weight:700}
+  svg.chart .grid{stroke:var(--line);stroke-width:1}
+
+  /* costs */
+  .bigsum{font-size:36px;font-weight:800;letter-spacing:-.03em;margin:4px 0 2px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:650;cursor:pointer;min-height:38px;color:var(--mut)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .hbar{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .hbar .nm{width:92px;display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px;flex:none;min-width:0}
+  .hbar .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .tr{flex:1;height:14px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:0}
+  .hbar .fl{height:100%;background:var(--acc);border-radius:4px}
+  .hbar .vl{width:76px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+  table.t{width:100%;border-collapse:collapse;font-size:14px}
+  table.t th,table.t td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+  /* forms */
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+  .field label{font-size:13px;font-weight:650;color:var(--mut)}
+  .field input,.field select,.field textarea{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-height:46px;font-size:16px;width:100%;min-width:0}
+  .field textarea{min-height:76px;resize:vertical}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft)}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
+  .check{display:flex;align-items:center;gap:8px;font-weight:600;margin:2px 0 12px;cursor:pointer}
+  .check input{width:20px;height:20px;accent-color:var(--acc)}
+  .species{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:12px}
+  .species button,.furs button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:6px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:650;color:var(--mut);min-height:44px}
+  .species button[aria-pressed="true"],.furs button[aria-pressed="true"]{border-color:var(--acc);background:var(--accsoft);color:var(--acc2)}
+  .furs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .furs button{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+  .furs i{width:28px;height:28px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.12)}
+  .quick{display:flex;gap:6px;margin:-6px 0 12px;flex-wrap:wrap}
+  .quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--acc2);font-weight:650;min-height:34px}
+  .note-msg{font-size:14px;margin:8px 0 0;min-height:1em}
+  .note-msg.ok{color:var(--green)}.note-msg.bad{color:var(--red)}
+  .flabel{font-size:13px;font-weight:650;color:var(--mut);margin-bottom:6px}
+
+  .scrim{position:fixed;inset:0;background:rgba(10,30,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+  @keyframes fade{from{opacity:0}}
+  .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}}
+  @media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
+  .sheet h2{font-size:19px;margin-bottom:14px}
+  .sheet .acts{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+  .sheet .acts .btn{flex:1}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1f2a2a;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+  .toast.err{background:#9a2d0c}
+  .toast button{border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px}
+
+  footer{padding:16px 0 64px;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--mut)}
+  footer .fb{display:flex;gap:8px}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13.5px;min-height:38px}
+  @media(max-width:400px){.tabbar button{font-size:13.5px}.due li{padding:10px}.hero h2{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="hrow">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" fill="#3d2a00"><ellipse cx="32" cy="42" rx="12" ry="10"/><ellipse cx="16" cy="28" rx="5.5" ry="7"/><ellipse cx="26" cy="17" rx="5.5" ry="7.5"/><ellipse cx="38" cy="17" rx="5.5" ry="7.5"/><ellipse cx="48" cy="28" rx="5.5" ry="7"/></svg></div>
+      <div class="brand"><h1>Pet Care</h1><div class="st"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div></div>
+      <button type="button" class="hbtn" id="bRefresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Views">
+  <div class="wrap">
+    <div class="tabbar" id="tabbar" role="tablist">
+      <button type="button" role="tab" data-v="due" class="on" aria-selected="true">Due <span class="n" id="dueCount" hidden></span></button>
+      <button type="button" role="tab" data-v="pets" aria-selected="false">Pets</button>
+      <button type="button" role="tab" data-v="costs" aria-selected="false">Costs</button>
+      <button type="button" role="tab" data-v="settings" aria-selected="false">Share</button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div id="expired" class="banner" hidden>
+    <span>🔒 Your session expired. Sign in again to keep saving.</span>
+    <span class="acts"><button type="button" class="btn sm" id="bSignIn">Sign in again</button></span>
+  </div>
+  <div id="sampleBanner" class="banner" hidden>
+    <span class="sp">🐾 Sample pets to explore: give a dose, add a visit, edit anything.</span>
+    <span class="acts"><button type="button" class="btn sm" data-act="reset-sample">Reset sample data</button><button type="button" class="btn sm" data-act="clear-sample">Delete sample data</button></span>
+  </div>
+
+  <!-- DUE -->
+  <section id="v-due">
+    <div class="cols">
+      <div>
+        <div class="card hero" id="hero"></div>
+        <div id="dueLists"></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="row" style="margin-bottom:6px"><h2 class="sp">Your pets</h2><button type="button" class="btn sec sm" data-act="add-pet">+ Add pet</button></div>
+          <div class="mini" id="miniPets"></div>
+        </div>
+        <div class="card" id="miniCost"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PETS -->
+  <section id="v-pets" hidden>
+    <div class="pets" id="petGrid"></div>
+  </section>
+
+  <!-- PET DETAIL -->
+  <section id="v-pet" hidden>
+    <button type="button" class="back" data-act="back">← All pets</button>
+    <div class="card phc"><div class="phead" id="petHead"></div></div>
+    <div class="seg" id="petSeg" role="tablist" aria-label="Sections">
+      <button type="button" data-ptab="health" role="tab">Health</button>
+      <button type="button" data-ptab="visits" role="tab">Visits</button>
+      <button type="button" data-ptab="weight" role="tab">Weight</button>
+      <button type="button" data-ptab="profile" role="tab">Care &amp; info</button>
+    </div>
+    <div id="petBody"></div>
+  </section>
+
+  <!-- COSTS -->
+  <section id="v-costs" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="chips" id="costRange" role="group" aria-label="Period"><button type="button" class="chip on" data-range="year">This year</button><button type="button" class="chip" data-range="12m">Last 12 months</button></div>
+          <div class="bigsum" id="costTotal">$0</div>
+          <p class="sub" id="costSub"></p>
+          <div id="costPets" style="margin-top:12px"></div>
+        </div>
+        <div class="card"><h2>By month</h2><p class="sub">Vet visits, vaccines, grooming and other care</p><div id="costMonths" style="margin-top:10px"></div></div>
+      </div>
+      <div>
+        <div class="card"><h2>By type</h2><div id="costTypes" style="margin-top:8px"></div></div>
+        <div class="card"><h2>All expenses</h2><div id="costList" style="margin-top:8px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS / SHARE -->
+  <section id="v-settings" hidden>
+    <div class="cols">
+      <div>
+        <div class="card" id="inviteCard" hidden>
+          <h2>👨‍👩‍👧 Share with your family or pet sitter</h2>
+          <p class="sub" style="margin-bottom:14px">They open Pet Care with their own email and see the same pets, doses and vet notes. Whoever gives a pill taps “Give dose”, so nobody doubles it.</p>
+          <form id="inviteForm" novalidate>
+            <div class="field"><label for="inviteEmail">Their email</label><input type="email" id="inviteEmail" autocomplete="email" placeholder="sitter@example.com"></div>
+            <button type="submit" class="btn" id="bInvite">Send invite</button>
+            <p class="note-msg" id="inviteMsg" role="status"></p>
+          </form>
+        </div>
+        <div class="card" id="memberCard" hidden>
+          <h2>Shared pets</h2>
+          <p class="sub">You're using pets shared with you. Only the owner can invite more people.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Sample data</h2>
+          <p class="sub" style="margin-bottom:12px">Biscuit, Luna and Clover with a year of vet visits, vaccines and doses. Deleting them keeps the pets you added yourself.</p>
+          <div class="row"><button type="button" class="btn sec" data-act="reset-sample">Reset sample data</button><button type="button" class="btn del" data-act="clear-sample">Delete sample data</button></div>
+        </div>
+        <p class="sub" style="font-size:13px">Pet Care is a log for your family. It does not give veterinary advice: ask your vet about vaccines, doses and schedules.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+    <span class="fb"><button type="button" id="switchProject">Switch project</button><button type="button" id="logout">Log out</button></span>
+  </footer>
+</main>
+
+<div class="scrim" id="sheet" hidden><form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="formTitle" novalidate></form></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '82aab2f7-07dd-4d70-88c4-9fe960743940',
+  appName: 'Pet Care',
+  locale: 'en'
+});
+const COLS = ['pets', 'vaccines', 'visits', 'meds', 'doses', 'weights'];
+const C = Object.fromEntries(COLS.map(n => [n, db.collection(n)]));
+const S = { pets: [], vaccines: [], visits: [], meds: [], doses: [], weights: [], loaded: false, view: 'due', petId: null, ptab: 'health', range: 'year' };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const today = () => iso(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + Math.round(n)); return iso(d); };
+const addMonths = (s, n) => { const d = parse(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
+const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);   // b - a
+const us = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const usShort = s => { const d = parse(s); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+const money = n => '$' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: (Number(n) % 1) ? 2 : 0, maximumFractionDigits: 2 });
+const tclock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const sleep = t => new Promise(r => setTimeout(r, t));
+const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function age(b) {
+  if (!b) return '';
+  const t = parse(today()), d = parse(b);
+  let m = (t.getFullYear() - d.getFullYear()) * 12 + t.getMonth() - d.getMonth();
+  if (t.getDate() < d.getDate()) m--;
+  if (m < 0) return '';
+  if (m < 1) return plural(Math.max(0, diffDays(b, today())), 'day');
+  if (m < 24) return plural(m, 'month');
+  return plural(Math.floor(m / 12), 'year') + (m % 12 && m < 120 ? ' ' + (m % 12) + ' mo' : '');
+}
+function when(days) {   // days from today
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  if (days > 0) return days < 45 ? `in ${days} days` : `in ${Math.round(days / 30)} months`;
+  return -days < 45 ? `${-days} days ago` : `${Math.round(-days / 30)} months ago`;
+}
+
+/* ---------- pet avatars (drawn, no photos) ---------- */
+const SPECIES = [
+  ['dog', 'Dog'], ['cat', 'Cat'], ['rabbit', 'Rabbit'], ['bird', 'Bird'], ['fish', 'Fish'], ['hamster', 'Hamster'], ['guinea', 'Guinea pig'], ['turtle', 'Turtle'], ['other', 'Other']
+];
+const FURS = { golden: '#d9a05b', cream: '#efdcb8', brown: '#8a5a3b', black: '#3b3534', gray: '#9da3aa', white: '#f6f2ec', orange: '#e2873a', blue: '#5b95dc', green: '#5fb56d' };
+const BG = { dog: '#fde8c6', cat: '#e3e7f6', rabbit: '#fae0e8', bird: '#dcf0fb', fish: '#d8f2ef', hamster: '#fbe5d0', guinea: '#f3e8d6', turtle: '#e1f2d8', other: '#ece6f6' };
+function shade(hex, p) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const t = p < 0 ? 0 : 255, a = Math.abs(p);
+  r = Math.round((t - r) * a + r); g = Math.round((t - g) * a + g); b = Math.round((t - b) * a + b);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function avatar(p, size = 48) {
+  const d = (p && p.data) || p || {}, sp = d.species || 'other', f = FURS[d.fur] || FURS.golden, dk = shade(f, -.32), lt = shade(f, .5), e = '#2b2321', pink = '#f2a7b3';
+  const eyes = (y, x1 = 25, x2 = 39, r = 2.4) => `<circle cx="${x1}" cy="${y}" r="${r}" fill="${e}"/><circle cx="${x2}" cy="${y}" r="${r}" fill="${e}"/><circle cx="${x1 + .8}" cy="${y - .8}" r=".8" fill="#fff"/><circle cx="${x2 + .8}" cy="${y - .8}" r=".8" fill="#fff"/>`;
+  let g;
+  switch (sp) {
+    case 'dog': g = `<ellipse cx="15" cy="31" rx="7" ry="13" fill="${dk}" transform="rotate(18 15 31)"/><ellipse cx="49" cy="31" rx="7" ry="13" fill="${dk}" transform="rotate(-18 49 31)"/><circle cx="32" cy="34" r="17" fill="${f}"/><ellipse cx="32" cy="42" rx="10" ry="7.5" fill="${lt}"/>${eyes(30)}<ellipse cx="32" cy="38.6" rx="3.8" ry="2.7" fill="${e}"/><path d="M28.5 43q3.5 2.6 7 0" stroke="${e}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M30.4 44.6q1.6 5 3.2 0z" fill="#ef7f8f"/>`; break;
+    case 'cat': g = `<path d="M14 28L17 8l13 12z" fill="${f}"/><path d="M50 28L47 8 34 20z" fill="${f}"/><path d="M18 22l1.4-9 6.4 6.6z" fill="${pink}"/><path d="M46 22l-1.4-9-6.4 6.6z" fill="${pink}"/><ellipse cx="32" cy="35" rx="18.5" ry="16.5" fill="${f}"/><path d="M28.5 21v4.5M32 20v5.5M35.5 21v4.5" stroke="${dk}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="25" cy="33" rx="2.5" ry="3.2" fill="${e}"/><ellipse cx="39" cy="33" rx="2.5" ry="3.2" fill="${e}"/><circle cx="25.8" cy="32" r=".8" fill="#fff"/><circle cx="39.8" cy="32" r=".8" fill="#fff"/><path d="M30.2 38.6h3.6L32 40.8z" fill="#ec8a98"/><path d="M32 40.8q-1.8 2.6-4 1.2M32 40.8q1.8 2.6 4 1.2" stroke="${e}" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M21 39l-10-2M21 42l-10 1.5M43 39l10-2M43 42l10 1.5" stroke="${dk}" stroke-width="1" stroke-linecap="round"/>`; break;
+    case 'rabbit': g = `<ellipse cx="24.5" cy="17" rx="5.5" ry="14" fill="${f}" transform="rotate(-10 24.5 17)"/><ellipse cx="24.5" cy="18" rx="2.5" ry="10" fill="${pink}" transform="rotate(-10 24.5 18)"/><ellipse cx="39.5" cy="17" rx="5.5" ry="14" fill="${f}" transform="rotate(10 39.5 17)"/><ellipse cx="39.5" cy="18" rx="2.5" ry="10" fill="${pink}" transform="rotate(10 39.5 18)"/><circle cx="32" cy="40" r="15.5" fill="${f}"/><ellipse cx="32" cy="46" rx="8.5" ry="5.5" fill="${lt}"/>${eyes(37, 26, 38, 2.2)}<path d="M30.4 43h3.2L32 45z" fill="#ec8a98"/><rect x="30.5" y="47" width="3" height="3.4" rx=".7" fill="#fff" stroke="#d8cfc4" stroke-width=".6"/>`; break;
+    case 'bird': g = `<ellipse cx="15" cy="40" rx="4.5" ry="9" fill="${dk}" transform="rotate(14 15 40)"/><ellipse cx="49" cy="40" rx="4.5" ry="9" fill="${dk}" transform="rotate(-14 49 40)"/><path d="M30 19q1-8 7-7-3 3-1.5 7.5z" fill="${dk}"/><circle cx="32" cy="36" r="18" fill="${f}"/><ellipse cx="32" cy="44" rx="11" ry="8.5" fill="${lt}"/>${eyes(31, 25.5, 38.5)}<path d="M28.5 35.5h7L32 41z" fill="#f2a33a"/>`; break;
+    case 'fish': g = `<path d="M17 32L5 21l1.5 22z" fill="${dk}"/><path d="M27 20q8-9 15 0z" fill="${dk}"/><ellipse cx="34" cy="32" rx="20" ry="14" fill="${f}"/><path d="M25 26q4 6 0 12M31 24.5q4 7.5 0 15" stroke="${dk}" stroke-width="1.4" fill="none" opacity=".55"/><circle cx="44" cy="29" r="3.4" fill="#fff"/><circle cx="44.7" cy="29" r="1.9" fill="${e}"/><path d="M47 36.5q2.2 1.3 4.5-.6" stroke="${e}" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="56" cy="18" r="2" fill="#fff" opacity=".8"/><circle cx="52" cy="12" r="1.3" fill="#fff" opacity=".8"/>`; break;
+    case 'hamster': case 'guinea': g = `<circle cx="18" cy="${sp === 'guinea' ? 25 : 21}" r="${sp === 'guinea' ? 5 : 6}" fill="${dk}"/><circle cx="46" cy="${sp === 'guinea' ? 25 : 21}" r="${sp === 'guinea' ? 5 : 6}" fill="${dk}"/><circle cx="18" cy="21" r="3" fill="${pink}" opacity="${sp === 'guinea' ? 0 : 1}"/><circle cx="46" cy="21" r="3" fill="${pink}" opacity="${sp === 'guinea' ? 0 : 1}"/><ellipse cx="32" cy="36" rx="${sp === 'guinea' ? 20 : 19}" ry="17" fill="${f}"/><ellipse cx="18.5" cy="41" rx="6" ry="5" fill="${lt}"/><ellipse cx="45.5" cy="41" rx="6" ry="5" fill="${lt}"/><ellipse cx="32" cy="42" rx="7" ry="5.5" fill="${lt}"/>${eyes(33)}<ellipse cx="32" cy="39.5" rx="2" ry="1.4" fill="#ec8a98"/><path d="M29.5 42.5q2.5 2 5 0" stroke="${e}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`; break;
+    case 'turtle': g = `<ellipse cx="16" cy="46" rx="5" ry="4" fill="#8cc152"/><ellipse cx="48" cy="46" rx="5" ry="4" fill="#8cc152"/><circle cx="32" cy="17" r="8" fill="#8cc152"/><circle cx="29" cy="15.5" r="1.4" fill="${e}"/><circle cx="35" cy="15.5" r="1.4" fill="${e}"/><path d="M29.5 19q2.5 1.8 5 0" stroke="${e}" stroke-width="1" fill="none"/><ellipse cx="32" cy="38" rx="19" ry="14" fill="${f}"/><path d="M32 25v26M16 36h32M22 28l5 8-5 8M42 28l-5 8 5 8" stroke="${dk}" stroke-width="1.6" fill="none" stroke-linejoin="round" opacity=".7"/>`; break;
+    default: g = `<g fill="${dk}"><ellipse cx="32" cy="40" rx="11" ry="9"/><ellipse cx="18" cy="29" rx="4.6" ry="6"/><ellipse cx="26.5" cy="20" rx="4.6" ry="6.4"/><ellipse cx="37.5" cy="20" rx="4.6" ry="6.4"/><ellipse cx="46" cy="29" rx="4.6" ry="6"/></g>`;
+  }
+  return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="${BG[sp] || BG.other}"/>${g}</svg>`;
+}
+
+/* ---------- messages ---------- */
+let toastT, toastAction = null;
+function toast(msg, opts = {}) {
+  $('toastMsg').textContent = msg; $('toast').classList.toggle('err', !!opts.bad);
+  toastAction = opts.action || null; $('toastBtn').hidden = !toastAction;
+  $('toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').classList.remove('show'); toastAction = null; }, opts.bad ? 6000 : opts.action ? 5000 : 2600);
+}
+$('toastBtn').onclick = () => { const a = toastAction; $('toast').classList.remove('show'); toastAction = null; if (a) a(); };
+let pausedUntil = 0;
+function errMsg(e) {
+  if (e && e.status === 409) return 'This was changed by someone else. I reloaded it; please try again.';
+  if (e && e.status === 429) { const s = Math.ceil(Number(e.details && e.details.retryAfter) || 10); pausedUntil = Date.now() + s * 1000; return `Too many actions in a row. Please wait ${s} seconds.`; }
+  if (e && e.status === 403) return 'You do not have permission to do this.';
+  if (e && e.status === 401) return 'Your session expired. Sign in again.';
+  if (e && /fetch|network/i.test(e.message || '')) return 'No connection. Check your internet and try again.';
+  return 'Something went wrong. Please try again.';
+}
+function showErr(e) { toast(errMsg(e), { bad: true }); if (e && e.status === 409) loadAll().catch(() => {}); }
+function setStatus(kind, text) { $('dot').className = 'dot ' + (kind || ''); $('statusText').textContent = text; }
+
+/* writes stay well below iavica's limits (100 writes in 10 s, 300 per minute) */
+const writeLog = [];
+async function slot() {
+  for (;;) {
+    const now = Date.now();
+    while (writeLog.length && now - writeLog[0] > 60000) writeLog.shift();
+    if (now >= pausedUntil && writeLog.filter(t => now - t < 10000).length < 90 && writeLog.length < 280) { writeLog.push(now); return; }
+    await sleep(400);
+  }
+}
+const W = {
+  add: async (col, data, opts) => { await slot(); const r = await C[col].add(data, opts); put(col, r); return r; },
+  update: async (col, rec, data) => { await slot(); const r = await C[col].update(rec.id, data, { version: rec.version }); put(col, r); return r; },
+  remove: async (col, rec) => { await slot(); await C[col].remove(rec.id, { version: rec.version }); S[col] = S[col].filter(x => x.id !== rec.id); }
+};
+const put = (col, r) => { S[col] = S[col].filter(x => x.id !== r.id).concat(r); };
+async function pool(items, fn, n = 5) {
+  let i = 0;
+  const worker = async () => { while (i < items.length) { const it = items[i++]; await fn(it); } };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+}
+
+/* ---------- data ---------- */
+let lastLoad = 0;
+async function loadAll(quiet) {
+  const res = await Promise.all(COLS.map(n => C[n].listAll()));
+  COLS.forEach((n, i) => { S[n] = res[i]; });
+  lastLoad = Date.now();
+  if (!quiet) { S.loaded = true; render(); }
+}
+const pets = () => S.pets.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+const petById = id => S.pets.find(p => p.id === id);
+const of = (col, petId) => S[col].filter(r => r.data.petId === petId);
+
+const FREQ = [[0.5, 'Twice a day'], [1, 'Once a day'], [7, 'Once a week'], [14, 'Every 2 weeks'], [30, 'Once a month'], [90, 'Every 3 months'], [0, 'Only when needed']];
+const freqLabel = n => (FREQ.find(f => f[0] === Number(n)) || [0, `Every ${n} days`])[1];
+const MEDKIND = { medication: ['💊', 'Medication'], flea: ['🦟', 'Flea & tick'], worm: ['🪱', 'Dewormer'], heartworm: ['❤️', 'Heartworm'], supplement: ['🥄', 'Supplement'] };
+const VISITKIND = { checkup: ['🩺', 'Checkup'], sick: ['🤒', 'Sick visit'], dental: ['🦷', 'Dental'], surgery: ['🏥', 'Surgery'], emergency: ['🚑', 'Emergency'], grooming: ['✂️', 'Grooming'], boarding: ['🏠', 'Boarding'], pharmacy: ['💊', 'Pharmacy'], other: ['📋', 'Other'] };
+const VACCINES = { dog: ['Rabies', 'DHPP', 'Bordetella', 'Leptospirosis', 'Lyme', 'Canine influenza'], cat: ['Rabies', 'FVRCP', 'FeLV'], rabbit: ['RHDV2'], other: [] };
+
+/* medication schedule: the next dose and a stable "slot" so two phones never log the same dose twice */
+function medDoses(m) { return S.doses.filter(d => d.data.medId === m.id).sort((a, b) => b.data.at.localeCompare(a.data.at)); }
+function medStatus(m) {
+  const every = Number(m.data.everyDays) || 0, t = today(), ds = medDoses(m), last = ds[0];
+  if (m.data.end && m.data.end < t) return { state: 'done', label: 'Finished ' + us(m.data.end) };
+  if (m.data.start && m.data.start > t) return { state: 'later', days: diffDays(t, m.data.start), slot: m.data.start, label: 'Starts ' + us(m.data.start) };
+  if (!every) return { state: 'prn', label: last ? 'Last given ' + when(diffDays(last.data.at.slice(0, 10), t)) : 'Only when needed', slot: 'prn:' + Date.now() };
+  if (every < 1) {   // twice a day: a morning and an evening dose
+    const h = new Date().getHours(), part = h < 14 ? 'am' : 'pm', slot = t + '-' + part;
+    const givenAm = ds.some(d => d.data.slot === t + '-am'), givenPm = ds.some(d => d.data.slot === t + '-pm');
+    if (part === 'am' && !givenAm) return { state: 'today', days: 0, slot, label: 'Morning dose due' };
+    if (part === 'pm' && !givenPm) return { state: 'today', days: 0, slot, label: givenAm || h >= 14 ? 'Evening dose due' : 'Dose due' };
+    return { state: 'ok', days: 1, slot: part === 'am' ? t + '-pm' : addDays(t, 1) + '-am', label: part === 'am' ? 'Evening dose next' : 'All doses given today' };
+  }
+  const next = last ? addDays(last.data.slot && /^\d{4}-\d\d-\d\d$/.test(last.data.slot) ? last.data.slot : last.data.at.slice(0, 10), every) : (m.data.start || t);
+  const days = diffDays(t, next);
+  return { state: days < 0 ? 'over' : days === 0 ? 'today' : days <= Math.min(3, Math.floor(every / 4)) ? 'soon' : 'ok', days, slot: next, next, label: days < 0 ? `${plural(-days, 'day')} overdue` : days === 0 ? 'Due today' : `Next ${when(days)} · ${us(next)}` };
+}
+/* vaccines: the newest shot of each name tells when the next one is due */
+function vaccineGroups(petId) {
+  const g = {};
+  for (const v of of('vaccines', petId)) (g[v.data.name] = g[v.data.name] || []).push(v);
+  return Object.values(g).map(list => {
+    list.sort((a, b) => (b.data.given || '').localeCompare(a.data.given || ''));
+    const cur = list[0], due = cur.data.nextDue, days = due ? diffDays(today(), due) : null;
+    return { name: cur.data.name, cur, history: list, due, days, state: days === null ? 'none' : days < 0 ? 'over' : days === 0 ? 'today' : days <= 30 ? 'soon' : 'ok' };
+  }).sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999));
+}
+function badge(state, days, text) {
+  const t = text || (state === 'over' ? `${plural(-days, 'day')} overdue` : state === 'today' ? 'Due today' : state === 'soon' ? `Due ${when(days)}` : state === 'ok' ? 'Up to date' : state === 'up' ? when(days) : '—');
+  return `<span class="badge ${state === 'none' ? 'off' : state}">${esc(t)}</span>`;
+}
+/* everything due across pets */
+function dueItems(petId) {
+  const out = [], t = today();
+  for (const p of pets()) {
+    if (petId && p.id !== petId) continue;
+    for (const m of of('meds', p.id)) {
+      const st = medStatus(m);
+      if (['over', 'today', 'soon'].includes(st.state)) out.push({ pet: p, kind: 'med', rec: m, state: st.state, days: st.days, icon: (MEDKIND[m.data.kind] || MEDKIND.medication)[0], title: m.data.name, sub: [m.data.dose, Number(m.data.everyDays) < 1 ? st.label : freqLabel(m.data.everyDays)].filter(Boolean).join(' · '), slot: st.slot });
+    }
+    for (const g of vaccineGroups(p.id)) {
+      if (['over', 'today', 'soon'].includes(g.state)) out.push({ pet: p, kind: 'vac', rec: g.cur, state: g.state, days: g.days, icon: '💉', title: g.name + ' vaccine', sub: `Due ${us(g.due)} · last shot ${us(g.cur.data.given)}` });
+    }
+    for (const v of of('visits', p.id)) {
+      const d = diffDays(t, v.data.date);
+      if (d >= 0 && d <= 30) out.push({ pet: p, kind: 'visit', rec: v, state: 'up', days: d, icon: (VISITKIND[v.data.kind] || VISITKIND.other)[0], title: v.data.reason || 'Vet visit', sub: `${usShort(v.data.date)}${v.data.time ? ' at ' + v.data.time : ''}${v.data.clinic ? ' · ' + v.data.clinic : ''}` });
+    }
+  }
+  const rank = { over: 0, today: 1, soon: 2, up: 2 };
+  return out.sort((a, b) => rank[a.state] - rank[b.state] || a.days - b.days);
+}
+function dueLi(it, showPet = true) {
+  const act = it.kind === 'med' ? `<button type="button" class="btn sm ${it.state === 'soon' ? 'sec' : ''}" data-give="${it.rec.id}" data-slot="${esc(it.slot)}">Give dose</button>`
+    : it.kind === 'vac' ? `<button type="button" class="btn sec sm" data-vacgiven="${it.rec.id}">Mark given</button>`
+    : `<button type="button" class="btn sec sm" data-edit="visits:${it.rec.id}">Details</button>`;
+  return `<li class="${it.state === 'up' ? 'soon' : it.state}" data-due="${esc(it.pet.data.name)}:${esc(it.title)}">
+    <div class="ic">${avatar(it.pet, 46)}<span class="k">${it.icon}</span></div>
+    <div class="tx">${showPet ? `<small>${esc(it.pet.data.name)}</small>` : ''}<b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div>
+    <div class="act">${badge(it.state, it.days, it.state === 'up' ? (it.days === 0 ? 'Today' : it.days === 1 ? 'Tomorrow' : `In ${it.days} days`) : '')}${act}</div></li>`;
+}
+
+/* costs */
+function expenses() {
+  const out = [];
+  for (const v of S.visits) if (Number(v.data.cost) > 0 && v.data.date <= today()) out.push({ petId: v.data.petId, date: v.data.date, type: (VISITKIND[v.data.kind] || VISITKIND.other)[1], what: v.data.reason || 'Visit', cost: Number(v.data.cost), col: 'visits', id: v.id });
+  for (const v of S.vaccines) if (Number(v.data.cost) > 0) out.push({ petId: v.data.petId, date: v.data.given, type: 'Vaccines', what: v.data.name + ' vaccine', cost: Number(v.data.cost), col: 'vaccines', id: v.id });
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+const rangeStart = () => S.range === 'year' ? today().slice(0, 4) + '-01-01' : addMonths(today(), -12);
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.loaded) return;
+  const sample = COLS.some(c => S[c].some(r => r.data.sample));
+  $('sampleBanner').hidden = !sample;
+  const all = dueItems(), urgent = all.filter(i => i.state === 'over' || i.state === 'today').length;
+  $('dueCount').hidden = !urgent; $('dueCount').textContent = urgent;
+  if (S.view === 'pet' && !petById(S.petId)) S.view = 'pets';
+  if (S.view === 'due') renderDue(all);
+  if (S.view === 'pets') renderPets();
+  if (S.view === 'pet') renderPet();
+  if (S.view === 'costs') renderCosts();
+  for (const v of ['due', 'pets', 'pet', 'costs', 'settings']) $('v-' + v).hidden = v !== S.view;
+  const tab = S.view === 'pet' ? 'pets' : S.view;
+  document.querySelectorAll('#tabbar button').forEach(b => { const on = b.dataset.v === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+}
+function show(v, petId) { S.view = v; if (petId) { S.petId = petId; S.ptab = 'health'; } render(); window.scrollTo({ top: 0 }); }
+
+function renderDue(all) {
+  const P = pets(), now = new Date(), hr = now.getHours();
+  const urgent = all.filter(i => i.state === 'over' || i.state === 'today'), soon = all.filter(i => i.state === 'soon' || i.state === 'up');
+  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  html($('hero'), P.length ? `<div class="sp" style="min-width:200px"><div class="date">${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+    <h2>${urgent.length ? `${plural(urgent.length, 'thing')} to do today` : 'All caught up 🎉'}</h2>
+    <p class="msg">${greet}! ${urgent.filter(i => i.state === 'over').length ? urgent.filter(i => i.state === 'over').length + ' overdue · ' : ''}${soon.length} coming up in the next 30 days.</p></div>
+    <div class="stack">${P.map(p => `<button type="button" data-pet="${p.id}" aria-label="Open ${esc(p.data.name)}" title="${esc(p.data.name)}">${avatar(p, 54)}</button>`).join('')}</div>`
+    : `<div class="sp"><h2>Welcome! 🐾</h2><p class="msg">Add your first pet to keep vaccines, meds, vet visits and weight in one place.</p></div><button type="button" class="btn" data-act="add-pet">+ Add pet</button>`);
+  html($('dueLists'), P.length ? `
+    <h3><span style="color:var(--red)">●</span> Needs attention</h3>
+    ${urgent.length ? `<ul class="due">${urgent.map(i => dueLi(i)).join('')}</ul>` : '<div class="card allclear"><span class="big">✅</span>Nothing overdue or due today.</div>'}
+    <h3><span style="color:var(--acc)">●</span> Coming up · next 30 days</h3>
+    ${soon.length ? `<ul class="due">${soon.map(i => dueLi(i)).join('')}</ul>` : '<div class="card allclear">Nothing scheduled in the next 30 days.</div>'}` : '');
+  html($('miniPets'), P.length ? P.map(p => {
+    const w = latestWeight(p.id), n = all.filter(i => i.pet.id === p.id && (i.state === 'over' || i.state === 'today')).length;
+    return `<button type="button" class="mrow" data-pet="${p.id}">${avatar(p, 44)}<span class="tx"><b>${esc(p.data.name)}</b><span>${esc([p.data.breed || speciesName(p.data.species), age(p.data.birthDate), w ? w.data.lbs + ' lb' : ''].filter(Boolean).join(' · '))}</span></span>${n ? `<span class="badge over">${n} due</span>` : '<span class="badge ok">All good</span>'}</button>`;
+  }).join('') : '<p class="empty">No pets yet.</p>');
+  const ex = expenses().filter(e => e.date >= today().slice(0, 4) + '-01-01'), tot = ex.reduce((s, e) => s + e.cost, 0);
+  html($('miniCost'), `<div class="row"><h2 class="sp">Spent in ${today().slice(0, 4)}</h2><button type="button" class="btn sec sm" data-v2="costs">See costs</button></div><div class="bigsum">${money(tot)}</div>
+    ${P.map(p => { const s = ex.filter(e => e.petId === p.id).reduce((a, e) => a + e.cost, 0); return `<div class="hbar"><span class="nm">${avatar(p, 24)}<span>${esc(p.data.name)}</span></span><span class="tr"><span class="fl" style="display:block;width:${tot ? Math.max(2, s / tot * 100) : 0}%"></span></span><span class="vl">${money(s)}</span></div>`; }).join('')}`);
+}
+const speciesName = s => (SPECIES.find(x => x[0] === s) || [0, 'Pet'])[1];
+const latestWeight = id => of('weights', id).sort((a, b) => b.data.date.localeCompare(a.data.date))[0];
+
+function renderPets() {
+  const all = dueItems();
+  html($('petGrid'), pets().map(p => {
+    const n = all.filter(i => i.pet.id === p.id && (i.state === 'over' || i.state === 'today')).length, w = latestWeight(p.id);
+    return `<button type="button" class="pcard" data-pet="${p.id}" aria-label="${esc(p.data.name)}">${n ? `<span class="pill badge over">${n} due</span>` : ''}${avatar(p, 84)}<b>${esc(p.data.name)}</b><span>${esc(p.data.breed || speciesName(p.data.species))}</span><span>${esc([age(p.data.birthDate), w ? w.data.lbs + ' lb' : ''].filter(Boolean).join(' · '))}</span></button>`;
+  }).join('') + `<button type="button" class="pcard add" data-act="add-pet"><span style="font-size:30px">＋</span>Add a pet</button>`);
+}
+
+function renderPet() {
+  const p = petById(S.petId), d = p.data, w = latestWeight(p.id);
+  html($('petHead'), `${avatar(p, 88)}<div class="sp" style="min-width:180px"><h2>${esc(d.name)}</h2><div class="sub">${esc([d.breed || speciesName(d.species), d.sex ? (d.sex === 'male' ? '♂ Male' : '♀ Female') + (d.fixed ? (d.sex === 'male' ? ', neutered' : ', spayed') : '') : ''].filter(Boolean).join(' · '))}</div>
+    </div><div class="tags">${d.birthDate ? `<span class="tag">🎂 ${esc(age(d.birthDate))} · ${us(d.birthDate)}</span>` : ''}${w ? `<span class="tag">⚖️ ${w.data.lbs} lb</span>` : ''}${d.microchip ? `<span class="tag">🔖 Chip ${esc(d.microchip)}</span>` : ''}</div>
+    <button type="button" class="btn sec sm edit" data-edit="pets:${p.id}">Edit</button>`);
+  document.querySelectorAll('#petSeg button').forEach(b => { const on = b.dataset.ptab === S.ptab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const body = $('petBody'), t = today();
+  if (S.ptab === 'health') {
+    const vg = vaccineGroups(p.id), meds = of('meds', p.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    html(body, `<div class="cols"><div>
+      <div class="card"><div class="row" style="margin-bottom:4px"><h2 class="sp">💊 Meds &amp; treatments</h2><button type="button" class="btn sec sm" data-new="meds">+ Add</button></div>
+      <ul class="list">${meds.length ? meds.map(m => {
+        const st = medStatus(m), ds = medDoses(m), k = MEDKIND[m.data.kind] || MEDKIND.medication;
+        return `<li><span class="em">${k[0]}</span><span class="tx"><b>${esc(m.data.name)}</b><span>${esc([m.data.dose, freqLabel(m.data.everyDays)].filter(Boolean).join(' · '))}</span><span>${ds[0] ? 'Last given ' + usShort(ds[0].data.at.slice(0, 10)) + ', ' + tclock(ds[0].data.at) : 'No doses logged yet'}</span><span class="lk"><button type="button" class="linkbtn" data-doses="${m.id}">History (${ds.length})</button><button type="button" class="linkbtn" data-edit="meds:${m.id}">Edit</button></span></span>
+          <span class="rt">${['over', 'today', 'soon'].includes(st.state) ? badge(st.state, st.days) : `<span class="badge ${st.state === 'done' ? 'off' : 'ok'}">${esc(st.state === 'ok' ? (st.next ? 'Next ' + usShort(st.next) : st.label) : st.label)}</span>`}${st.state === 'done' ? '' : `<button type="button" class="btn sm ${st.state === 'over' || st.state === 'today' ? '' : 'sec'}" data-give="${m.id}" data-slot="${esc(st.slot)}">Give dose</button>`}</span></li>`;
+      }).join('') : '<li class="empty">No medications or flea, tick and worm treatments yet.</li>'}</ul></div>
+    </div><div>
+      <div class="card"><div class="row" style="margin-bottom:4px"><h2 class="sp">💉 Vaccines</h2><button type="button" class="btn sec sm" data-new="vaccines">+ Add</button></div>
+      <ul class="list">${vg.length ? vg.map(g => `<li><span class="em">💉</span><span class="tx"><b>${esc(g.name)}</b><span>Given ${us(g.cur.data.given)}${g.due ? ' · next ' + us(g.due) : ''}${g.history.length > 1 ? ' · ' + plural(g.history.length, 'shot') + ' on record' : ''}</span><span class="lk"><button type="button" class="linkbtn" data-edit="vaccines:${g.cur.id}">Edit</button></span></span>
+        <span class="rt">${badge(g.state, g.days)}${['over', 'today', 'soon'].includes(g.state) ? `<button type="button" class="btn sm sec" data-vacgiven="${g.cur.id}">Mark given</button>` : ''}</span></li>`).join('') : '<li class="empty">No vaccines recorded yet.</li>'}</ul></div>
+    </div></div>`);
+  } else if (S.ptab === 'visits') {
+    const vs = of('visits', p.id).sort((a, b) => b.data.date.localeCompare(a.data.date));
+    const yr = t.slice(0, 4), spent = expenses().filter(e => e.petId === p.id && e.date.startsWith(yr)).reduce((s, e) => s + e.cost, 0);
+    html(body, `<div class="card"><div class="row" style="margin-bottom:4px"><div class="sp"><h2>🩺 Vet visits &amp; care</h2><p class="sub">${money(spent)} spent on ${esc(d.name)} in ${yr}</p></div><button type="button" class="btn sm" data-new="visits">+ Add visit</button></div>
+      <ul class="list">${vs.length ? vs.map(v => { const k = VISITKIND[v.data.kind] || VISITKIND.other, fut = v.data.date > t; return `<li><span class="em">${k[0]}</span><span class="tx"><b>${esc(v.data.reason || k[1])}</b><span>${us(v.data.date)}${v.data.time ? ' · ' + esc(v.data.time) : ''} · ${esc(k[1])}${v.data.clinic ? ' · ' + esc(v.data.clinic) : ''}</span>${v.data.notes ? `<span>${esc(v.data.notes)}</span>` : ''}</span>
+        <span class="rt">${fut ? `<span class="badge up">${esc(when(diffDays(t, v.data.date)))}</span>` : v.data.cost ? `<b>${money(v.data.cost)}</b>` : ''}<button type="button" class="linkbtn" data-edit="visits:${v.id}">Edit</button></span></li>`; }).join('') : '<li class="empty">No visits yet. Add checkups, sick visits, grooming or boarding, and their cost.</li>'}</ul></div>`);
+  } else if (S.ptab === 'weight') {
+    const ws = of('weights', p.id).sort((a, b) => a.data.date.localeCompare(b.data.date));
+    html(body, `<div class="cols"><div><div class="card"><h2>⚖️ Weight</h2><p class="sub">${ws.length ? `${ws[ws.length - 1].data.lbs} lb on ${us(ws[ws.length - 1].data.date)}${ws.length > 1 ? ` · ${(ws[ws.length - 1].data.lbs - ws[0].data.lbs) >= 0 ? '+' : ''}${(Math.round((ws[ws.length - 1].data.lbs - ws[0].data.lbs) * 10) / 10)} lb since ${us(ws[0].data.date)}` : ''}` : 'Log a weight to see the chart.'}</p>${weightChart(ws)}</div></div>
+      <div><div class="card"><form id="wForm" class="row" style="align-items:flex-end" novalidate><div class="field sp" style="margin:0;min-width:110px"><label for="wLbs">Weight (lb)</label><input id="wLbs" type="number" step="0.1" min="0" inputmode="decimal" placeholder="${w ? w.data.lbs : '10.0'}"></div><div class="field sp" style="margin:0;min-width:140px"><label for="wDate">Date</label><input id="wDate" type="date" value="${t}"></div><button type="submit" class="btn">Add</button></form>
+      <ul class="list" style="margin-top:8px">${ws.slice().reverse().map(x => `<li><span class="tx"><b>${x.data.lbs} lb</b><span>${us(x.data.date)}</span></span><button type="button" class="linkbtn" data-edit="weights:${x.id}">Edit</button></li>`).join('')}</ul></div></div></div>`);
+  } else {
+    const kv = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+    html(body, `<div class="cols"><div>
+      <div class="card sitter"><h2>📝 For the pet sitter</h2>
+        <h3 style="margin-top:12px">Food</h3><p>${esc(d.food || 'Not filled in yet.')}</p>
+        <h3>Routine &amp; care</h3><p>${esc(d.care || 'Not filled in yet.')}</p>
+        ${d.allergies ? `<h3>Allergies &amp; don'ts</h3><p>${esc(d.allergies)}</p>` : ''}
+        ${of('meds', p.id).filter(m => !['done'].includes(medStatus(m).state)).length ? `<h3>Current meds</h3><p>${esc(of('meds', p.id).filter(m => medStatus(m).state !== 'done').map(m => `${m.data.name}${m.data.dose ? ', ' + m.data.dose : ''}: ${freqLabel(m.data.everyDays).toLowerCase()}`).join('\n'))}</p>` : ''}
+      </div></div><div>
+      <div class="card"><h2>🏥 Vet</h2><dl class="kv" style="margin-top:10px">${kv('Clinic', esc(d.vetClinic))}${kv('Vet', esc(d.vetName))}${kv('Phone', d.vetPhone ? `<a href="tel:${esc(d.vetPhone.replace(/[^\d+]/g, ''))}">${esc(d.vetPhone)}</a>` : '')}</dl>${!d.vetClinic && !d.vetName && !d.vetPhone ? '<p class="empty">No vet added yet.</p>' : ''}</div>
+      <div class="card"><h2>🐾 Details</h2><dl class="kv" style="margin-top:10px">${kv('Species', speciesName(d.species))}${kv('Breed', esc(d.breed))}${kv('Birthday', d.birthDate ? us(d.birthDate) + ' (' + esc(age(d.birthDate)) + ')' : '')}${kv('Sex', d.sex ? (d.sex === 'male' ? 'Male' : 'Female') + (d.fixed ? (d.sex === 'male' ? ', neutered' : ', spayed') : '') : '')}${kv('Microchip', esc(d.microchip))}</dl>
+        <div class="row" style="margin-top:14px"><button type="button" class="btn sec sm" data-edit="pets:${p.id}">Edit ${esc(d.name)}</button><button type="button" class="btn del sm" data-delpet="${p.id}">Delete pet</button></div></div>
+    </div></div>`);
+  }
+}
+function weightChart(ws) {
+  if (ws.length < 2) return '<p class="empty">Add at least two weights to see a chart.</p>';
+  const Wd = 440, H = 210, L = 38, R = 12, T = 22, B = 28;
+  const xs = ws.map(w => parse(w.data.date).getTime()), ys = ws.map(w => Number(w.data.lbs));
+  let lo = Math.min(...ys), hi = Math.max(...ys); const padY = Math.max(.5, (hi - lo) * .25); lo -= padY; hi += padY;
+  const x0 = xs[0], x1 = Math.max(xs[xs.length - 1], x0 + 1), X = t => L + (Wd - L - R) * (t - x0) / (x1 - x0), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let g = '';
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3, y = Y(v); g += `<line class="grid" x1="${L}" x2="${Wd - R}" y1="${y}" y2="${y}"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${v.toFixed(hi - lo < 4 ? 1 : 0)}</text>`; }
+  const fmt = t => new Date(t).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }).replace(' ', " '");
+  g += `<text x="${L}" y="${H - 8}">${fmt(x0)}</text><text x="${Wd - R}" y="${H - 8}" text-anchor="end">${fmt(x1)}</text>`;
+  const pts = ws.map((w, i) => `${X(xs[i])},${Y(ys[i])}`).join(' ');
+  g += `<polygon points="${X(x0)},${H - B} ${pts} ${X(xs[xs.length - 1])},${H - B}" fill="var(--acc)" opacity=".08"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  ws.forEach((w, i) => { g += `<circle cx="${X(xs[i])}" cy="${Y(ys[i])}" r="${i === ws.length - 1 ? 6 : 4.5}" fill="var(--acc)" stroke="#fff" stroke-width="2"><title>${us(w.data.date)}: ${ys[i]} lb</title></circle>`; });
+  g += `<text class="val" x="${Wd - R}" y="${T - 8}" text-anchor="end">Latest: ${ys[ys.length - 1]} lb</text>`;
+  return `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Weight over time, latest ${ys[ys.length - 1]} lb" style="margin-top:10px">${g}</svg>`;
+}
+
+function renderCosts() {
+  document.querySelectorAll('#costRange .chip').forEach(c => c.classList.toggle('on', c.dataset.range === S.range));
+  const from = rangeStart(), ex = expenses().filter(e => e.date >= from), tot = ex.reduce((s, e) => s + e.cost, 0), P = pets();
+  $('costTotal').textContent = money(tot);
+  $('costSub').textContent = `${S.range === 'year' ? 'Spent in ' + today().slice(0, 4) : 'Spent in the last 12 months'} on ${plural(P.length, 'pet')} · ${plural(ex.length, 'expense')}`;
+  const per = P.map(p => ({ p, s: ex.filter(e => e.petId === p.id).reduce((a, e) => a + e.cost, 0) })).sort((a, b) => b.s - a.s), mx = Math.max(1, ...per.map(x => x.s));
+  html($('costPets'), per.map(({ p, s }) => `<div class="hbar"><span class="nm">${avatar(p, 28)}<span>${esc(p.data.name)}</span></span><span class="tr"><span class="fl" style="display:block;width:${s ? Math.max(2, s / mx * 100) : 0}%"></span></span><span class="vl">${money(s)}</span></div>`).join('') || '<p class="empty">No pets yet.</p>');
+  // by month
+  const months = [];
+  const start = S.range === 'year' ? parse(today().slice(0, 4) + '-01-01') : (() => { const d = parse(today()); d.setDate(1); d.setMonth(d.getMonth() - 11); return d; })();
+  for (let i = 0; i < 12; i++) { const d = new Date(start.getFullYear(), start.getMonth() + i, 1); months.push({ key: iso(d).slice(0, 7), label: d.toLocaleDateString('en-US', { month: 'short' }) }); }
+  months.forEach(m => { m.v = ex.filter(e => e.date.startsWith(m.key)).reduce((a, e) => a + e.cost, 0); });
+  const Wd = 440, H = 190, T = 22, B = 26, bw = Wd / 12, mm = Math.max(1, ...months.map(m => m.v)) * 1.15, cur = today().slice(0, 7);
+  let g = '';
+  months.forEach((m, i) => {
+    const h = m.v ? Math.max(4, (H - T - B) * m.v / mm) : 0, x = i * bw + bw * .18, w = bw * .64, y = H - B - h, future = m.key > cur;
+    if (h) g += `<path d="M${x},${H - B}V${y + Math.min(4, h)}Q${x},${y} ${x + 4},${y}H${x + w - 4}Q${x + w},${y} ${x + w},${y + Math.min(4, h)}V${H - B}Z" fill="var(--acc)"><title>${m.label}: ${money(m.v)}</title></path>`;
+    if (m.v) g += `<text class="val" x="${x + w / 2}" y="${y - 6}" text-anchor="middle" style="font-size:10.5px">${m.v >= 1000 ? '$' + (m.v / 1000).toFixed(1) + 'k' : '$' + Math.round(m.v)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" style="${future ? 'opacity:.45' : ''}">${m.label[0]}${m.label.slice(1, 3)}</text>`;
+  });
+  g += `<line x1="0" x2="${Wd}" y1="${H - B}" y2="${H - B}" stroke="var(--line)" stroke-width="2"/>`;
+  html($('costMonths'), `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Spending by month">${g}</svg>`);
+  const types = {};
+  for (const e of ex) types[e.type] = (types[e.type] || 0) + e.cost;
+  html($('costTypes'), Object.keys(types).length ? `<table class="t"><tbody>${Object.entries(types).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${Math.round(v / tot * 100)}%</td><td class="n"><b>${money(v)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="empty">No expenses in this period. Add the cost when you log a visit or a vaccine.</p>');
+  html($('costList'), ex.length ? `<table class="t"><thead><tr><th>Date</th><th>Pet · what</th><th class="n">Cost</th></tr></thead><tbody>${ex.map(e => `<tr><td>${us(e.date).slice(0, 5)}</td><td>${esc((petById(e.petId) || { data: { name: '?' } }).data.name)} · ${esc(e.what)}</td><td class="n">${money(e.cost)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Nothing yet.</p>');
+}
+
+/* ---------- actions ---------- */
+let busy = false;
+async function act(fn) { if (busy) return; busy = true; try { await fn(); } catch (e) { showErr(e); } finally { busy = false; render(); } }
+async function giveDose(medId, slot) {
+  const m = S.meds.find(x => x.id === medId); if (!m) return;
+  const p = petById(m.data.petId), every = Number(m.data.everyDays) || 0;
+  if (every && S.doses.some(d => d.data.medId === medId && d.data.slot === slot)) { toast('That dose was already logged.'); return; }
+  const data = { medId, petId: m.data.petId, at: new Date().toISOString(), slot };
+  let r;
+  try {
+    // one dose per scheduled slot: if two people tap at the same time, only one dose is saved
+    r = await W.add('doses', data, every ? { idempotencyKey: `dose:${medId}@${slot}` } : undefined);
+  } catch (e) {
+    if (e.code !== 'IDEMPOTENCY_KEY_REUSED') throw e;
+    S.doses = await C.doses.listAll();
+    toast(`${p.data.name}'s ${m.data.name} was already given by someone else.`); return;
+  }
+  toast(`${m.data.name} given to ${p.data.name} ✓`, { action: () => act(async () => { const cur = S.doses.find(x => x.id === r.id); if (cur) { await W.remove('doses', cur); toast('Dose removed'); } }) });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.closest('#form')) return;
+  const ds = b.dataset;
+  if (ds.pet) return show('pet', ds.pet);
+  if (ds.ptab) { S.ptab = ds.ptab; render(); return; }
+  if (ds.v2) return show(ds.v2);
+  if (ds.range) { S.range = ds.range; render(); return; }
+  if (ds.give) return act(() => giveDose(ds.give, ds.slot));
+  if (ds.vacgiven) { const v = S.vaccines.find(x => x.id === ds.vacgiven); if (v) openForm('vaccines', null, renewVaccine(v)); return; }
+  if (ds.edit) { const [col, id] = ds.edit.split(':'); const r = S[col].find(x => x.id === id); if (r) openForm(col, r); return; }
+  if (ds.new) return openForm(ds.new, null, { petId: S.petId });
+  if (ds.doses) return openDoses(ds.doses);
+  if (ds.delpet) return deletePet(ds.delpet);
+  const a = ds.act;
+  if (a === 'back') show('pets');
+  else if (a === 'add-pet') openForm('pets', null);
+  else if (a === 'reset-sample') resetSample();
+  else if (a === 'clear-sample') clearSample();
+});
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); });
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'wForm') return;
+  e.preventDefault();
+  const lbs = Math.round(Number($('wLbs').value) * 10) / 10, date = $('wDate').value || today();
+  if (!(lbs > 0)) { toast('Enter the weight in pounds.', { bad: true }); $('wLbs').focus(); return; }
+  act(async () => { await W.add('weights', { petId: S.petId, date, lbs }); toast('Weight saved'); });
+});
+function renewVaccine(v) {
+  const d = v.data, span = d.nextDue && d.given ? diffDays(d.given, d.nextDue) : 365;
+  const years = Math.round(span / 365);
+  const t = today();
+  return { petId: d.petId, name: d.name, given: t, nextDue: years >= 1 ? addMonths(t, years * 12) : addDays(t, span), clinic: d.clinic || '' };
+}
+
+/* ---------- forms ---------- */
+let form = null;
+const F = {
+  text: (n, l, v, a = '') => `<div class="field"><label for="f_${n}">${l}</label><input id="f_${n}" name="${n}" value="${esc(v ?? '')}" ${a}></div>`,
+  area: (n, l, v, ph = '') => `<div class="field"><label for="f_${n}">${l}</label><textarea id="f_${n}" name="${n}" placeholder="${esc(ph)}">${esc(v ?? '')}</textarea></div>`,
+  sel: (n, l, v, opts) => `<div class="field"><label for="f_${n}">${l}</label><select id="f_${n}" name="${n}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`,
+  petSel: v => F.sel('petId', 'Pet', v || S.petId || (pets()[0] || {}).id, pets().map(p => [p.id, p.data.name]))
+};
+function openForm(col, rec, preset = {}) {
+  if (col !== 'pets' && !S.pets.length) { toast('Add a pet first.'); return openForm('pets', null); }
+  const d = { ...preset, ...(rec ? rec.data : {}) }, t = today();
+  form = { col, rec, species: d.species || 'dog', fur: d.fur || 'golden' };
+  let title, body;
+  if (col === 'pets') {
+    title = rec ? 'Edit ' + d.name : 'Add a pet';
+    body = `${F.text('name', 'Name', d.name, 'autocomplete="off" required placeholder="Biscuit"')}
+      <div class="flabel">Species</div><div class="species" id="spPick">${SPECIES.map(([k, n]) => `<button type="button" data-sp="${k}" aria-pressed="${k === form.species}">${avatar({ species: k, fur: form.fur }, 34)}${n}</button>`).join('')}</div>
+      <div class="flabel">Color</div><div class="furs" id="furPick">${Object.entries(FURS).map(([k, c]) => `<button type="button" data-fur="${k}" aria-pressed="${k === form.fur}" aria-label="${k}"><i style="background:${c}"></i></button>`).join('')}</div>
+      <div class="two">${F.text('breed', 'Breed', d.breed, 'placeholder="Golden Retriever"')}${F.text('birthDate', 'Birthday (or best guess)', d.birthDate, 'type="date"')}</div>
+      <div class="two">${F.sel('sex', 'Sex', d.sex, [['', '—'], ['female', 'Female'], ['male', 'Male']])}${F.text('microchip', 'Microchip number', d.microchip, 'inputmode="numeric"')}</div>
+      <label class="check"><input type="checkbox" name="fixed" ${d.fixed ? 'checked' : ''}> Spayed / neutered</label>
+      <div class="two">${F.text('vetClinic', 'Vet clinic', d.vetClinic)}${F.text('vetName', 'Vet name', d.vetName)}</div>
+      ${F.text('vetPhone', 'Vet phone', d.vetPhone, 'type="tel" placeholder="(512) 555-0148"')}
+      ${F.area('food', 'Food', d.food, 'What, how much and when')}
+      ${F.area('care', 'Routine & care notes for a sitter', d.care, 'Walks, litter, habits, where things are…')}
+      ${F.text('allergies', "Allergies & don'ts", d.allergies)}`;
+  } else if (col === 'vaccines') {
+    const p = petById(d.petId) || pets()[0], names = VACCINES[p && p.data.species] || VACCINES.other;
+    title = rec ? 'Edit vaccine' : 'Add vaccine';
+    body = `${F.petSel(d.petId)}${F.text('name', 'Vaccine', d.name, `list="vacList" required placeholder="${names[0] || 'Vaccine name'}"`)}<datalist id="vacList">${[...new Set(Object.values(VACCINES).flat())].map(n => `<option value="${n}">`).join('')}</datalist>
+      <div class="two">${F.text('given', 'Date given', d.given || t, 'type="date"')}${F.text('nextDue', 'Next due', d.nextDue, 'type="date"')}</div>
+      <div class="quick" id="dueQuick"><button type="button" data-plus="6">+6 months</button><button type="button" data-plus="12">+1 year</button><button type="button" data-plus="36">+3 years</button></div>
+      <div class="two">${F.text('clinic', 'Clinic', d.clinic)}${F.text('cost', 'Cost ($)', d.cost, 'type="number" step="0.01" min="0" inputmode="decimal"')}</div>
+      ${F.text('notes', 'Notes', d.notes)}`;
+  } else if (col === 'visits') {
+    title = rec ? 'Edit visit' : 'Add vet visit or care';
+    body = `${F.petSel(d.petId)}<div class="two">${F.text('date', 'Date', d.date || t, 'type="date"')}${F.text('time', 'Time (optional)', d.time, 'placeholder="10:30 AM"')}</div>
+      <div class="two">${F.sel('kind', 'Type', d.kind || 'checkup', Object.entries(VISITKIND).map(([k, v]) => [k, v[0] + ' ' + v[1]]))}${F.text('cost', 'Cost ($)', d.cost, 'type="number" step="0.01" min="0" inputmode="decimal"')}</div>
+      ${F.text('reason', 'Reason', d.reason, 'required placeholder="Annual checkup"')}${F.text('clinic', 'Clinic or groomer', d.clinic)}${F.area('notes', 'Notes', d.notes, 'What the vet said, next steps…')}`;
+  } else if (col === 'meds') {
+    title = rec ? 'Edit ' + d.name : 'Add medication or treatment';
+    body = `${F.petSel(d.petId)}${F.text('name', 'Name', d.name, 'required placeholder="NexGard"')}
+      <div class="two">${F.sel('kind', 'Type', d.kind || 'medication', Object.entries(MEDKIND).map(([k, v]) => [k, v[0] + ' ' + v[1]]))}${F.text('dose', 'Dose', d.dose, 'placeholder="1 chew"')}</div>
+      ${F.sel('everyDays', 'How often', d.everyDays ?? 30, FREQ)}
+      <div class="two">${F.text('start', 'First dose', d.start || t, 'type="date"')}${F.text('end', 'Last day (optional)', d.end, 'type="date"')}</div>
+      ${F.text('notes', 'Notes', d.notes, 'placeholder="Give with food"')}`;
+  } else if (col === 'weights') {
+    title = 'Edit weight';
+    body = `<div class="two">${F.text('lbs', 'Weight (lb)', d.lbs, 'type="number" step="0.1" min="0" inputmode="decimal"')}${F.text('date', 'Date', d.date, 'type="date"')}</div>`;
+  }
+  $('form').innerHTML = `<h2 id="formTitle">${esc(title)}</h2>${body}<div class="acts">${rec ? '<button type="button" class="btn del" id="fDel">Delete</button>' : ''}<button type="button" class="btn sec" id="fCancel">Cancel</button><button type="submit" class="btn" id="fSave">Save</button></div>`;
+  $('sheet').hidden = false;
+  const first = $('form').querySelector('input:not([type=date]),select'); if (first && !rec) setTimeout(() => first.focus({ preventScroll: true }), 60);
+}
+function closeForm() { $('sheet').hidden = true; form = null; }
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeForm(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeForm(); });
+$('form').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'fCancel') return closeForm();
+  if (b.id === 'fDel') return deleteRec();
+  if (b.dataset.sp) { form.species = b.dataset.sp; if (['fish', 'bird'].includes(form.species) && ['golden', 'cream'].includes(form.fur)) form.fur = form.species === 'fish' ? 'orange' : 'blue'; refreshPickers(); }
+  if (b.dataset.fur) { form.fur = b.dataset.fur; refreshPickers(); }
+  if (b.dataset.plus) { const g = $('f_given').value || today(); $('f_nextDue').value = addMonths(g, Number(b.dataset.plus)); }
+});
+function refreshPickers() {
+  $('spPick').innerHTML = SPECIES.map(([k, n]) => `<button type="button" data-sp="${k}" aria-pressed="${k === form.species}">${avatar({ species: k, fur: form.fur }, 34)}${n}</button>`).join('');
+  $('furPick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fur === form.fur));
+}
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const { col, rec } = form, fd = new FormData($('form')), v = n => (fd.get(n) ?? '').toString().trim();
+  const num = n => { const x = parseFloat(v(n)); return isFinite(x) ? Math.round(x * 100) / 100 : 0; };
+  let data;
+  if (col === 'pets') {
+    if (!v('name')) { toast("Enter your pet's name.", { bad: true }); return; }
+    data = { name: v('name'), species: form.species, fur: form.fur, breed: v('breed'), birthDate: v('birthDate'), sex: v('sex'), fixed: fd.get('fixed') === 'on', microchip: v('microchip'), vetClinic: v('vetClinic'), vetName: v('vetName'), vetPhone: v('vetPhone'), food: v('food'), care: v('care'), allergies: v('allergies') };
+  } else if (col === 'vaccines') {
+    if (!v('name')) { toast('Which vaccine?', { bad: true }); return; }
+    if (v('nextDue') && v('nextDue') <= v('given')) { toast('“Next due” must be after the date given.', { bad: true }); return; }
+    data = { petId: v('petId'), name: v('name'), given: v('given') || today(), nextDue: v('nextDue'), clinic: v('clinic'), cost: num('cost'), notes: v('notes') };
+  } else if (col === 'visits') {
+    if (!v('reason')) { toast('Add a reason, like “Annual checkup”.', { bad: true }); return; }
+    data = { petId: v('petId'), date: v('date') || today(), time: v('time'), kind: v('kind'), reason: v('reason'), clinic: v('clinic'), cost: num('cost'), notes: v('notes') };
+  } else if (col === 'meds') {
+    if (!v('name')) { toast('Enter the medication name.', { bad: true }); return; }
+    data = { petId: v('petId'), name: v('name'), kind: v('kind'), dose: v('dose'), everyDays: Number(v('everyDays')), start: v('start') || today(), end: v('end'), notes: v('notes') };
+  } else if (col === 'weights') {
+    if (!(num('lbs') > 0)) { toast('Enter the weight in pounds.', { bad: true }); return; }
+    data = { petId: rec.data.petId, lbs: Math.round(num('lbs') * 10) / 10, date: v('date') || today() };
+  }
+  if (rec && rec.data.sample) data.sample = true;
+  closeForm();
+  act(async () => {
+    const r = rec ? await W.update(col, rec, { ...rec.data, ...data }) : await W.add(col, data);
+    if (col === 'pets' && !rec) show('pet', r.id);
+    else if (col !== 'pets' && S.view === 'pet' && r.data.petId !== S.petId) S.petId = r.data.petId;
+    toast(rec ? 'Saved' : col === 'pets' ? `${data.name} added 🐾` : 'Added ✓');
+  });
+});
+function deleteRec() {
+  const { col, rec } = form;
+  if (col === 'pets') { closeForm(); return deletePet(rec.id); }
+  const what = { vaccines: 'this vaccine record', visits: 'this visit', meds: `${rec.data.name} and its dose history`, weights: 'this weight' }[col];
+  if (!confirm(`Delete ${what}?`)) return;
+  closeForm();
+  act(async () => {
+    if (col === 'meds') await pool(S.doses.filter(d => d.data.medId === rec.id), d => W.remove('doses', d));
+    await W.remove(col, rec); toast('Deleted');
+  });
+}
+function deletePet(id) {
+  const p = petById(id); if (!p) return;
+  if (!confirm(`Delete ${p.data.name} and all of ${p.data.name}'s records (vaccines, visits, meds, weights)? This cannot be undone.`)) return;
+  act(async () => {
+    setStatus('', 'Deleting…');
+    for (const c of ['doses', 'weights', 'visits', 'vaccines', 'meds']) await pool(of(c, id), r => W.remove(c, r));
+    await W.remove('pets', p);
+    setStatus('on', 'Saved'); S.view = 'pets'; toast(`${p.data.name} deleted`);
+  });
+}
+function openDoses(medId) {
+  const m = S.meds.find(x => x.id === medId), ds = medDoses(m);
+  form = { col: 'doses' };
+  $('form').innerHTML = `<h2 id="formTitle">${esc(m.data.name)} · doses</h2><ul class="list">${ds.length ? ds.slice(0, 40).map(d => `<li><span class="em">✓</span><span class="tx"><b>${us(d.data.at.slice(0, 10))}</b><span>${tclock(d.data.at)}</span></span><button type="button" class="linkbtn" data-rmdose="${d.id}">Remove</button></li>`).join('') : '<li class="empty">No doses logged yet.</li>'}</ul><div class="acts"><button type="button" class="btn sec" id="fCancel">Close</button></div>`;
+  $('sheet').hidden = false;
+}
+$('form').addEventListener('click', e => {
+  const b = e.target.closest('button[data-rmdose]'); if (!b) return;
+  const d = S.doses.find(x => x.id === b.dataset.rmdose); if (!d || !confirm('Remove this dose?')) return;
+  const medId = d.data.medId;
+  act(async () => { await W.remove('doses', d); openDoses(medId); toast('Dose removed'); });
+});
+
+/* ---------- sample data ---------- */
+function sampleData() {
+  const t = today(), D = n => addDays(t, n), now = new Date(), h = now.getHours();
+  const vet = { vetClinic: 'Riverside Animal Hospital', vetName: 'Dr. Maya Alvarez', vetPhone: '(512) 555-0148' };
+  const pets = [
+    { name: 'Biscuit', species: 'dog', fur: 'golden', breed: 'Golden Retriever', birthDate: addMonths(t, -51), sex: 'male', fixed: true, microchip: '985112004563218', ...vet,
+      food: '2 cups of Purina Pro Plan Large Breed at 7 a.m. and 6 p.m. Treats: carrots and apple slices. Never grapes, raisins or chocolate.',
+      care: 'Walk twice a day (7 a.m. and 6 p.m.), leash by the front door. Loves the squeaky duck. Scared of thunder: put on his calming vest and let him hide in the closet.', allergies: 'Chicken (itchy skin). No chicken treats.' },
+    { name: 'Luna', species: 'cat', fur: 'gray', breed: 'Domestic Shorthair', birthDate: addMonths(t, -110), sex: 'female', fixed: true, microchip: '977200008913344', ...vet,
+      food: '1/4 cup dry food in the morning, half a can of wet food at 6 p.m. Fresh water in the fountain.',
+      care: 'Indoor only, keep the balcony door closed. Pill hidden in a Pill Pocket treat, morning and evening. Scoop the litter box daily. Likes to be brushed on the couch.' },
+    { name: 'Clover', species: 'rabbit', fur: 'cream', breed: 'Holland Lop', birthDate: addMonths(t, -26), sex: 'female', fixed: true, microchip: '',
+      vetClinic: 'Hill Country Exotic Vets', vetName: 'Dr. Ken Ito', vetPhone: '(512) 555-0193',
+      food: 'Unlimited timothy hay. A handful of greens (romaine, cilantro, parsley) every evening. 1 tbsp pellets. No iceberg lettuce.',
+      care: 'Free roam in the living room when someone is home, back in her pen at night. Check that she is eating and pooping normally every day.' }
+  ];
+  const vaccines = [
+    [0, 'Rabies', addMonths(D(12), -36), D(12), 'Riverside Animal Hospital', 32], [0, 'DHPP', addMonths(D(20), -12), D(20), 'Riverside Animal Hospital', 45],
+    [0, 'Bordetella', addMonths(D(-5), -12), D(-5), 'Riverside Animal Hospital', 35], [0, 'Leptospirosis', D(-95), addMonths(D(-95), 12), 'Riverside Animal Hospital', 38],
+    [0, 'DHPP', addMonths(D(20), -24), addMonths(D(20), -12), 'Riverside Animal Hospital', 42],
+    [1, 'FVRCP', addMonths(D(40), -36), D(40), 'Riverside Animal Hospital', 40], [1, 'Rabies', D(-150), addMonths(D(-150), 12), 'Riverside Animal Hospital', 35],
+    [2, 'RHDV2', addMonths(D(26), -12), D(26), 'Hill Country Exotic Vets', 65]
+  ];
+  const visits = [
+    [0, D(-330), 'checkup', 'Annual checkup', 'Riverside Animal Hospital', 185, 'Healthy. Keep him at about 72 lb.'],
+    [0, D(-122), 'sick', 'Ear infection (left ear)', 'Riverside Animal Hospital', 142, 'Ear drops twice a day for 10 days. Recheck if he keeps shaking his head.'],
+    [0, D(-21), 'grooming', 'Bath, nails and de-shedding', 'Happy Paws Grooming', 75, ''],
+    [0, D(9), 'dental', 'Dental cleaning', 'Riverside Animal Hospital', 0, 'No food after 10 p.m. the night before. Drop off at 8 a.m.', '8:00 AM'],
+    [1, D(-208), 'checkup', 'Senior wellness exam', 'Riverside Animal Hospital', 95, ''],
+    [1, D(-64), 'checkup', 'Thyroid recheck and bloodwork', 'Riverside Animal Hospital', 260, 'Dose stays the same. Recheck bloodwork in 6 months.'],
+    [1, D(-12), 'pharmacy', 'Medication refill (3 months)', 'Riverside Animal Hospital', 48, ''],
+    [2, D(-280), 'surgery', 'Spay surgery', 'Hill Country Exotic Vets', 380, 'Recovered well.'],
+    [2, D(-44), 'grooming', 'Nail trim', 'Hill Country Exotic Vets', 25, ''],
+    [2, D(26), 'checkup', 'Annual exam + RHDV2 booster', 'Hill Country Exotic Vets', 0, '', '4:15 PM']
+  ];
+  const meds = [
+    [0, 'NexGard', 'flea', '1 chew (35–60 lb)', 30, D(-120), 'Give with breakfast'],
+    [0, 'Heartgard Plus', 'heartworm', '1 chew', 30, D(-120), ''],
+    [1, 'Methimazole', 'medication', '2.5 mg pill', 0.5, D(-90), 'In a Pill Pocket treat'],
+    [1, 'Revolution Plus', 'flea', '1 tube on the neck', 30, D(-120), '']
+  ];
+  const doses = [];
+  for (const k of [27, 57, 87]) doses.push([0, D(-k), D(-k), 8]);
+  for (const k of [31, 61, 91]) doses.push([1, D(-k), D(-k), 8]);
+  for (const k of [12, 42, 72]) doses.push([3, D(-k), D(-k), 19]);
+  for (let k = 3; k >= 1; k--) { doses.push([2, D(-k), D(-k) + '-am', 8]); doses.push([2, D(-k), D(-k) + '-pm', 20]); }
+  if (h >= 8) doses.push([2, t, t + '-am', 8]);
+  const weights = [
+    [0, -700, 65.2], [0, -560, 68.4], [0, -420, 70.1], [0, -330, 71.6], [0, -240, 72.8], [0, -122, 73.4], [0, -60, 72.6], [0, -21, 71.9],
+    [1, -210, 11.4], [1, -150, 11.1], [1, -100, 10.6], [1, -64, 10.2], [1, -30, 10.3], [1, -7, 10.5],
+    [2, -300, 3.6], [2, -200, 3.9], [2, -120, 4.1], [2, -44, 4.3]
+  ];
+  return { pets, vaccines, visits, meds, doses, weights };
+}
+let sampleBusy = false;
+async function seedSample(run) {
+  const s = sampleData(), K = k => ({ idempotencyKey: `sample:${run}:${k}` });
+  try {
+    const P = [];
+    for (let i = 0; i < s.pets.length; i++) P.push(await W.add('pets', { ...s.pets[i], sample: true }, K('pet' + i)));
+    const jobs = [];
+    s.vaccines.forEach(([p, name, given, nextDue, clinic, cost], i) => jobs.push(() => W.add('vaccines', { petId: P[p].id, name, given, nextDue, clinic, cost, notes: '', sample: true }, K('vac' + i))));
+    s.visits.forEach(([p, date, kind, reason, clinic, cost, notes, time], i) => jobs.push(() => W.add('visits', { petId: P[p].id, date, time: time || '', kind, reason, clinic, cost, notes, sample: true }, K('visit' + i))));
+    s.weights.forEach(([p, off, lbs], i) => jobs.push(() => W.add('weights', { petId: P[p].id, date: addDays(today(), off), lbs, sample: true }, K('w' + i))));
+    const M = [];
+    for (let i = 0; i < s.meds.length; i++) { const [p, name, kind, dose, everyDays, start, notes] = s.meds[i]; M.push(await W.add('meds', { petId: P[p].id, name, kind, dose, everyDays, start, end: '', notes, sample: true }, K('med' + i))); }
+    s.doses.forEach(([m, date, slot, hr], i) => jobs.push(() => { const d = parse(date); d.setHours(hr, 5 + (i * 7) % 40); return W.add('doses', { medId: M[m].id, petId: M[m].data.petId, at: d.toISOString(), slot, sample: true }, K('dose' + i)); }));
+    await pool(jobs, j => j());
+  } catch (e) {
+    if (e.code !== 'IDEMPOTENCY_KEY_REUSED') throw e;   // another device is loading the same samples
+  }
+}
+async function removeSample() {
+  const samplePets = new Set(S.pets.filter(p => p.data.sample).map(p => p.id));
+  // keep records the user added to a sample pet? No: a sample pet goes with everything attached to it.
+  for (const c of ['doses', 'weights', 'visits', 'vaccines', 'meds']) await pool(S[c].filter(r => r.data.sample || samplePets.has(r.data.petId)), r => W.remove(c, r));
+  await pool(S.pets.filter(p => p.data.sample), r => W.remove('pets', r));
+}
+async function resetSample() {
+  if (sampleBusy || !confirm('Load fresh sample pets? Old sample data is replaced; pets you added yourself stay.')) return;
+  sampleBusy = true;
+  try {
+    setStatus('', 'Loading samples…');
+    await loadAll(true); await removeSample();
+    await seedSample('r' + Date.now().toString(36));
+    await loadAll(); setStatus('on', 'Saved'); show('due'); toast('Fresh sample data loaded');
+  } catch (e) { setStatus('on', 'Saved'); showErr(e); }
+  finally { sampleBusy = false; }
+}
+async function clearSample() {
+  if (sampleBusy || !confirm('Delete Biscuit, Luna, Clover and all their sample records? Pets you added yourself stay.')) return;
+  sampleBusy = true;
+  try {
+    setStatus('', 'Deleting samples…');
+    await removeSample(); await loadAll(); setStatus('on', 'Saved');
+    if (!S.pets.length) { show('due'); toast('Sample data deleted. Now add your own pet.'); openForm('pets', null); }
+    else { show(S.view === 'pet' ? 'pets' : S.view); toast('Sample data deleted'); }
+  } catch (e) { setStatus('on', 'Saved'); showErr(e); }
+  finally { sampleBusy = false; }
+}
+
+/* ---------- invite (owner only) ---------- */
+$('inviteForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim(), msg = $('inviteMsg');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.className = 'note-msg bad'; msg.textContent = 'Please enter a valid email address.'; return; }
+  $('bInvite').disabled = true; msg.className = 'note-msg'; msg.textContent = 'Sending…';
+  try {
+    await db.invite(email);
+    msg.className = 'note-msg ok'; msg.textContent = `Invitation sent to ${email}. They accept the email from iavica, then open this app with that email.`;
+    $('inviteEmail').value = '';
+  } catch (err) { msg.className = 'note-msg bad'; msg.textContent = err.status === 429 ? errMsg(err) : (err.message || 'Could not send the invitation.'); }
+  finally { $('bInvite').disabled = false; }
+});
+
+/* ---------- session ---------- */
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+$('bSignIn').onclick = async () => { try { await db.ready(); $('expired').hidden = true; await loadAll(); setStatus('on', 'Saved'); } catch (e) { showErr(e); } };
+db.on('status', s => {
+  if (s === 'expired') { $('expired').hidden = false; setStatus('off', 'Signed out'); }
+  else if (s === 'connected') { $('expired').hidden = true; setStatus('on', 'Saved'); }
+  else if (s === 'offline') setStatus('off', 'Offline');
+});
+async function refresh(manual) {
+  if (!S.loaded || sampleBusy || busy || !db.isConnected() || !$('sheet').hidden) return;
+  if (Date.now() < pausedUntil) { if (manual) toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds.`, { bad: true }); return; }
+  try { await loadAll(); if (manual) toast('Up to date'); } catch (e) { if (manual || e.status === 429) showErr(e); }
+}
+$('bRefresh').onclick = () => refresh(true);
+// No live updates in iavica: when the app comes back to the screen, pick up doses and visits
+// logged by family or the sitter (at most once a minute) and roll over to a new day.
+let lastDay = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (today() !== lastDay) { lastDay = today(); render(); }
+  if (Date.now() - lastLoad > 60000) refresh(false);
+});
+
+(async function start() {
+  try {
+    await db.ready();
+    setStatus('on', 'Saved');
+    const owner = db.getRole() === 'owner';
+    $('inviteCard').hidden = !owner; $('memberCard').hidden = owner;
+    await loadAll(true);
+    if (!COLS.some(c => S[c].length)) {
+      sampleBusy = true; setStatus('', 'Loading samples…');
+      try { await seedSample('first'); } finally { sampleBusy = false; }
+      await loadAll(true);
+      setStatus('on', 'Saved');
+    }
+    S.loaded = true; render();
+  } catch (e) {
+    setStatus('off', 'Not connected');
+    showErr(e);
+  }
+})();
+</script>
+</body>
+</html>

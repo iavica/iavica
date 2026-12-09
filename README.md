@@ -48,7 +48,7 @@ More prompts and tips for each assistant: [`prompts/`](prompts).
 
 ## Examples
 
-Thirteen complete apps, each built by an AI from one prompt, live and free to try. Browse them with
+Twenty-one complete apps, each built by an AI from one prompt, live and free to try. Browse them with
 screenshots at **[iavica.com/apps](https://iavica.com/apps/)** or in [`examples/`](examples):
 
 | | | |
@@ -57,7 +57,10 @@ screenshots at **[iavica.com/apps](https://iavica.com/apps/)** or in [`examples/
 | [My Habits](examples/my-habits) · [demo](https://my-habits.iavica.app/) | [My Workouts](examples/my-workouts) · [demo](https://my-workouts.iavica.app/) | [My Plants](examples/my-plants) · [demo](https://my-plants.iavica.app/) |
 | [My Invoices](examples/my-invoices) · [demo](https://my-invoices.iavica.app/) | [My Clients](examples/my-clients) · [demo](https://my-clients.iavica.app/) | [Shop Stock](examples/shop-stock) · [demo](https://shop-stock.iavica.app/) |
 | [Wedding Guests](examples/wedding-guests) · [demo](https://wedding-guests.iavica.app/) | [Class Register](examples/class-register) · [demo](https://class-register.iavica.app/) | [My Job Search](examples/my-job-search) · [demo](https://my-job-search.iavica.app/) |
-| [My Bookshelf](examples/my-bookshelf) · [demo](https://my-bookshelf.iavica.app/) | [Shopping list](examples/shopping-list) (the smallest, commented) | |
+| [My Bookshelf](examples/my-bookshelf) · [demo](https://my-bookshelf.iavica.app/) | [My Watchlist](examples/my-watchlist) · [demo](https://my-watchlist.iavica.app/) | [Shared Grocery List](examples/shared-grocery-list) · [demo](https://shared-grocery-list.iavica.app/) |
+| [Split Expenses](examples/split-expenses) · [demo](https://split-expenses.iavica.app/) | [Gift Planner](examples/gift-planner) · [demo](https://gift-planner.iavica.app/) | [My Subscriptions](examples/my-subscriptions) · [demo](https://my-subscriptions.iavica.app/) |
+| [Baby Tracker](examples/my-baby-tracker) · [demo](https://my-baby-tracker.iavica.app/) | [Pet Care](examples/my-pets) · [demo](https://my-pets.iavica.app/) | [Time Tracker](examples/my-time-tracker) · [demo](https://my-time-tracker.iavica.app/) |
+| [Shopping list](examples/shopping-list) (the smallest, commented) | | |
 
 Every demo is a **public** app: everyone who opens it gets their own space with sample data, and nobody
 sees anyone else's data.

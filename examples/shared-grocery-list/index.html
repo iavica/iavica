@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Grocery List</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%92%3C/text%3E%3C/svg%3E">
+<meta name="description" content="One grocery list the whole household fills in, from any phone. Grouped by aisle, check off as you shop.">
+<meta name="theme-color" content="#11603a">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f2f6f1;--card:#fff;--ink:#16241b;--mut:#5a6a5f;--line:#e1e9e0;--soft:#f6faf5;
+    --acc:#178048;--acc-d:#0f6136;--acc-s:#e2f3e7;--lime:#c9ef7a;--hd1:#0d4f30;--hd2:#178048;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  /* header */
+  header{background:radial-gradient(circle at 92% -40%,rgba(201,239,122,.35),transparent 46%),linear-gradient(160deg,var(--hd1),var(--hd2));color:#f2fbf4}
+  .hbar{max-width:1120px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:0}
+  .logo{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;font-size:24px;flex:none;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+  .brand h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+  .brand small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#cfe9d7}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);flex:none}
+  .dot.off{background:#f0b36a}
+  .hbtn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;min-height:42px;min-width:42px;padding:8px 13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+  .hbtn:hover{background:rgba(255,255,255,.22)}
+  .hbtn svg{flex:none}
+  .lists{max-width:1120px;margin:0 auto;padding:8px 16px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .lists::-webkit-scrollbar{display:none}
+  .lchip{flex:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#f2fbf4;border-radius:99px;padding:8px 14px;min-height:42px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .lchip:hover{background:rgba(255,255,255,.2)}
+  .lchip .n{background:rgba(255,255,255,.2);border-radius:99px;padding:0 8px;font-size:12.5px;line-height:20px;min-width:22px;text-align:center}
+  .lchip.on{background:#fff;color:var(--acc-d);border-color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+  .lchip.on .n{background:var(--acc);color:#fff}
+  .lchip.add{border-style:dashed;font-weight:600}
+  /* layout */
+  main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:16px 16px 28px}
+  .banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff8e1;border:1px solid #f1df9f;color:#644c05;border-radius:12px;padding:7px 10px 7px 12px;margin-bottom:14px;font-size:14px}
+  .banner b{margin-right:auto;font-weight:600}
+  .banner button{background:#fff;border:1px solid #e8d38a;border-radius:9px;padding:6px 10px;cursor:pointer;color:#5a4302;font-weight:700;font-size:13px;min-height:36px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 3px rgba(20,60,30,.05)}
+  .pad{padding:16px}
+  .card h2{font-size:16px;margin:0 0 4px;font-weight:800}
+  .card .sub{font-size:13px;color:var(--mut);margin:0 0 12px}
+  .side{display:flex;flex-direction:column;gap:16px}
+  /* add bar */
+  .addwrap{position:sticky;top:0;z-index:15;padding:0 0 12px;margin:0 -2px;background:linear-gradient(var(--bg) 82%,transparent)}
+  form.add{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--acc);border-radius:16px;padding:5px 5px 5px 14px;box-shadow:0 4px 14px rgba(23,128,72,.13);position:relative}
+  form.add input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;min-height:44px}
+  .guess{flex:none;font-size:12.5px;font-weight:700;color:var(--acc-d);background:var(--acc-s);border-radius:99px;padding:3px 9px;white-space:nowrap}
+  form.add .btn{min-height:46px;min-width:46px;padding:0 16px;border-radius:12px;font-size:22px;line-height:1}
+  .sugg{position:absolute;left:-2px;right:-2px;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(10,40,20,.16);overflow:hidden;z-index:30}
+  .sugg button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;text-align:left;cursor:pointer;min-height:48px}
+  .sugg button:last-child{border-bottom:0}
+  .sugg button:hover{background:var(--soft)}
+  .sugg .e{font-size:19px}
+  .sugg .m{margin-left:auto;font-size:12.5px;color:var(--mut)}
+  /* buttons */
+  .btn{border:0;border-radius:11px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+  .btn:hover{background:var(--acc-d)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:#fff;color:var(--acc-d);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--acc-s)}
+  .btn.danger{background:#fff;color:#a3261f;border:1px solid #efc9c4}
+  .btn.danger:hover{background:#fbe9e7}
+  .btn.sm{min-height:38px;padding:7px 12px;font-size:14px}
+  /* again chips */
+  .again{display:flex;flex-wrap:wrap;gap:7px}
+  .achip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px 5px 8px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap}
+  .achip:hover{border-color:var(--acc);background:var(--acc-s)}
+  .achip .e{font-size:17px}
+  #againD .achip{font-size:13.5px;gap:5px;padding:4px 10px 4px 7px;min-height:38px}
+  .achip .c{font-size:11.5px;font-weight:700;color:var(--acc);background:var(--acc-s);border-radius:99px;padding:0 6px}
+  .againM{margin:0 0 14px}
+  .againM .lbl{display:flex;align-items:baseline;gap:8px;margin:0 2px 7px;font-size:13px;color:var(--mut)}
+  .againM .lbl b{color:var(--ink);font-size:14px}
+  .againM .again{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}
+  .againM .again::-webkit-scrollbar{display:none}
+  /* list card */
+  .lhead{display:flex;align-items:center;gap:12px;padding:16px 16px 12px}
+  .lhead .le{width:46px;height:46px;border-radius:14px;background:var(--acc-s);display:grid;place-items:center;font-size:25px;flex:none}
+  .lhead h2{font-size:21px;margin:0;line-height:1.15;font-weight:800}
+  .lhead .meta{font-size:13.5px;color:var(--mut)}
+  .lhead .tools{margin-left:auto;display:flex;gap:6px}
+  .prog{height:7px;background:#e8efe7;border-radius:99px;margin:0 16px 6px;overflow:hidden}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#5cc46f);border-radius:99px;transition:width .3s}
+  .aisle{padding:4px 0 2px}
+  .ah{display:flex;align-items:center;gap:9px;padding:12px 16px 6px;font-size:12.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#3f5246}
+  .ah .ae{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:16px;letter-spacing:0}
+  .ah .an{font-weight:700;color:var(--mut);letter-spacing:0}
+  ul.items{list-style:none;margin:0;padding:0}
+  .it{display:flex;align-items:stretch;border-top:1px solid #eef3ed;margin:0 8px}
+  .aisle .it:first-child{border-top:0}
+  .tick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:10px 8px;cursor:pointer;text-align:left;min-height:56px;border-radius:12px}
+  .tick:hover{background:var(--soft)}
+  .box{width:26px;height:26px;border-radius:50%;border:2.5px solid #9fc8ad;flex:none;display:grid;place-items:center;transition:all .15s;background:#fff}
+  .box svg{opacity:0;transition:opacity .15s}
+  .txt{min-width:0;flex:1}
+  .ie{font-size:21px;width:26px;text-align:center;flex:none;margin-left:-2px}
+  .cart .ie{opacity:.5;filter:grayscale(.6)}
+  .nm{font-weight:650;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+  .q{display:inline-block;margin-left:6px;font-size:12.5px;font-weight:700;color:var(--acc-d);background:var(--acc-s);border-radius:7px;padding:1px 7px;vertical-align:1px;white-space:nowrap}
+  .nt{display:block;font-size:13px;color:var(--mut);margin-top:1px;overflow-wrap:anywhere}
+  .more{flex:none;width:46px;background:none;border:0;border-radius:12px;color:#8aa093;cursor:pointer;display:grid;place-items:center}
+  .more:hover{background:var(--soft);color:var(--ink)}
+  .it.pend{opacity:.55;pointer-events:none}
+  .it.flash .tick{animation:flash 1.2s}
+  @keyframes flash{0%,40%{background:#fff3b8}}
+  .cart{margin-top:6px;border-top:8px solid var(--bg);background:#fbfcfb;border-radius:0 0 18px 18px}
+  .ch{display:flex;align-items:center;gap:10px;padding:14px 16px 6px;flex-wrap:wrap}
+  .ch b{font-size:15px}
+  .ch .btn{margin-left:auto}
+  .cart .box{background:var(--acc);border-color:var(--acc)}
+  .cart .box svg{opacity:1}
+  .cart .nm{text-decoration:line-through;text-decoration-color:#9bb3a3;color:#7d8f83;font-weight:500}
+  .cart .q{background:#edf1ec;color:#7d8f83}
+  .cart .it{border-top-color:#eef2ee}
+  .empty{text-align:center;padding:34px 18px 38px;color:var(--mut)}
+  .empty .e{font-size:44px;line-height:1.2}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin:6px 0 2px}
+  /* trips */
+  .trips{display:flex;flex-direction:column;gap:6px}
+  details.trip{border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+  details.trip summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;min-height:46px}
+  details.trip summary::-webkit-details-marker{display:none}
+  .trip .te{font-size:20px}
+  .trip .tt{font-weight:700;font-size:14px}
+  .trip .ts{font-size:12.5px;color:var(--mut)}
+  .trip .tn{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--acc-d);white-space:nowrap}
+  .trip ul{margin:0;padding:0 12px 10px 44px;font-size:13.5px;color:#34463b;columns:2;column-gap:14px}
+  .trip li{break-inside:avoid;margin-bottom:2px}
+  /* share card */
+  .share p{font-size:13.5px;color:var(--mut);margin:0 0 12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--mut);flex:1 1 150px;min-width:0}
+  label.f input,label.f select,label.f textarea{border:1px solid #d5e1d4;border-radius:11px;padding:10px 12px;background:#fff;font-weight:400;color:var(--ink);min-height:46px;width:100%}
+  label.f textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(23,128,72,.15)}
+  form.add input:focus{box-shadow:none}
+  .demoLine{font-size:13px;color:var(--mut);margin:0 4px;text-align:center}
+  .linkbtn{background:none;border:0;padding:6px 2px;color:var(--acc-d);font-weight:700;cursor:pointer;text-decoration:underline;min-height:36px}
+  .okmsg{color:var(--acc-d);font-weight:700;font-size:14px;margin:10px 0 0}
+  .how{font-size:13px;color:var(--mut);margin:12px 0 0;padding:10px 12px;background:var(--soft);border-radius:10px}
+  /* modal */
+  .ov{position:fixed;inset:0;z-index:50;background:rgba(8,30,18,.45);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s}
+  .modal{background:#fff;border-radius:20px;width:100%;max-width:480px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:pop .18s}
+  .mh{display:flex;align-items:center;gap:10px;padding:14px 14px 10px 18px;position:sticky;top:0;background:#fff;z-index:1}
+  .mh h3{margin:0;font-size:19px;margin-right:auto}
+  .x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);width:44px;height:44px;border-radius:11px}
+  .x:hover{background:var(--soft)}
+  .mb{padding:4px 18px 8px;display:flex;flex-direction:column;gap:12px}
+  .mb>label.f,.mb>.row,.mb>div{flex:none}
+  .mf{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px 16px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff}
+  .mf .left{margin-right:auto}
+  .emojis{display:flex;flex-wrap:wrap;gap:6px}
+  .emojis button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+  .emojis button.on{border:2px solid var(--acc);background:var(--acc-s)}
+  /* toast + footer */
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:#16241b;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 32px);display:flex;gap:12px;align-items:center}
+  .toast.err{background:#8f1f1a}
+  .toast button{background:none;border:0;color:var(--lime);font-weight:800;cursor:pointer;min-height:32px}
+  footer{border-top:1px solid var(--line);padding:16px 16px calc(44px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{background:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;color:var(--mut);min-height:40px}
+  footer button:hover{background:#fff}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+  :focus-visible{outline:3px solid #8fd3a6;outline-offset:2px}
+  .mOnly{display:none}
+  @media (max-width:900px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .side .dOnly{display:none}
+    .mOnly{display:block}
+  }
+  @media (max-width:640px){
+    .hbar{padding:12px 14px 4px}
+    .brand h1{font-size:19px}
+    .logo{width:38px;height:38px;font-size:21px;border-radius:12px}
+    .lists{padding:8px 14px 14px}
+    main{padding:12px 14px 24px}
+    .lhead{padding:14px 12px 10px}
+    .lhead h2{font-size:19px}
+    .prog{margin:0 12px 4px}
+    .ah{padding:12px 12px 4px}
+    .it{margin:0 4px}
+    .banner{font-size:13px;padding:6px 8px 6px 10px;gap:6px}
+    .banner b{flex:1 1 100%}
+    .banner button{min-height:34px;padding:5px 9px;font-size:12.5px}
+    .ov{align-items:flex-end;padding:0}
+    .modal{border-radius:20px 20px 0 0;max-height:92vh}
+    label.f input,label.f select,label.f textarea{font-size:16px}
+    .trip ul{columns:1}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🛒</div>
+      <div><h1>Grocery List</h1><small><span class="dot off" id="dot"></span><span id="status">Connecting…</span></small></div>
+    </div>
+    <button class="hbtn" id="bSync" type="button" aria-label="Refresh the list" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg></button>
+    <button class="hbtn hidden" id="bShare" type="button" aria-label="Share this list with your household"><span aria-hidden="true">👪</span><span class="lbl">Share</span></button>
+  </div>
+  <nav class="lists" id="lists" aria-label="Your lists"></nav>
+</header>
+
+<main>
+  <div class="banner hidden" id="demo">
+    <b>👋 These are sample lists to try.</b>
+    <button type="button" id="bReset">Reset sample data</button>
+    <button type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="addwrap">
+        <form class="add" id="addForm" autocomplete="off">
+          <label for="addIn" style="position:absolute;left:-9999px">Add an item</label>
+          <input id="addIn" type="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="Add an item… e.g. 2 lb apples" maxlength="120">
+          <span class="guess hidden" id="guess"></span>
+          <button class="btn" type="submit" id="bAdd" aria-label="Add to the list">＋</button>
+          <div class="sugg hidden" id="sugg" role="listbox" aria-label="Suggestions"></div>
+        </form>
+      </div>
+      <div class="againM mOnly" id="againMWrap">
+        <div class="lbl"><b>Buy again</b><span>tap to add</span></div>
+        <div class="again" id="againM"></div>
+      </div>
+      <section class="card" id="listCard" aria-live="polite"></section>
+    </div>
+
+    <aside class="side">
+      <div class="card pad dOnly" id="againCard">
+        <h2>Buy again</h2>
+        <p class="sub">Your usual items. One tap puts them back on the list.</p>
+        <div class="again" id="againD"></div>
+      </div>
+      <div class="card pad share hidden" id="shareCard">
+        <h2>👪 Share this list with your household</h2>
+        <p>Invite your partner, roommates or kids. Everyone adds to the same lists from their own phone.</p>
+        <form class="row" id="inviteForm">
+          <label class="f">Their email<input id="inviteEmail" type="email" autocomplete="email" placeholder="partner@example.com" required></label>
+          <button class="btn" type="submit" id="bInvite">Invite</button>
+        </form>
+        <p class="okmsg hidden" id="inviteMsg" role="status"></p>
+      </div>
+      <div class="card pad">
+        <h2>Past trips</h2>
+        <p class="sub">Every time you clear the cart, the trip is saved here.</p>
+        <div class="trips" id="trips"></div>
+      </div>
+      <p class="demoLine">New here? <button type="button" class="linkbtn" id="bReset2">Load sample lists</button> to see how it works.</p>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<div id="modalRoot"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '7083dc3e-3b1f-4f0e-b321-a51104a9d507',
+  appName: 'Shared Grocery List',
+  locale: 'en'
+});
+const C = { lists: db.collection('lists'), items: db.collection('items'), trips: db.collection('trips') };
+const S = { lists: [], items: [], trips: [], cur: null, aisleOf: new Map(), lastLoad: 0 };
+
+/* ---------- aisles ---------- */
+const AISLES = [
+  ['produce', 'Produce', '🥦', '#e3f4d9'], ['bakery', 'Bakery', '🥖', '#f8ecd8'], ['dairy', 'Dairy & eggs', '🥛', '#e4eefa'],
+  ['meat', 'Meat & fish', '🥩', '#fbe3e1'], ['deli', 'Deli', '🧀', '#fdf1d2'], ['pantry', 'Pantry', '🥫', '#f3e9dc'],
+  ['snacks', 'Snacks', '🍿', '#fdead3'], ['frozen', 'Frozen', '🧊', '#dff2f8'], ['drinks', 'Drinks', '🧃', '#eee6fa'],
+  ['household', 'Household', '🧻', '#eaeef1'], ['personal', 'Personal care', '🧴', '#f8e5ef'], ['pharmacy', 'Pharmacy', '💊', '#e4f1ec'],
+  ['baby', 'Baby', '🍼', '#fdecef'], ['pets', 'Pets', '🐾', '#f1ebdc'], ['hardware', 'Hardware', '🔧', '#e8eaf0'], ['other', 'Other', '🛍️', '#eef0ec']
+];
+const AISLE = Object.fromEntries(AISLES.map(([k, name, e, tint], i) => [k, { k, name, e, tint, i }]));
+const WORDS = {
+  produce: 'apple,banana,avocado,lettuce,romaine,spinach,kale,arugula,tomato,onion,red onion,garlic,potato,sweet potato,carrot,celery,cucumber,pepper,bell pepper,jalapeno,broccoli,cauliflower,zucchini,squash,mushroom,lemon,lime,orange,clementine,grape,strawberry,blueberry,raspberry,blackberry,berry,peach,pear,plum,mango,pineapple,watermelon,melon,cantaloupe,cherry,kiwi,cilantro,parsley,basil,mint,ginger,green bean,asparagus,cabbage,salad,herb,scallion,green onion,shallot,fruit,veggie,beet,radish,brussels sprout,eggplant,corn,leek,dill,rosemary,thyme,sprout,pomegranate,grapefruit,nectarine',
+  bakery: 'bread,bagel,baguette,tortilla,bun,roll,croissant,muffin,sourdough,pita,english muffin,cake,donut,naan,brioche,loaf,cupcake,pie',
+  dairy: 'milk,butter,cheese,cheddar,mozzarella,parmesan,feta,yogurt,cream,sour cream,half and half,cream cheese,egg,oat milk,almond milk,cottage cheese,whipped cream,creamer,ricotta,string cheese,kefir,ghee',
+  meat: 'chicken,chicken breast,chicken thigh,beef,ground beef,steak,pork,pork chop,bacon,sausage,turkey,ground turkey,ham,salmon,shrimp,fish,cod,tilapia,lamb,rib,hot dog,meatball,brisket,scallop,crab',
+  deli: 'deli,salami,prosciutto,hummus,rotisserie chicken,sliced turkey,pepperoni,deli meat,olive,guacamole',
+  pantry: 'rice,pasta,spaghetti,penne,macaroni,flour,sugar,brown sugar,salt,black pepper,oil,olive oil,vinegar,cereal,oat,oatmeal,peanut butter,jam,jelly,honey,maple syrup,syrup,bean,black bean,chickpea,canned tomato,tomato sauce,pasta sauce,marinara,soup,broth,stock,tuna,coffee,tea,spice,cinnamon,paprika,cumin,baking soda,baking powder,vanilla,ketchup,mustard,mayo,mayonnaise,salsa,soy sauce,hot sauce,noodle,ramen,quinoa,lentil,nut,almond,walnut,pecan,granola,cocoa,chocolate chip,bread crumb,coconut milk,mac and cheese,pancake mix,raisin,dressing,bbq sauce,sriracha',
+  snacks: 'chip,tortilla chip,cracker,pretzel,popcorn,cookie,chocolate,candy,granola bar,trail mix,goldfish,snack,fruit snack,gummy,jerky',
+  frozen: 'frozen,ice cream,pizza,frozen pizza,waffle,ice,popsicle,frozen pea,frozen berry,tater tot,fries,dumpling,gelato',
+  drinks: 'water,sparkling water,seltzer,la croix,soda,juice,orange juice,apple juice,wine,beer,kombucha,coke,lemonade,gatorade,sports drink,coconut water,cold brew',
+  household: 'paper towel,toilet paper,trash bag,garbage bag,dish soap,dishwasher pod,dishwasher detergent,detergent,laundry detergent,sponge,aluminum foil,foil,plastic wrap,zip bag,ziploc,napkin,battery,cleaner,bleach,lysol,wipe,disinfecting wipe,fabric softener,dryer sheet,paper plate,candle,parchment paper',
+  personal: 'shampoo,conditioner,toothpaste,toothbrush,deodorant,soap,hand soap,body wash,razor,lotion,sunscreen,floss,tissue,kleenex,cotton,makeup,mouthwash,lip balm,face wash',
+  pharmacy: 'vitamin,ibuprofen,advil,tylenol,acetaminophen,allergy,claritin,zyrtec,band aid,bandage,cough drop,cough syrup,medicine,prescription,thermometer,melatonin,antacid,first aid',
+  baby: 'diaper,baby wipe,formula,baby food,pacifier',
+  pets: 'dog food,cat food,cat litter,litter,dog treat,cat treat,treat,pet food,poop bag',
+  hardware: 'screw,nail,hammer,drill,paint,tape,duct tape,painter tape,hook,light bulb,bulb,extension cord,glue,sandpaper,air filter,filter,hose,mulch,potting soil,soil,wd 40,zip tie,caulk,brush,smoke detector,outlet,anchor,plant,seed,fertilizer,ice melt,salt for ice'
+};
+const DICT = {};
+for (const [k, list] of Object.entries(WORDS)) list.split(',').forEach(w => { DICT[w.trim()] = k; });
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const variants = w => [...new Set([w, w.replace(/ies$/, 'y'), w.replace(/oes$/, 'o'), w.replace(/es$/, ''), w.replace(/s$/, '')])];
+function guessAisle(name) {
+  const n = norm(name);
+  if (!n) return 'other';
+  if (S.aisleOf.has(n)) return S.aisleOf.get(n);
+  if (/\bfrozen\b/.test(n)) return 'frozen';
+  const w = n.split(' ');
+  for (let len = Math.min(3, w.length); len >= 1; len--) {
+    for (let i = w.length - len; i >= 0; i--) {   // last words first: "chicken broth" is broth
+      const head = w.slice(i, i + len - 1).join(' '), last = w[i + len - 1];
+      for (const v of variants(last)) { const p = (head ? head + ' ' : '') + v; if (DICT[p]) return DICT[p]; }
+    }
+  }
+  return 'other';
+}
+
+const EMO = {};
+('banana:🍌,avocado:🥑,apple:🍎,strawberry:🍓,lemon:🍋,lime:🍋,carrot:🥕,tomato:🍅,cucumber:🥒,broccoli:🥦,onion:🧅,garlic:🧄,potato:🥔,corn:🌽,pepper:🫑,'
+ + 'grape:🍇,blueberry:🫐,mango:🥭,pineapple:🍍,peach:🍑,cherry:🍒,watermelon:🍉,melon:🍈,orange:🍊,clementine:🍊,pear:🍐,kiwi:🥝,spinach:🥬,lettuce:🥬,kale:🥬,cilantro:🌿,'
+ + 'basil:🌿,parsley:🌿,mushroom:🍄,coconut:🥥,milk:🥛,egg:🥚,cheese:🧀,cheddar:🧀,mozzarella:🧀,butter:🧈,bread:🍞,sourdough:🍞,bagel:🥯,croissant:🥐,baguette:🥖,tortilla:🫓,'
+ + 'pita:🫓,chicken:🍗,beef:🥩,steak:🥩,turkey:🦃,bacon:🥓,salmon:🐟,fish:🐟,cod:🐟,shrimp:🦐,rice:🍚,pasta:🍝,penne:🍝,spaghetti:🍝,marinara:🍅,coffee:☕,tea:🍵,honey:🍯,'
+ + 'ice cream:🍨,pizza:🍕,waffle:🧇,cookie:🍪,chocolate:🍫,popcorn:🍿,chip:🥔,tortilla chip:🌽,hummus:🫘,wine:🍷,beer:🍺,juice:🧃,water:💧,salt:🧂,olive oil:🫒,oil:🫒,bean:🫘,peanut butter:🥜,nut:🥜,'
+ + 'yogurt:🥣,cereal:🥣,oat:🥣,salsa:🌶️,jalapeno:🌶️,hot sauce:🌶️,candy:🍬,cake:🍰,soup:🍲,broth:🍲,sandwich:🥪,balloon:🎈,flower:💐,'
+ + 'paper towel:🧻,toilet paper:🧻,battery:🔋,light bulb:💡,bulb:💡,soap:🧼,dish soap:🧼,sponge:🧽,toothpaste:🪥,toothbrush:🪥,diaper:🧷,dog food:🐶,cat food:🐱,'
+ + 'cat litter:🐱,soil:🪴,potting soil:🪴,plant:🪴,filter:🌬️,air filter:🌬️,candle:🕯️,trash bag:🗑️,detergent:🧺,laundry detergent:🧺,dishwasher pod:🫧,sparkling water:🫧,seltzer:🫧')
+  .split(',').forEach(x => { const [k, e] = x.split(':'); EMO[k] = e; });
+function itemEmoji(name, aisle) {
+  const w = norm(name).split(' ');
+  for (let len = Math.min(2, w.length); len >= 1; len--) for (let i = w.length - len; i >= 0; i--) {
+    const head = w.slice(i, i + len - 1).join(' ');
+    for (const v of variants(w[i + len - 1])) { const p = (head ? head + ' ' : '') + v; if (EMO[p]) return EMO[p]; }
+  }
+  return (AISLE[aisle] || AISLE.other).e;
+}
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+const fdate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function tripWhen(s) {
+  const d = new Date(s + 'T12:00:00'), diff = Math.round((new Date(today() + 'T12:00:00') - d) / 864e5);
+  const label = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff < 7 ? `${diff} days ago` : `${WD[d.getDay()]} ${fdate(s).slice(0, 5)}`;
+  return label;
+}
+const UNITS = ['', 'lb', 'oz', 'kg', 'g', 'gal', 'qt', 'L', 'pack', 'bag', 'box', 'can', 'jar', 'bottle', 'bunch', 'dozen', 'case', 'tub', 'loaf', 'roll'];
+const fmtQty = q => { const n = Number(q) || 0; return n % 1 ? String(+n.toFixed(2)) : String(n); };
+const PLURAL = { can: 'cans', box: 'boxes', bag: 'bags', pack: 'packs', jar: 'jars', bottle: 'bottles', bunch: 'bunches', case: 'cases', tub: 'tubs', loaf: 'loaves', roll: 'rolls' };
+const qtyLabel = d => { const q = Number(d.qty) || 1; return d.unit ? `${fmtQty(q)} ${q > 1 && PLURAL[d.unit] || d.unit}` : q !== 1 ? `×${fmtQty(q)}` : ''; };
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const L = id => S.lists.find(l => l.id === id);
+const I = id => S.items.find(r => r.id === id);
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const DOTS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+
+/* Parse "2 lb chicken thighs", "milk x2", "1/2 gal oat milk", "6 eggs" */
+function parseEntry(text) {
+  let s = text.trim().replace(/\s+/g, ' '), qty = 1, unit = '';
+  const unitRe = '(lbs?|pounds?|oz|ounces?|kg|g|gal|gallons?|qt|quarts?|l|liters?|packs?|bags?|box(?:es)?|cans?|jars?|bottles?|bunch(?:es)?|dozen|cases?|tubs?|loaf|loaves|rolls?)';
+  const num = '(\\d+(?:[.,]\\d+)?|\\d+\\/\\d+|½|¼)';
+  let m = s.match(new RegExp(`^${num}\\s*${unitRe}\\b\\.?\\s*(?:of\\s+)?(.+)$`, 'i'));
+  if (m) { qty = toNum(m[1]); unit = normUnit(m[2]); s = m[3]; }
+  else if ((m = s.match(new RegExp(`^${num}\\s*x?\\s+(.+)$`, 'i')))) { qty = toNum(m[1]); s = m[2]; }
+  else if ((m = s.match(/^(.+?)\s*(?:x\s*(\d+)|(\d+)\s*x)$/i))) { s = m[1]; qty = toNum(m[2] || m[3]); }
+  return { name: cap(s.trim()), qty: qty > 0 && qty < 10000 ? qty : 1, unit };
+}
+function toNum(v) { if (v === '½') return 0.5; if (v === '¼') return 0.25; if (v.includes('/')) { const [a, b] = v.split('/'); return +b ? +a / +b : 1; } return parseFloat(v.replace(',', '.')) || 1; }
+function normUnit(u) {
+  u = u.toLowerCase();
+  const map = { lbs: 'lb', pound: 'lb', pounds: 'lb', ounce: 'oz', ounces: 'oz', gallon: 'gal', gallons: 'gal', quart: 'qt', quarts: 'qt', l: 'L', liter: 'L', liters: 'L', packs: 'pack', bags: 'bag', boxes: 'box', cans: 'can', jars: 'jar', bottles: 'bottle', bunches: 'bunch', cases: 'case', tubs: 'tub', loaves: 'loaf', rolls: 'roll' };
+  return map[u] || u;
+}
+
+/* ---------- toast + errors (401 / 403 / 404 / 409 / 429) ---------- */
+let toastT;
+function toast(msg, isErr, action) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : ''); t.setAttribute('role', 'status');
+  t.innerHTML = `<span>${esc(msg)}</span>`;
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = () => { t.remove(); action.fn(); }; t.appendChild(b); }
+  document.body.appendChild(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), isErr ? 6000 : 3200);
+}
+let pausedUntil = 0;
+async function handleErr(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('Someone changed this on another phone. I reloaded the list, please try again.', true); await loadAll().catch(() => {}); }
+  else if (st === 404) { toast('That was already removed on another phone. List refreshed.', true); await loadAll().catch(() => {}); }
+  else if (st === 429) {
+    const secs = Number(e.details && e.details.retryAfter) || 30;
+    pausedUntil = Date.now() + secs * 1000;
+    toast(`Too many changes in a row. Please wait ${secs} seconds and try again.`, true);
+  }
+  else if (st === 401) {
+    toast('Your session expired. Please confirm your email again.', true);
+    db.disconnect();
+    try { await db.ready(); await loadAll(); } catch (_) {}
+  }
+  else if (st === 403) toast('You do not have access to this list.', true);
+  else { console.warn(e); toast('Could not save. Check your connection and try again.', true); await loadAll().catch(() => {}); }
+}
+let writing = 0;
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return; }
+  if (btn) btn.disabled = true;
+  writing++;
+  try { return await fn(); } catch (e) { await handleErr(e); } finally { writing--; if (btn) btn.disabled = false; }
+}
+/* Writes to one item run one after another, each with the latest version. */
+const queues = new Map();
+function queued(id, fn) {
+  const p = (queues.get(id) || Promise.resolve()).then(fn);
+  queues.set(id, p.catch(() => {}));
+  return p;
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [lists, items, trips] = await Promise.all([C.lists.listAll(), C.items.listAll(), C.trips.listAll()]);
+  S.lists = lists.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0) || a.createdAt.localeCompare(b.createdAt));
+  S.items = items; S.trips = trips.sort((a, b) => (b.data.date || '').localeCompare(a.data.date || '') || b.createdAt.localeCompare(a.createdAt));
+  S.aisleOf = new Map();
+  for (const t of [...S.trips].reverse()) for (const it of t.data.items || []) if (it.aisle) S.aisleOf.set(norm(it.name), it.aisle);
+  for (const r of S.items) if (r.data.aisle) S.aisleOf.set(norm(r.data.name), r.data.aisle);
+  if (!L(S.cur)) S.cur = S.lists[0] ? S.lists[0].id : null;
+  S.lastLoad = Date.now();
+  setStatus('connected');
+  render();
+}
+/* No live updates in iavica: reload when the app comes back to the screen, and every minute while it is open. */
+async function refresh(force) {
+  if (!db.isConnected() || document.hidden || writing || pendingIds.size || Date.now() < pausedUntil) return;
+  if ($('modalRoot').children.length) return;
+  if (!force && Date.now() - S.lastLoad < 15000) return;
+  try { await loadAll(); } catch (e) { if (e && (e.status === 429 || e.status === 401)) await handleErr(e); }
+}
+const pendingIds = new Set();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('focus', () => refresh());
+setInterval(() => refresh(), 60000);
+let lastManual = 0;
+$('bSync').onclick = async () => {
+  if (Date.now() - lastManual < 4000) return;
+  lastManual = Date.now();
+  $('status').textContent = 'Refreshing…';
+  await refresh(true);
+  setStatus(db.isConnected() ? 'connected' : 'error');
+};
+
+/* ---------- sample data ---------- */
+const SAMPLE_LISTS = [
+  { name: 'Groceries', emoji: '🛒' }, { name: 'Costco', emoji: '📦' }, { name: 'Hardware store', emoji: '🔨' }
+];
+// [list, name, qty, unit, note, checked, addedDaysAgo]
+const SAMPLE_ITEMS = [
+  [0, 'Bananas', 1, 'bunch', '', 0, 1], [0, 'Avocados', 3, '', 'Ripe ones for Friday guac', 0, 0], [0, 'Baby spinach', 1, 'bag', '', 0, 2],
+  [0, 'Strawberries', 2, 'box', '', 0, 0], [0, 'Yellow onions', 2, 'lb', '', 0, 3], [0, 'Lemons', 4, '', '', 0, 1], [0, 'Cilantro', 1, 'bunch', '', 0, 0],
+  [0, 'Sourdough bread', 1, 'loaf', 'Sliced, from the bakery counter', 0, 1], [0, 'Flour tortillas', 1, 'pack', 'Taco night', 0, 0],
+  [0, 'Whole milk', 1, 'gal', '', 0, 0], [0, 'Eggs', 1, 'dozen', 'Large, cage-free', 0, 2], [0, 'Greek yogurt', 2, 'tub', 'Plain, not vanilla', 0, 1],
+  [0, 'Shredded cheddar', 1, 'bag', '', 0, 0], [0, 'Chicken thighs', 2, 'lb', 'Boneless, skinless', 0, 1], [0, 'Salmon fillets', 1, 'lb', '', 0, 3],
+  [0, 'Black beans', 2, 'can', '', 0, 2], [0, 'Peanut butter', 1, 'jar', 'Crunchy!', 0, 4], [0, 'Mint chip ice cream', 1, '', '', 0, 0],
+  [0, 'Paper towels', 1, 'pack', '', 0, 5],
+  [0, 'Honeycrisp apples', 6, '', '', 1, 2], [0, 'Butter', 1, 'box', 'Unsalted', 1, 3], [0, 'Penne', 2, 'box', '', 1, 1], [0, 'Orange juice', 1, 'bottle', 'No pulp', 1, 1],
+  [1, 'Olive oil', 1, 'bottle', 'The 2 L one', 0, 6], [1, 'Toilet paper', 1, 'pack', '', 0, 4], [1, 'Coffee beans', 2, 'bag', 'Kirkland Colombian', 0, 2],
+  [1, 'Sparkling water', 2, 'case', 'Lime + grapefruit', 0, 3], [1, 'Dishwasher pods', 1, 'box', '', 0, 8],
+  [2, 'Air filter', 2, '', '20x25x1 for the furnace', 0, 9], [2, 'LED light bulbs', 4, '', 'Warm white, 60 W equivalent', 0, 5], [2, 'Potting soil', 1, 'bag', '', 0, 2]
+];
+// Usual items for past trips: [name, qty, unit, aisle]
+// [name, qty, unit, aisle, how many of the 7 trips it was in]
+const POOL = [
+  ['Bananas', 1, 'bunch', 'produce', 7], ['Whole milk', 1, 'gal', 'dairy', 7], ['Eggs', 1, 'dozen', 'dairy', 6], ['Baby carrots', 1, 'bag', 'produce', 6],
+  ['Greek yogurt', 2, 'tub', 'dairy', 5], ['Sourdough bread', 1, 'loaf', 'bakery', 5], ['Honeycrisp apples', 6, '', 'produce', 5], ['Grape tomatoes', 1, 'box', 'produce', 4],
+  ['Ground beef', 1, 'lb', 'meat', 3], ['Cucumbers', 2, '', 'produce', 4], ['Bagels', 1, 'pack', 'bakery', 5], ['Cream cheese', 1, 'tub', 'dairy', 3],
+  ['Marinara sauce', 1, 'jar', 'pantry', 2], ['Broccoli', 2, '', 'produce', 4], ['Oat milk', 1, 'bottle', 'dairy', 3], ['Frozen waffles', 1, 'box', 'frozen', 2],
+  ['Tortilla chips', 1, 'bag', 'snacks', 3], ['Salsa', 1, 'jar', 'pantry', 2], ['Rotisserie chicken', 1, '', 'deli', 3], ['Dish soap', 1, 'bottle', 'household', 1],
+  ['Jasmine rice', 1, 'bag', 'pantry', 2], ['Blueberries', 1, 'box', 'produce', 6], ['Chicken thighs', 2, 'lb', 'meat', 4], ['Butter', 1, 'box', 'dairy', 2],
+  ['Bell peppers', 3, '', 'produce', 3], ['Coffee beans', 1, 'bag', 'pantry', 2], ['Sparkling water', 1, 'case', 'drinks', 2], ['Hummus', 1, 'tub', 'deli', 3]
+];
+const TRIP_DAYS = [3, 7, 10, 14, 18, 21, 28];
+function tripItems(t) {
+  return POOL.filter(([, , , , f], i) => (t + i * 3) % 7 < f).map(([name, qty, unit, aisle]) => ({ name, qty, unit, aisle }));
+}
+async function seed(run) {
+  const listRecs = [];
+  for (let i = 0; i < SAMPLE_LISTS.length; i++) {
+    const s = SAMPLE_LISTS[i];
+    const have = S.lists.find(l => norm(l.data.name) === norm(s.name));
+    listRecs.push(have || await C.lists.add({ ...s, order: i, sample: true }, { idempotencyKey: `sample:${run}:list:${i}` }));
+  }
+  for (let i = 0; i < SAMPLE_ITEMS.length; i++) {
+    const [li, name, qty, unit, note, checked, ago] = SAMPLE_ITEMS[i];
+    await C.items.add({
+      listId: listRecs[li].id, name, qty, unit, note, aisle: guessAisle(name), checked: !!checked,
+      checkedAt: checked ? `${today()}T1${i % 10}:00:00.000Z` : '', addedAt: `${daysAgo(ago)}T12:${String(10 + i).padStart(2, '0')}:00.000Z`, sample: true
+    }, { idempotencyKey: `sample:${run}:item:${i}` });
+  }
+  for (let t = 0; t < TRIP_DAYS.length; t++) {
+    await C.trips.add({ listId: listRecs[0].id, listName: 'Groceries', date: daysAgo(TRIP_DAYS[t]), items: tripItems(t), sample: true }, { idempotencyKey: `sample:${run}:trip:${t}` });
+  }
+  await C.trips.add({
+    listId: listRecs[1].id, listName: 'Costco', date: daysAgo(24), sample: true,
+    items: [['Olive oil', 1, 'bottle', 'pantry'], ['Toilet paper', 1, 'pack', 'household'], ['Coffee beans', 2, 'bag', 'pantry'], ['Rotisserie chicken', 1, '', 'deli'], ['Sparkling water', 2, 'case', 'drinks'], ['Blueberries', 1, 'box', 'produce'], ['Laundry detergent', 1, 'bottle', 'household']].map(([name, qty, unit, aisle]) => ({ name, qty, unit, aisle }))
+  }, { idempotencyKey: `sample:${run}:trip:costco` });
+  if (!S.cur || !L(S.cur)) S.cur = listRecs[0].id;
+}
+async function removeSample() {
+  for (const r of S.items.filter(r => r.data.sample)) await C.items.remove(r.id, { version: r.version });
+  for (const r of S.trips.filter(r => r.data.sample)) await C.trips.remove(r.id, { version: r.version });
+  for (const l of S.lists.filter(l => l.data.sample)) {
+    const own = S.items.some(r => r.data.listId === l.id && !r.data.sample);
+    if (own) await C.lists.update(l.id, { ...l.data, sample: false }, { version: l.version });   // keep lists that hold your own items
+    else await C.lists.remove(l.id, { version: l.version });
+  }
+}
+async function ensureList() {
+  if (S.lists.length) return;
+  await C.lists.add({ name: 'Groceries', emoji: '🛒', order: 0 }, { idempotencyKey: 'list:default' });
+}
+const resetSample = e => act(e.currentTarget, async () => {
+  if (!confirm('Load fresh sample lists? Old sample items are replaced. Items you added yourself stay.')) return;
+  await removeSample(); await loadAll();
+  await seed('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  await loadAll(); toast('Sample lists loaded.');
+});
+$('bReset').onclick = resetSample; $('bReset2').onclick = resetSample;
+$('bClear').onclick = e => act(e.currentTarget, async () => {
+  if (!confirm('Delete all sample lists, items and trips? Anything you added yourself stays.')) return;
+  await removeSample(); await loadAll(); await ensureList(); await loadAll();
+  toast('Sample data deleted. Your list is ready.');
+});
+
+/* ---------- render ---------- */
+function render() {
+  const hasSample = [...S.lists, ...S.items, ...S.trips].some(r => r.data.sample);
+  $('demo').classList.toggle('hidden', !hasSample);
+  $('bReset2').parentElement.classList.toggle('hidden', hasSample);
+  renderLists(); renderList(); renderAgain(); renderTrips();
+}
+function renderLists() {
+  $('lists').innerHTML = S.lists.map(l => {
+    const n = S.items.filter(r => r.data.listId === l.id && !r.data.checked).length, on = l.id === S.cur;
+    return `<button type="button" class="lchip${on ? ' on' : ''}" data-list="${l.id}" aria-pressed="${on}"><span aria-hidden="true">${esc(l.data.emoji || '🛒')}</span>${esc(l.data.name)}<span class="n">${n}</span></button>`;
+  }).join('') + `<button type="button" class="lchip add" id="bNewList">＋ New list</button>`;
+}
+function itemRow(r, pend) {
+  const d = r.data, q = qtyLabel(d);
+  return `<li class="it${pend ? ' pend' : ''}" data-row="${r.id}"><button type="button" class="tick" data-tog="${r.id}" aria-pressed="${!!d.checked}" aria-label="${d.checked ? 'Put back on the list' : 'Check off'}: ${esc(d.name)}"><span class="box">${CHECK}</span><span class="ie" aria-hidden="true">${itemEmoji(d.name, d.aisle)}</span>
+    <span class="txt"><span class="nm">${esc(d.name)}</span>${q ? `<span class="q">${esc(q)}</span>` : ''}${d.note ? `<span class="nt">${esc(d.note)}</span>` : ''}</span></button>
+    <button type="button" class="more" data-edit="${r.id}" aria-label="Edit ${esc(d.name)}">${DOTS}</button></li>`;
+}
+function renderList() {
+  const l = L(S.cur), box = $('listCard');
+  if (!l) { box.innerHTML = `<div class="empty"><div class="e">🧺</div><b>No lists yet</b>Create your first list with “New list”.</div>`; return; }
+  const all = S.items.filter(r => r.data.listId === l.id);
+  const todo = all.filter(r => !r.data.checked), done = all.filter(r => r.data.checked).sort((a, b) => (b.data.checkedAt || '').localeCompare(a.data.checkedAt || ''));
+  const pct = all.length ? Math.round(done.length / all.length * 100) : 0;
+  let h = `<div class="lhead"><div class="le" aria-hidden="true">${esc(l.data.emoji || '🛒')}</div><div style="min-width:0"><h2>${esc(l.data.name)}</h2>
+    <div class="meta" id="listMeta">${todo.length} to buy${done.length ? ` · ${done.length} in the cart` : ''}</div></div>
+    <div class="tools"><button type="button" class="btn ghost sm" id="bEditList" aria-label="Edit list ${esc(l.data.name)}">Edit list</button></div></div>
+    <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+  if (!todo.length && !done.length) h += `<div class="empty"><div class="e">🧺</div><b>This list is empty</b>Type an item above and press Enter, or tap one of your usual items.</div>`;
+  else if (!todo.length) h += `<div class="empty"><div class="e">🎉</div><b>Everything is in the cart!</b>Clear the cart when you're done shopping.</div>`;
+  const groups = {};
+  for (const r of todo) (groups[r.data.aisle && AISLE[r.data.aisle] ? r.data.aisle : 'other'] ||= []).push(r);
+  for (const a of AISLES.map(x => x[0]).filter(k => groups[k])) {
+    const A = AISLE[a], rows = groups[a].sort((x, y) => x.data.name.localeCompare(y.data.name));
+    h += `<div class="aisle" data-aisle="${a}"><div class="ah"><span class="ae" style="background:${A.tint}" aria-hidden="true">${A.e}</span>${esc(A.name)} <span class="an">${rows.length}</span></div>
+      <ul class="items">${rows.map(r => itemRow(r, pendingIds.has(r.id))).join('')}</ul></div>`;
+  }
+  if (done.length) h += `<div class="cart" id="cart"><div class="ch"><b>🛒 In the cart · ${done.length}</b><button type="button" class="btn sm" id="bClearCart">Clear checked</button></div>
+      <ul class="items">${done.map(r => itemRow(r, pendingIds.has(r.id))).join('')}</ul><div style="height:8px"></div></div>`;
+  box.innerHTML = h;
+}
+function usual() {
+  const map = new Map();
+  const mine = S.trips.filter(t => t.data.listId === S.cur), src = mine.length ? mine : S.trips;
+  for (const t of [...src].reverse()) for (const it of t.data.items || []) {
+    const k = norm(it.name); if (!k) continue;
+    const e = map.get(k) || { count: 0 };
+    map.set(k, { ...it, count: e.count + 1, last: t.data.date });
+  }
+  const onList = new Set(S.items.filter(r => r.data.listId === S.cur).map(r => norm(r.data.name)));
+  return [...map.entries()].filter(([k]) => !onList.has(k)).map(([, v]) => v)
+    .sort((a, b) => b.count - a.count || (b.last || '').localeCompare(a.last || '') || a.name.localeCompare(b.name)).slice(0, 16);
+}
+function renderAgain() {
+  const u = usual();
+  const html = u.length ? u.map(x => `<button type="button" class="achip" data-again="${esc(x.name)}" aria-label="Add ${esc(x.name)}"><span class="e" aria-hidden="true">${itemEmoji(x.name, x.aisle)}</span>${esc(x.name)}${x.count > 1 ? `<span class="c">${x.count}×</span>` : ''}</button>`).join('')
+    : `<p class="sub" style="margin:0">Items you buy show up here after your first trip.</p>`;
+  $('againD').innerHTML = html;
+  $('againM').innerHTML = u.length ? html : '';
+  $('againMWrap').classList.toggle('hidden', !u.length);
+  S.usual = u;
+}
+function renderTrips() {
+  const t = S.trips.slice(0, 8);
+  $('trips').innerHTML = t.length ? t.map(r => {
+    const d = r.data, l = L(d.listId), its = d.items || [];
+    return `<details class="trip"><summary><span class="te" aria-hidden="true">${esc(l ? l.data.emoji : '🛍️')}</span><span><span class="tt">${esc(tripWhen(d.date))}</span><br><span class="ts">${esc(l ? l.data.name : d.listName || 'List')} · ${fdate(d.date)}</span></span><span class="tn">${its.length} item${its.length === 1 ? '' : 's'}</span></summary>
+      <ul>${its.map(i => `<li>${esc(i.name)}${qtyLabel(i) ? ` <span style="color:var(--mut)">${esc(qtyLabel(i))}</span>` : ''}</li>`).join('')}</ul></details>`;
+  }).join('') : `<p class="sub" style="margin:0">No trips yet. Check items off at the store, then tap “Clear checked”.</p>`;
+}
+
+/* ---------- actions ---------- */
+let tmpSeq = 0;
+async function addItem(entry, opts = {}) {
+  if (!S.cur) { toast('Create a list first.', true); return; }
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return; }
+  const k = norm(entry.name);
+  if (!k) return;
+  const same = S.items.find(r => r.data.listId === S.cur && norm(r.data.name) === k);
+  if (same && !same.data.checked) { flash(same.id); toast(`${same.data.name} is already on the list.`); return; }
+  if (same && same.data.checked) { await toggle(same.id); toast(`${same.data.name} is back on the list.`); return; }
+  const data = { listId: S.cur, name: entry.name, qty: entry.qty || 1, unit: entry.unit || '', note: entry.note || '', aisle: entry.aisle || guessAisle(entry.name), checked: false, checkedAt: '', addedAt: new Date().toISOString() };
+  const tmp = { id: 'tmp' + (++tmpSeq), data, version: 0, createdAt: data.addedAt, updatedAt: data.addedAt };
+  S.items.push(tmp); pendingIds.add(tmp.id); render();
+  writing++;
+  try {
+    const rec = await C.items.add(data);
+    const i = S.items.indexOf(tmp); if (i >= 0) S.items[i] = rec; else S.items.push(rec);
+    S.aisleOf.set(k, data.aisle);
+    pendingIds.delete(tmp.id); render(); flash(rec.id);
+  } catch (e) {
+    S.items = S.items.filter(r => r !== tmp); pendingIds.delete(tmp.id); render();
+    await handleErr(e);
+  } finally { writing--; }
+}
+function flash(id) {
+  const el = document.querySelector(`[data-row="${id}"]`);
+  if (!el) return;
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  const r = el.getBoundingClientRect();
+  if (r.top < 120 || r.bottom > innerHeight) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+async function saveItem(id, changes) {
+  const rec = I(id); if (!rec) return;
+  Object.assign(rec.data, changes); render();      // show it at once, then save
+  writing++;
+  try {
+    await queued(id, async () => {
+      const cur = I(id); if (!cur) return;
+      const saved = await C.items.update(id, cur.data, { version: cur.version });
+      cur.version = saved.version; cur.updatedAt = saved.updatedAt;
+    });
+  } catch (e) { await handleErr(e); }
+  finally { writing--; if (!writing) queues.clear(); }
+}
+function toggle(id) {
+  const r = I(id); if (!r || pendingIds.has(id)) return;
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return; }
+  const checked = !r.data.checked;
+  return saveItem(id, { checked, checkedAt: checked ? new Date().toISOString() : '' });
+}
+async function deleteItem(id) {
+  const r = I(id); if (!r) return;
+  await act(null, async () => {
+    await queued(id, async () => { const cur = I(id); if (cur) await C.items.remove(id, { version: cur.version }); });
+    S.items = S.items.filter(x => x.id !== id); render();
+  });
+  queues.delete(id);
+}
+async function clearCart(btn) {
+  const l = L(S.cur); if (!l) return;
+  const done = S.items.filter(r => r.data.listId === l.id && r.data.checked);
+  if (!done.length) return;
+  if (!confirm(`Clear ${done.length} item${done.length === 1 ? '' : 's'} from the cart? They are saved in Past trips, so you can add them again with one tap.`)) return;
+  await act(btn, async () => {
+    const items = done.map(r => ({ name: r.data.name, qty: Number(r.data.qty) || 1, unit: r.data.unit || '', aisle: r.data.aisle || 'other' })).sort((a, b) => a.name.localeCompare(b.name));
+    const key = `trip:${l.id}:${today()}:${hash(done.map(r => r.id).sort().join(','))}`;
+    await C.trips.add({ listId: l.id, listName: l.data.name, date: today(), items }, { idempotencyKey: key });
+    for (const r of done) {
+      try { await C.items.remove(r.id, { version: r.version }); }
+      catch (e) { if (e.status !== 404) throw e; }    // already cleared on another phone
+    }
+    await loadAll();
+    toast(`Nice shopping! ${done.length} item${done.length === 1 ? '' : 's'} saved to Past trips.`);
+  });
+}
+
+/* ---------- events ---------- */
+$('lists').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'bNewList') return listModal(null);
+  if (b.dataset.list) { S.cur = b.dataset.list; render(); b.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+};
+$('listCard').onclick = e => {
+  const t = e.target.closest('[data-tog]'); if (t) return toggle(t.dataset.tog);
+  const ed = e.target.closest('[data-edit]'); if (ed) return itemModal(ed.dataset.edit);
+  if (e.target.closest('#bEditList')) return listModal(S.cur);
+  if (e.target.closest('#bClearCart')) return clearCart(e.target.closest('#bClearCart'));
+};
+const onAgain = e => {
+  const b = e.target.closest('[data-again]'); if (!b) return;
+  const x = (S.usual || []).find(u => u.name === b.dataset.again); if (!x) return;
+  addItem({ name: x.name, qty: x.qty, unit: x.unit, aisle: x.aisle });
+};
+$('againD').onclick = onAgain; $('againM').onclick = onAgain;
+
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('addIn').value.trim(); if (!v) { $('addIn').focus(); return; }
+  $('addIn').value = ''; updateGuess();
+  addItem(parseEntry(v));
+  $('addIn').focus();
+};
+function updateGuess() {
+  const v = $('addIn').value.trim(), g = $('guess');
+  if (!v) { g.classList.add('hidden'); $('sugg').classList.add('hidden'); return; }
+  const p = parseEntry(v), a = AISLE[guessAisle(p.name)];
+  g.textContent = `${a.e} ${a.name}`; g.classList.toggle('hidden', a.k === 'other');
+  const k = norm(p.name);
+  const seen = new Set(S.items.filter(r => r.data.listId === S.cur && !r.data.checked).map(r => norm(r.data.name)));
+  const pool = new Map();
+  for (const t of S.trips) for (const it of t.data.items || []) { const n = norm(it.name); if (!pool.has(n)) pool.set(n, it); }
+  const hits = k.length < 2 ? [] : [...pool.entries()].filter(([n]) => n !== k && !seen.has(n) && (n.startsWith(k) || n.split(' ').some(w => w.startsWith(k)))).slice(0, 4);
+  $('sugg').innerHTML = hits.map(([, it]) => `<button type="button" data-sug="${esc(it.name)}" role="option"><span class="e" aria-hidden="true">${itemEmoji(it.name, it.aisle)}</span><span>${esc(it.name)}</span><span class="m">${esc(qtyLabel(it))}</span></button>`).join('');
+  $('sugg').classList.toggle('hidden', !hits.length);
+  S.sugg = new Map(hits.map(([, it]) => [it.name, it]));
+}
+$('addIn').addEventListener('input', updateGuess);
+$('addIn').addEventListener('blur', () => setTimeout(() => $('sugg').classList.add('hidden'), 180));
+$('addIn').addEventListener('keydown', e => { if (e.key === 'Escape') { $('addIn').value = ''; updateGuess(); } });
+$('sugg').addEventListener('mousedown', e => e.preventDefault());
+$('sugg').onclick = e => {
+  const b = e.target.closest('[data-sug]'); if (!b) return;
+  const it = S.sugg && S.sugg.get(b.dataset.sug); if (!it) return;
+  $('addIn').value = ''; updateGuess();
+  addItem({ name: it.name, qty: it.qty, unit: it.unit, aisle: it.aisle });
+  $('addIn').focus();
+};
+
+/* ---------- modals ---------- */
+function modal(title, body, foot) {
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mh"><h3>${esc(title)}</h3><button type="button" class="x" aria-label="Close">×</button></div><div class="mb">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.x')) closeModal(); });
+  $('modalRoot').appendChild(ov);
+  return ov;
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modalRoot').children.length) closeModal(); });
+
+function itemModal(id) {
+  const r = I(id); if (!r) return;
+  const d = r.data;
+  const ov = modal('Edit item', `
+    <label class="f">Item<input id="eName" value="${esc(d.name)}" maxlength="120" required></label>
+    <div class="row">
+      <label class="f" style="flex:1 1 90px">Quantity<input id="eQty" type="number" min="0.01" step="any" inputmode="decimal" value="${esc(fmtQty(d.qty || 1))}"></label>
+      <label class="f" style="flex:1 1 110px">Unit<select id="eUnit">${UNITS.map(u => `<option value="${u}"${u === (d.unit || '') ? ' selected' : ''}>${u || '(none)'}</option>`).join('')}${d.unit && !UNITS.includes(d.unit) ? `<option selected>${esc(d.unit)}</option>` : ''}</select></label>
+    </div>
+    <label class="f">Aisle<select id="eAisle">${AISLES.map(([k, n, e]) => `<option value="${k}"${k === (d.aisle || 'other') ? ' selected' : ''}>${e} ${n}</option>`).join('')}</select></label>
+    <label class="f">Note<input id="eNote" value="${esc(d.note || '')}" maxlength="200" placeholder="Brand, size, “the one on sale”…"></label>
+    ${S.lists.length > 1 ? `<label class="f">List<select id="eList">${S.lists.map(l => `<option value="${l.id}"${l.id === d.listId ? ' selected' : ''}>${esc(l.data.emoji)} ${esc(l.data.name)}</option>`).join('')}</select></label>` : ''}`,
+    `<button type="button" class="btn danger left" id="eDel">Delete</button><button type="button" class="btn ghost" id="eCancel">Cancel</button><button type="button" class="btn" id="eSave">Save</button>`);
+  ov.querySelector('#eCancel').onclick = closeModal;
+  ov.querySelector('#eDel').onclick = async () => { if (!confirm(`Delete “${d.name}” from the list?`)) return; closeModal(); await deleteItem(id); };
+  ov.querySelector('#eSave').onclick = async () => {
+    const name = cap(ov.querySelector('#eName').value.trim());
+    if (!name) { toast('Please enter the item name.', true); return; }
+    const qty = parseFloat(ov.querySelector('#eQty').value) || 1;
+    const changes = { name, qty, unit: ov.querySelector('#eUnit').value, aisle: ov.querySelector('#eAisle').value, note: ov.querySelector('#eNote').value.trim() };
+    const ls = ov.querySelector('#eList'); if (ls) changes.listId = ls.value;
+    closeModal();
+    await saveItem(id, changes);
+    S.aisleOf.set(norm(name), changes.aisle);
+    if (changes.listId && changes.listId !== S.cur) toast(`Moved to ${L(changes.listId).data.name}.`);
+  };
+  ov.querySelector('#eName').addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('#eSave').click(); });
+}
+const LIST_EMOJIS = ['🛒', '📦', '🔨', '💊', '🎯', '🥬', '🍷', '🎉', '🏕️', '🐶', '👶', '🏠'];
+function listModal(id) {
+  const l = id ? L(id) : null;
+  let emoji = l ? l.data.emoji || '🛒' : '🛒';
+  const ov = modal(l ? 'Edit list' : 'New list', `
+    <label class="f">List name<input id="lName" value="${esc(l ? l.data.name : '')}" maxlength="40" placeholder="e.g. Costco, Target, Party" required></label>
+    <div><div style="font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px">Icon</div><div class="emojis" id="lEmo">${LIST_EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === emoji ? 'on' : ''}" aria-label="Icon ${e}">${e}</button>`).join('')}</div></div>`,
+    `${l ? '<button type="button" class="btn danger left" id="lDel">Delete list</button>' : ''}<button type="button" class="btn ghost" id="lCancel">Cancel</button><button type="button" class="btn" id="lSave">${l ? 'Save' : 'Create list'}</button>`);
+  ov.querySelector('#lEmo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; emoji = b.dataset.e; ov.querySelectorAll('#lEmo button').forEach(x => x.classList.toggle('on', x === b)); };
+  ov.querySelector('#lCancel').onclick = closeModal;
+  if (l) ov.querySelector('#lDel').onclick = () => {
+    if (S.lists.length < 2) { toast('You need at least one list.', true); return; }
+    const n = S.items.filter(r => r.data.listId === l.id).length;
+    if (!confirm(`Delete the list “${l.data.name}”${n ? ` and its ${n} item${n === 1 ? '' : 's'}` : ''}? Past trips stay.`)) return;
+    closeModal();
+    act(null, async () => {
+      for (const r of S.items.filter(r => r.data.listId === l.id)) await C.items.remove(r.id, { version: r.version });
+      await C.lists.remove(l.id, { version: l.version });
+      S.cur = null; await loadAll(); toast('List deleted.');
+    });
+  };
+  ov.querySelector('#lSave').onclick = e => {
+    const name = ov.querySelector('#lName').value.trim();
+    if (!name) { toast('Please give the list a name.', true); return; }
+    act(e.currentTarget, async () => {
+      if (l) await C.lists.update(l.id, { ...l.data, name, emoji }, { version: l.version });
+      else { const rec = await C.lists.add({ name, emoji, order: S.lists.reduce((m, x) => Math.max(m, x.data.order ?? 0), 0) + 1 }); S.cur = rec.id; }
+      closeModal(); await loadAll();
+    });
+  };
+  ov.querySelector('#lName').addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('#lSave').click(); });
+  if (!matchMedia('(pointer: coarse)').matches) ov.querySelector('#lName').focus();
+}
+function shareModal() {
+  const ov = modal('Share this list with your household', `
+    <p style="margin:0;color:var(--mut);font-size:14px">Invite your partner, roommates or kids. They get an email from iavica; once they accept and open this app with their email, you all see and edit the same lists.</p>
+    <label class="f">Their email<input id="mEmail" type="email" autocomplete="email" placeholder="partner@example.com"></label>
+    <p class="okmsg hidden" id="mMsg" role="status"></p>`,
+    `<button type="button" class="btn ghost" id="mCancel">Close</button><button type="button" class="btn" id="mInvite">Send invitation</button>`);
+  ov.querySelector('#mCancel').onclick = closeModal;
+  ov.querySelector('#mInvite').onclick = e => invite(ov.querySelector('#mEmail'), ov.querySelector('#mMsg'), e.currentTarget);
+  ov.querySelector('#mEmail').addEventListener('keydown', e => { if (e.key === 'Enter') ov.querySelector('#mInvite').click(); });
+}
+async function invite(input, msg, btn) {
+  const email = input.value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email.', true); input.focus(); return; }
+  btn.disabled = true;
+  try {
+    await db.invite(email);
+    msg.textContent = `Invitation sent to ${email}. Once they accept the email from iavica, they open this app and see the same lists.`;
+    msg.classList.remove('hidden'); input.value = '';
+  } catch (e) {
+    if (e && (e.status === 429 || e.status === 401)) await handleErr(e);
+    else toast(e && e.message ? e.message : 'Could not send the invitation.', true);
+  } finally { btn.disabled = false; }
+}
+$('bShare').onclick = shareModal;
+$('inviteForm').onsubmit = e => { e.preventDefault(); invite($('inviteEmail'), $('inviteMsg'), $('bInvite')); };
+
+/* ---------- session ---------- */
+function setStatus(st) {
+  const map = { connected: 'Synced', connecting: 'Connecting…', pending: 'Check your email…', expired: 'Session expired', disconnected: 'Signed out', denied: 'Access denied', error: 'Connection problem', offline: 'Offline' };
+  $('status').textContent = map[st] || st;
+  $('dot').classList.toggle('off', st !== 'connected');
+}
+db.on('status', setStatus);
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+
+(async function start() {
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setStatus('disconnected'); return; }
+    setStatus('connected');
+    if (db.getRole() === 'owner') { $('bShare').classList.remove('hidden'); $('shareCard').classList.remove('hidden'); }
+    await loadAll();
+    if (!S.lists.length && !S.items.length && !S.trips.length) {
+      $('status').textContent = 'Setting up your lists…';
+      await seed('first');
+      await loadAll();
+    } else if (!S.lists.length) { await ensureList(); await loadAll(); }
+  } catch (e) {
+    setStatus('error');
+    await handleErr(e);
+  }
+})();
+</script>
+</body>
+</html>

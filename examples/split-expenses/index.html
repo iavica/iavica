@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Split Expenses</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B8%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Split costs on a trip or in a shared flat: who paid what, balances, and the fewest payments to settle up.">
+<meta name="theme-color" content="#3a2c9e">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f4f3fb;--card:#fff;--ink:#1b1838;--mut:#636080;--line:#e5e3f2;--soft:#f8f7fd;
+    --acc:#5644d8;--acc-d:#3f2fb8;--acc-s:#ece9fd;--pos:#0f8f66;--pos-s:#dff5ec;--neg:#d6452f;--neg-s:#fde8e4;
+    --hd1:#251a6e;--hd2:#5644d8;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  /* header */
+  header{background:radial-gradient(circle at 85% -30%,rgba(255,180,140,.35),transparent 45%),linear-gradient(150deg,var(--hd1),var(--hd2));color:#f3f1ff}
+  .hbar{max-width:1120px;margin:0 auto;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+  .logo{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:21px;flex:none}
+  .brand h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap}
+  .brand small{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfc9f7}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7ee2b8;flex:none}
+  .dot.off{background:#f3b26b}
+  .hbtn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;min-height:42px;min-width:42px;padding:8px 13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+  .hbtn:hover{background:rgba(255,255,255,.22)}
+  .hbtn.solid{background:#fff;color:var(--acc-d);border-color:#fff}
+  .hero{max-width:1120px;margin:0 auto;padding:8px 16px 14px}
+  .gsw{background:none;border:0;color:#fff;padding:4px 0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-size:26px;font-weight:800;letter-spacing:-.3px;text-align:left;min-height:44px;max-width:100%}
+  .gsw .ge{font-size:28px}
+  .gsw .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gsw svg{flex:none;opacity:.8}
+  .hsub{font-size:14px;color:#d8d3fb;margin:0 0 10px}
+  .hsub b{color:#fff}
+  .pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{flex:none;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:6px 12px 6px 6px}
+  .pill .pv{font-size:13px;line-height:1.2}
+  .pill .pv b{display:block;font-size:14px;color:#fff}
+  .pill .pos{color:#9df0cc}.pill .neg{color:#ffc0b3}.pill .zero{color:#cfc9f7}
+  .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13.5px;flex:none;letter-spacing:-.3px}
+  .av.lg{width:40px;height:40px;font-size:16px}
+  .av.sm{width:24px;height:24px;font-size:11px}
+  nav.tabs{max-width:1120px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
+  nav.tabs button{background:none;border:0;color:#d8d3fb;padding:10px 16px 12px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;min-height:46px;display:flex;gap:7px;align-items:center}
+  nav.tabs button.on{color:#fff;border-bottom-color:#ffb48c}
+  nav.tabs .ti{font-size:17px}
+  .fab{display:none}
+  /* layout */
+  main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:16px 16px 28px}
+  .banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff8e1;border:1px solid #f1df9f;color:#644c05;border-radius:12px;padding:7px 10px 7px 12px;margin-bottom:14px;font-size:14px}
+  .banner b{margin-right:auto;font-weight:600}
+  .banner button{background:#fff;border:1px solid #e8d38a;border-radius:9px;padding:6px 10px;cursor:pointer;color:#5a4302;font-weight:700;font-size:13px;min-height:36px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(40,30,110,.05)}
+  .card h2{font-size:16px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .card h2 .r{margin-left:auto;font-size:13px;font-weight:600;color:var(--mut)}
+  .sub{font-size:13.5px;color:var(--mut);margin:-4px 0 12px}
+  .side{display:flex;flex-direction:column;gap:16px}
+  .btn{border:0;border-radius:11px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+  .btn:hover{background:var(--acc-d)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:#fff;color:var(--acc-d);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--acc-s)}
+  .btn.danger{background:#fff;color:#a3261f;border:1px solid #efc9c4}
+  .btn.danger:hover{background:#fbe9e7}
+  .btn.sm{min-height:38px;padding:7px 12px;font-size:14px}
+  /* filters */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .search{flex:1 1 200px;position:relative}
+  .search input{width:100%;padding:10px 12px 10px 36px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:44px}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  select.sel{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;min-height:44px;max-width:100%}
+  /* expense list */
+  .day{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 4px 6px;display:flex;justify-content:space-between}
+  .day:first-child{margin-top:0}
+  .day span:last-child{letter-spacing:0;text-transform:none;font-weight:600}
+  .xl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .xr{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid #efedf7;padding:11px 14px;cursor:pointer;text-align:left;min-height:62px}
+  .xr:first-child{border-top:0}
+  .xr:hover{background:var(--soft)}
+  .ci{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;flex:none}
+  .xt{min-width:0;flex:1}
+  .xd{font-weight:700;font-size:15.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .xs{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .xa{text-align:right;flex:none}
+  .xa b{display:block;font-size:16px}
+  .xa span{font-size:12px;color:var(--mut)}
+  .xr.pay .ci{background:var(--pos-s)}
+  .xr.pay .xd{font-weight:600}
+  .xr.pay .xa b{color:var(--pos);font-size:15px}
+  .empty{text-align:center;padding:36px 16px;color:var(--mut)}
+  .empty .e{font-size:42px}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin:6px 0 2px}
+  /* balances */
+  .bl{display:flex;flex-direction:column;gap:12px}
+  .br{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+  .br .nm{font-weight:700}
+  .br .st{font-size:12.5px;color:var(--mut)}
+  .br .amt{text-align:right;font-weight:800;font-size:15.5px}
+  .pos{color:var(--pos)}.neg{color:var(--neg)}.zero{color:var(--mut)}
+  .dbar{grid-column:2/4;height:8px;position:relative;background:#f0eef8;border-radius:99px;margin-top:-6px}
+  .dbar i{position:absolute;top:0;bottom:0;border-radius:99px}
+  .dbar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#cfcbe6;border-radius:2px}
+  .tr{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #efedf7}
+  .tr:first-child{border-top:0;padding-top:2px}
+  .tr .tw{flex:1;min-width:0}
+  .tr .who{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;flex-wrap:wrap}
+  .tr .who .arr{color:var(--mut);font-size:13px}
+  .tr .ta{font-weight:800;font-size:18px;margin:3px 0 0 1px}
+  .tr .btn{flex:none}
+  .settled{display:flex;gap:10px;align-items:center;background:var(--pos-s);color:#0b6a4c;border-radius:12px;padding:12px 14px;font-weight:600}
+  /* stats */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .tile b{display:block;font-size:24px;line-height:1.15;font-weight:800}
+  .tile span{font-size:13px;color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .hb{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px;margin-bottom:10px}
+  .hb .lb{display:flex;gap:7px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hb .tk{height:14px;background:#f0eef8;border-radius:5px;overflow:hidden}
+  .hb .tk i{display:block;height:100%;border-radius:5px}
+  .hb .v{text-align:right;font-weight:700}
+  .hb .v small{display:block;font-weight:500;color:var(--mut);font-size:11.5px}
+  .pvs{display:flex;flex-direction:column;gap:12px}
+  .pvr{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center}
+  .pvr .bars{display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+  .pvr .bars div{display:grid;grid-template-columns:42px minmax(0,1fr) 84px;gap:8px;align-items:center}
+  .pvr .tk{height:9px;background:#f0eef8;border-radius:5px;overflow:hidden}
+  .pvr .tk i{display:block;height:100%;border-radius:5px}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  /* forms */
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--mut);flex:1 1 150px;min-width:0}
+  label.f input,label.f select,label.f textarea{border:1px solid #d9d6ea;border-radius:11px;padding:10px 12px;background:#fff;font-weight:400;color:var(--ink);min-height:46px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(86,68,216,.16)}
+  .money{position:relative}
+  .money:before{content:"$";position:absolute;left:12px;bottom:12px;color:var(--mut);font-weight:600}
+  label.f .money input{padding-left:24px}
+  .big input{font-size:22px;font-weight:800}
+  .big:before{bottom:12px;font-size:20px;left:13px}
+  label.f .money.big input{padding-left:30px}
+  .seg{display:flex;background:#efedf8;border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 6px;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--mut);min-height:40px}
+  .seg button.on{background:#fff;color:var(--acc-d);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .payer{display:flex;flex-wrap:wrap;gap:6px}
+  .payer button{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px 4px 4px;cursor:pointer;font-weight:700;min-height:40px}
+  .payer button.on{border:2px solid var(--acc);background:var(--acc-s);padding:3px 11px 3px 3px}
+  .cats{display:flex;flex-wrap:wrap;gap:6px}
+  .cats button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;cursor:pointer;font-size:13.5px;font-weight:600;min-height:38px}
+  .cats button.on{border:2px solid var(--acc);background:var(--acc-s);padding:5px 10px}
+  .sp{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .spr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #efedf7;min-height:54px}
+  .spr:first-child{border-top:0}
+  .spr .n{flex:1;font-weight:600;min-width:0}
+  .spr input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+  .spr .o{font-weight:700;color:var(--mut);font-size:14px;white-space:nowrap}
+  .spr .o.on{color:var(--ink)}
+  .spr .in{width:112px;flex:none;position:relative}
+  .spr .in input{width:100%;border:1px solid #d9d6ea;border-radius:10px;padding:8px 10px;min-height:42px;text-align:right}
+  .spr .in.money input{padding-left:22px}
+  .spr .in.money:before{bottom:11px;left:10px}
+  .spfoot{padding:10px 12px;background:var(--soft);font-size:13.5px;font-weight:700;display:flex;justify-content:space-between}
+  .spfoot.bad{color:var(--neg);background:var(--neg-s)}
+  .lbl{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .lbl .lk{background:none;border:0;color:var(--acc-d);font-weight:700;cursor:pointer;font-size:13px;min-height:32px}
+  .mrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .mrow input{flex:1;min-width:0;border:1px solid #d9d6ea;border-radius:11px;padding:10px 12px;min-height:46px}
+  .mrow .rm{flex:none;width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--mut);font-size:20px}
+  .mrow .rm:disabled{opacity:.35;cursor:default}
+  .emojis{display:flex;flex-wrap:wrap;gap:6px}
+  .emojis button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+  .emojis button.on{border:2px solid var(--acc);background:var(--acc-s)}
+  .glist{display:flex;flex-direction:column;gap:8px}
+  .gi{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;min-height:60px}
+  .gi:hover{background:var(--soft)}
+  .gi.on{border:2px solid var(--acc);padding:9px 11px}
+  .gi .e{font-size:26px}
+  .gi .t{font-weight:800}
+  .gi .s{font-size:13px;color:var(--mut)}
+  .okmsg{color:var(--pos);font-weight:700;font-size:14px;margin:10px 0 0}
+  .note{font-size:13.5px;color:var(--mut);margin:0 0 12px}
+  .set{max-width:720px;display:flex;flex-direction:column;gap:16px}
+  /* modal */
+  .ov{position:fixed;inset:0;z-index:60;background:rgba(20,14,60,.48);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s}
+  .modal{background:#fff;border-radius:20px;width:100%;max-width:520px;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:pop .18s}
+  .mh{display:flex;align-items:center;gap:10px;padding:14px 14px 10px 18px;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #f0eef8}
+  .mh h3{margin:0;font-size:19px;margin-right:auto}
+  .x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);width:44px;height:44px;border-radius:11px}
+  .x:hover{background:var(--soft)}
+  .mb{padding:14px 18px 8px;display:flex;flex-direction:column;gap:14px}
+  .mb>label.f,.mb>.row,.mb>div,.mb>p{flex:none}
+  .mf{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px 16px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;border-top:1px solid #f0eef8;z-index:2}
+  .mf .left{margin-right:auto}
+  /* toast + footer */
+  .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;background:#1b1838;color:#fff;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 32px)}
+  .toast.err{background:#8f1f1a}
+  footer{border-top:1px solid var(--line);padding:16px 16px calc(44px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{background:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;color:var(--mut);min-height:40px}
+  footer button:hover{background:#fff}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+  :focus-visible{outline:3px solid #b3a9f7;outline-offset:2px}
+  @media (max-width:900px){
+    .cols{grid-template-columns:minmax(0,1fr)}
+    .cols .side{display:none}
+    .tiles{grid-template-columns:1fr 1fr}
+    .two{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+    .hbar{padding:10px 14px 2px}
+    #bAddTop{display:none}
+    .hero{padding:4px 14px 14px}
+    .gsw{font-size:23px}
+    nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:4px 4px env(safe-area-inset-bottom,0px);max-width:none;box-shadow:0 -4px 16px rgba(30,20,90,.08)}
+    nav.tabs button{flex:1;flex-direction:column;gap:1px;color:var(--mut);border:0;padding:6px 2px;font-size:11.5px;min-height:56px;justify-content:center}
+    nav.tabs button.on{color:var(--acc-d)}
+    nav.tabs .ti{font-size:21px;filter:grayscale(1);opacity:.6}
+    nav.tabs button.on .ti{filter:none;opacity:1}
+    .fab{display:flex;position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:41;background:var(--acc);color:#fff;border:0;border-radius:18px;padding:0 20px;height:56px;font-weight:800;font-size:16px;align-items:center;gap:6px;box-shadow:0 8px 22px rgba(60,40,200,.38);cursor:pointer}
+    main{padding:12px 12px 90px}
+    .banner{font-size:13px;padding:6px 8px 6px 10px;gap:6px}
+    .banner b{flex:1 1 100%}
+    .banner button{min-height:34px;padding:5px 9px;font-size:12.5px}
+    .xr{padding:10px 12px;gap:10px}
+    .ci{width:38px;height:38px;font-size:19px;border-radius:12px}
+    .xd{font-size:15px}
+    .hb{grid-template-columns:112px minmax(0,1fr) 82px;font-size:13px;gap:8px}
+    .tile b{font-size:20px}
+    .ov{align-items:flex-end;padding:0}
+    .modal{border-radius:20px 20px 0 0;max-height:94vh}
+    label.f input,label.f select,label.f textarea,.search input,.spr .in input,.mrow input{font-size:16px}
+    .big input{font-size:22px}
+    .filters{flex-wrap:nowrap;gap:6px}
+    .filters .search{flex:1 1 0;min-width:0}
+    .filters .sel{flex:0 1 auto;min-width:0;max-width:31%;padding:10px 8px}
+    .pill{padding:5px 10px 5px 5px;gap:7px}
+    footer{padding-bottom:24px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">💸</div>
+      <div><h1>Split Expenses</h1><small><span class="dot off" id="dot"></span><span id="status">Connecting…</span></small></div>
+    </div>
+    <button class="hbtn" id="bSync" type="button" aria-label="Refresh" title="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg></button>
+    <button class="hbtn solid" id="bAddTop" type="button">＋ Add expense</button>
+  </div>
+  <div class="hero">
+    <button type="button" class="gsw" id="bGroups" aria-label="Switch group"><span class="ge" id="gEmoji">💸</span><span class="gn" id="gName">…</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <p class="hsub" id="gSub">&nbsp;</p>
+    <div class="pills" id="pills"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-v="expenses" class="on"><span class="ti" aria-hidden="true">🧾</span>Expenses</button>
+    <button type="button" data-v="balances"><span class="ti" aria-hidden="true">⚖️</span>Settle up</button>
+    <button type="button" data-v="stats"><span class="ti" aria-hidden="true">📊</span>Stats</button>
+    <button type="button" data-v="group"><span class="ti" aria-hidden="true">👥</span>Group</button>
+  </nav>
+</header>
+<button type="button" class="fab" id="bAddFab" aria-label="Add expense">＋ Expense</button>
+
+<main>
+  <div class="banner hidden" id="demo">
+    <b>👋 These are sample groups to try.</b>
+    <button type="button" id="bReset">Reset sample data</button>
+    <button type="button" id="bClear">Delete sample data</button>
+  </div>
+
+  <section id="v-expenses">
+    <div class="cols">
+      <div>
+        <div class="filters">
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Search…" aria-label="Search expenses">
+          </div>
+          <select class="sel" id="fCat" aria-label="Category"></select>
+          <select class="sel" id="fWho" aria-label="Person"></select>
+        </div>
+        <div id="xlist"></div>
+      </div>
+      <aside class="side">
+        <div class="card"><h2>⚖️ Settle up <span class="r" id="sideHint"></span></h2><div id="sideSettle"></div></div>
+        <div class="card"><h2>Balances</h2><div class="bl" id="sideBal"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="v-balances" class="hidden">
+    <div class="two">
+      <div class="card"><h2>Balances</h2><p class="sub">Green gets money back, red owes the group.</p><div class="bl" id="balList"></div></div>
+      <div class="card"><h2>Fewest payments to settle up</h2><p class="sub">Tap “Record” when someone pays, and the balances update.</p><div id="settleList"></div></div>
+    </div>
+    <div class="card"><h2>Payments recorded <span class="r" id="payCount"></span></h2><div id="payList"></div></div>
+  </section>
+
+  <section id="v-stats" class="hidden">
+    <div class="tiles" id="tiles"></div>
+    <div class="two">
+      <div class="card"><h2>By category</h2><div id="catBars"></div></div>
+      <div class="card"><h2>Paid vs. share</h2><p class="sub">What each person paid and what they used.</p><div class="pvs" id="pvs"></div></div>
+    </div>
+    <div class="card chart"><h2>Spending by day</h2><div id="dayChart"></div></div>
+  </section>
+
+  <section id="v-group" class="hidden">
+    <div class="set">
+      <div class="card">
+        <h2>Group details</h2>
+        <form id="groupForm">
+          <div class="row" style="margin-bottom:12px"><label class="f">Group name<input id="gfName" maxlength="50" required></label></div>
+          <div class="lbl">Icon</div><div class="emojis" id="gfEmo" style="margin-bottom:14px"></div>
+          <div class="lbl"><span>People in this group</span><button type="button" class="lk" id="gfAddM">＋ Add person</button></div>
+          <div id="gfMembers"></div>
+          <p class="note">People are just names here. Anyone with access can add expenses for anyone. A person with expenses can't be removed.</p>
+          <div class="row"><button class="btn" type="submit" id="bSaveGroup">Save group</button></div>
+        </form>
+      </div>
+      <div class="card hidden" id="inviteCard">
+        <h2>✉️ Invite your travel buddies or flatmates</h2>
+        <p class="note">They get an email from iavica. Once they accept and open this app with their email, they see the same groups and can add expenses from their own phone.</p>
+        <form class="row" id="inviteForm">
+          <label class="f">Their email<input id="inviteEmail" type="email" autocomplete="email" placeholder="friend@example.com" required></label>
+          <button class="btn" type="submit" id="bInvite">Invite</button>
+        </form>
+        <p class="okmsg hidden" id="inviteMsg" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>All groups</h2>
+        <div class="glist" id="glist"></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="btn ghost" id="bNewGroup2">＋ New group</button><button type="button" class="btn danger" id="bDelGroup">Delete this group</button></div>
+      </div>
+      <div class="card">
+        <h2>Sample data</h2>
+        <p class="note">Load example groups to explore the app. Groups and expenses you created yourself are never touched.</p>
+        <div class="row"><button class="btn ghost" type="button" id="bReset2">Reset sample data</button><button class="btn danger" type="button" id="bClear2">Delete sample data</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+  <button id="switchProject" type="button">Switch project</button>
+  <button id="logout" type="button">Log out</button>
+</footer>
+
+<div id="modalRoot"></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '7752b73b-ead9-422f-ba70-6a63cbd4b3d7',
+  appName: 'Split Expenses',
+  locale: 'en'
+});
+const C = { groups: db.collection('groups'), expenses: db.collection('expenses'), payments: db.collection('payments') };
+const S = { groups: [], expenses: [], payments: [], cur: null, view: 'expenses', q: '', cat: '', who: '', lastLoad: 0 };
+
+const CATS = [
+  ['food', 'Food & drink', '🍽️', '#f08a3e', '#fdeedd'], ['groceries', 'Groceries', '🛒', '#1fa463', '#ddf3e7'], ['lodging', 'Lodging', '🏨', '#6a5cf0', '#e9e6fd'],
+  ['rent', 'Rent', '🏠', '#0e8a8a', '#dbf1f1'], ['utilities', 'Utilities', '💡', '#e0a800', '#fcf1cf'], ['transport', 'Transport', '🚗', '#1f8ad6', '#dcedfa'],
+  ['activities', 'Activities', '🎿', '#e0457b', '#fce3ec'], ['household', 'Household', '🧽', '#9a5ce6', '#f0e5fc'], ['shopping', 'Shopping', '🛍️', '#d94c4c', '#fbe3e3'],
+  ['other', 'Other', '📦', '#6b7280', '#eceef1']
+];
+const CAT = Object.fromEntries(CATS.map(([k, name, e, color, tint]) => [k, { k, name, e, color, tint }]));
+const CAT_WORDS = {
+  food: 'dinner,lunch,breakfast,brunch,restaurant,pizza,cafe,coffee,bar,brewery,drinks,beer,wine,sushi,tacos,burger,takeout,delivery,doordash,ubereats,snacks,ice cream',
+  groceries: 'groceries,grocery,safeway,whole foods,trader joe,costco,walmart,kroger,supermarket,market,firewood,s\'mores',
+  lodging: 'airbnb,hotel,cabin,motel,hostel,vrbo,lodge,campsite,booking',
+  rent: 'rent,lease,deposit',
+  utilities: 'electric,electricity,pg&e,gas bill,water bill,internet,wifi,comcast,xfinity,utilities,phone bill,trash',
+  transport: 'gas,fuel,uber,lyft,taxi,parking,toll,train,bus,flight,car rental,rental car,tesla,charging,ferry',
+  activities: 'tickets,lift,ski,kayak,tour,museum,concert,show,movie,park,hike,rental,lesson,golf,spa',
+  household: 'cleaning,supplies,toilet paper,paper towels,detergent,soap,furniture,ikea,repair,plunger,trash bags',
+  shopping: 'gift,clothes,amazon,target,shopping'
+};
+function guessCat(desc) {
+  const d = ' ' + String(desc || '').toLowerCase() + ' ';
+  let best = '', len = 0;
+  for (const [k, list] of Object.entries(CAT_WORDS)) for (const w of list.split(',')) {
+    if (w.length > len && new RegExp(`[^a-z]${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?[^a-z]`).test(d)) { best = k; len = w.length; }
+  }
+  return best;
+}
+const COLORS = ['#5644d8', '#e76f51', '#0f8f66', '#e0a100', '#d6336c', '#1f8ad6', '#7c3aed', '#0e8a8a', '#c2410c', '#4d7c0f'];
+const GROUP_EMOJIS = ['🏔️', '🏠', '🏖️', '✈️', '🎉', '🏕️', '🚗', '🍻', '⛷️', '🎄', '💍', '⚽'];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+const firstOfMonth = () => { const d = new Date(); d.setDate(1); return iso(d); };
+const fdate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayLabel(s) {
+  const d = new Date(s + 'T12:00:00'), diff = Math.round((new Date(today() + 'T12:00:00') - d) / 864e5);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : `${WD[d.getDay()]} ${fdate(s).slice(0, 5)}`;
+}
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const randId = () => 'm' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+
+/* Money is always integer cents. */
+function toCents(v) {
+  const s = String(v ?? '').replace(/[$,\s]/g, '');
+  if (!s || s === '.' || !/^\d*(\.\d{0,2})?$/.test(s)) return NaN;
+  const [w, f = ''] = s.split('.');
+  return parseInt(w || '0', 10) * 100 + parseInt((f + '00').slice(0, 2), 10);
+}
+const centsStr = c => `${Math.floor(Math.abs(c) / 100)}.${String(Math.abs(c) % 100).padStart(2, '0')}`;
+const money = c => (c < 0 ? '−' : '') + '$' + Math.floor(Math.abs(c) / 100).toLocaleString('en-US') + '.' + String(Math.abs(c) % 100).padStart(2, '0');
+const moneyShort = c => Math.abs(c) >= 1000000 ? '$' + Math.round(c / 100).toLocaleString('en-US') : money(c);
+
+/* Splits. Members keep their group order, so the extra cents always land the same way. */
+function splitEqual(amount, ids) {
+  const n = ids.length, out = {};
+  if (!n) return out;
+  const base = Math.floor(amount / n), extra = amount - base * n, start = amount % n;
+  ids.forEach((id, i) => { out[id] = base + (((i - start + n) % n) < extra ? 1 : 0); });
+  return out;
+}
+function splitShares(amount, weights) {             // weights: [[id, w]] with w > 0
+  const ws = weights.map(([id, w]) => [id, Math.round(w * 100)]).filter(([, w]) => w > 0);
+  const W = ws.reduce((s, [, w]) => s + w, 0), out = {};
+  if (!W) return out;
+  let given = 0;
+  const rems = ws.map(([id, w], i) => { const exact = amount * w; out[id] = Math.floor(exact / W); given += out[id]; return { id, r: exact % W, i }; });
+  rems.sort((a, b) => b.r - a.r || a.i - b.i).slice(0, amount - given).forEach(x => { out[x.id] += 1; });
+  return out;
+}
+const G = id => S.groups.find(g => g.id === id);
+const cur = () => G(S.cur);
+const members = g => (g && g.data.members) || [];
+function memberOf(g, id) {
+  const ms = members(g), i = ms.findIndex(m => m.id === id);
+  return i >= 0 ? { ...ms[i], color: COLORS[i % COLORS.length] } : { id, name: 'Removed person', color: '#9a98ad' };
+}
+const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const avatar = (m, cls = '') => `<span class="av ${cls}" style="background:${m.color}" aria-hidden="true">${esc(initials(m.name))}</span>`;
+const gExp = id => S.expenses.filter(e => e.data.groupId === id);
+const gPay = id => S.payments.filter(p => p.data.groupId === id);
+function balances(g) {
+  const bal = {}, paid = {}, share = {};
+  members(g).forEach(m => { bal[m.id] = 0; paid[m.id] = 0; share[m.id] = 0; });
+  for (const e of gExp(g.id)) {
+    const d = e.data;
+    bal[d.paidBy] = (bal[d.paidBy] || 0) + d.amountCents; paid[d.paidBy] = (paid[d.paidBy] || 0) + d.amountCents;
+    for (const [id, c] of Object.entries(d.split || {})) { bal[id] = (bal[id] || 0) - c; share[id] = (share[id] || 0) + c; }
+  }
+  for (const p of gPay(g.id)) { const d = p.data; bal[d.from] = (bal[d.from] || 0) + d.amountCents; bal[d.to] = (bal[d.to] || 0) - d.amountCents; }
+  return { bal, paid, share };
+}
+/* Fewest payments: biggest debtor pays biggest creditor until everyone is at zero. */
+function settlePlan(g, bal) {
+  const order = id => { const i = members(g).findIndex(m => m.id === id); return i < 0 ? 999 : i; };
+  const cred = Object.entries(bal).filter(([, v]) => v > 0).map(([id, v]) => ({ id, v })).sort((a, b) => b.v - a.v || order(a.id) - order(b.id));
+  const debt = Object.entries(bal).filter(([, v]) => v < 0).map(([id, v]) => ({ id, v: -v })).sort((a, b) => b.v - a.v || order(a.id) - order(b.id));
+  const out = [];
+  let i = 0, j = 0;
+  while (i < cred.length && j < debt.length) {
+    const x = Math.min(cred[i].v, debt[j].v);
+    if (x > 0) out.push({ from: debt[j].id, to: cred[i].id, amt: x });
+    cred[i].v -= x; debt[j].v -= x;
+    if (!cred[i].v) i++;
+    if (!debt[j].v) j++;
+  }
+  return out;
+}
+
+/* ---------- toast + errors (401 / 403 / 404 / 409 / 429) ---------- */
+let toastT;
+function toast(msg, isErr) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), isErr ? 6000 : 2800);
+}
+let pausedUntil = 0, writing = 0;
+async function handleErr(e) {
+  const st = e && e.status;
+  if (st === 409) { toast('Someone changed this on another phone. I reloaded it, please try again.', true); await loadAll().catch(() => {}); }
+  else if (st === 404) { toast('That was already deleted on another phone. Refreshed.', true); await loadAll().catch(() => {}); }
+  else if (st === 429) {
+    const secs = Number(e.details && e.details.retryAfter) || 30;
+    pausedUntil = Date.now() + secs * 1000;
+    toast(`Too many changes in a row. Please wait ${secs} seconds and try again.`, true);
+  }
+  else if (st === 401) {
+    toast('Your session expired. Please confirm your email again.', true);
+    db.disconnect();
+    try { await db.ready(); await loadAll(); } catch (_) {}
+  }
+  else if (st === 403) toast('You do not have access to this group.', true);
+  else { console.warn(e); toast('Could not save. Check your connection and try again.', true); }
+}
+async function act(btn, fn) {
+  if (Date.now() < pausedUntil) { toast(`Please wait ${Math.ceil((pausedUntil - Date.now()) / 1000)} seconds and try again.`, true); return false; }
+  if (btn) btn.disabled = true;
+  writing++;
+  try { await fn(); return true; } catch (e) { await handleErr(e); return false; } finally { writing--; if (btn) btn.disabled = false; }
+}
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [gs, ex, ps] = await Promise.all([C.groups.listAll(), C.expenses.listAll(), C.payments.listAll()]);
+  S.groups = gs.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0) || a.createdAt.localeCompare(b.createdAt));
+  const byDate = (a, b) => (b.data.date || '').localeCompare(a.data.date || '') || b.createdAt.localeCompare(a.createdAt);
+  S.expenses = ex.sort(byDate); S.payments = ps.sort(byDate);
+  if (!G(S.cur)) S.cur = S.groups[0] ? S.groups[0].id : null;
+  S.lastLoad = Date.now();
+  setStatus('connected');
+  render();
+}
+/* iavica has no live updates: reload when the app comes back to the screen, and every minute while open. */
+async function refresh(force) {
+  if (!db.isConnected() || document.hidden || writing || Date.now() < pausedUntil || $('modalRoot').children.length) return;
+  if (!force && Date.now() - S.lastLoad < 15000) return;
+  try { await loadAll(); } catch (e) { if (e && (e.status === 429 || e.status === 401)) await handleErr(e); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('focus', () => refresh());
+setInterval(() => refresh(), 60000);
+let lastManual = 0;
+$('bSync').onclick = async () => {
+  if (Date.now() - lastManual < 4000) return;
+  lastManual = Date.now(); $('status').textContent = 'Refreshing…';
+  await refresh(true); setStatus(db.isConnected() ? 'connected' : 'error');
+};
+
+/* ---------- sample data ---------- */
+const SAMPLE = [
+  {
+    name: 'Lake Tahoe trip', emoji: '🏔️', people: ['Alex', 'Jordan', 'Priya', 'Sam'],
+    // [description, dollars, payer, daysAgo, category, mode, detail]
+    expenses: [
+      ['Cabin rental, 4 nights', '1284.00', 0, 11, 'lodging', 'equal'],
+      ['Gas on the drive up', '68.45', 1, 10, 'transport', 'equal'],
+      ['Safeway groceries', '186.32', 2, 10, 'groceries', 'equal'],
+      ['Lift tickets at Heavenly', '596.00', 3, 9, 'activities', 'exact', ['169.00', '149.00', '129.00', '149.00']],
+      ['Parking at Heavenly', '40.00', 1, 9, 'transport', 'equal'],
+      ['Dinner at Base Camp Pizza', '142.60', 0, 9, 'food', 'equal'],
+      ['Breakfast at Fire Sign Cafe', '83.17', 1, 8, 'food', 'equal'],
+      ['Kayak rental', '90.00', 2, 8, 'activities', 'equal', [1, 2, 3]],
+      ['Firewood & s\'mores', '34.18', 3, 8, 'groceries', 'equal'],
+      ['Brewery round', '76.50', 3, 7, 'food', 'shares', [2, 1, 0, 1]],
+      ['Gas for the drive home', '61.20', 0, 6, 'transport', 'equal']
+    ],
+    payments: [[1, 0, '150.00', 3, 'Venmo']]
+  },
+  {
+    name: 'Apartment 4B', emoji: '🏠', people: ['Maya', 'Leo', 'Chris'],
+    expenses: [
+      ['December rent', '3150.00', 0, 'm1', 'rent', 'shares', [4, 3, 3]],
+      ['PG&E electricity', '142.18', 1, 5, 'utilities', 'equal'],
+      ['Internet (Comcast)', '70.00', 2, 4, 'utilities', 'equal'],
+      ['Costco run', '213.47', 0, 2, 'groceries', 'equal'],
+      ['Cleaning supplies', '28.90', 2, 1, 'household', 'equal'],
+      ['Pizza night', '46.75', 1, 0, 'food', 'equal']
+    ],
+    payments: [[2, 0, '945.00', 1, 'Rent share']]
+  }
+];
+async function seed(run) {
+  for (let gi = 0; gi < SAMPLE.length; gi++) {
+    const s = SAMPLE[gi];
+    const ms = s.people.map((name, i) => ({ id: `s${gi}m${i}`, name }));
+    const g = await C.groups.add({ name: s.name, emoji: s.emoji, members: ms, order: gi, sample: true }, { idempotencyKey: `sample:${run}:group:${gi}` });
+    for (let i = 0; i < s.expenses.length; i++) {
+      const [description, dollars, payer, ago, category, mode, detail] = s.expenses[i];
+      const amountCents = toCents(dollars), ids = ms.map(m => m.id);
+      const d = { groupId: g.id, description, amountCents, paidBy: ids[payer], date: ago === 'm1' ? firstOfMonth() : daysAgo(ago), category, splitMode: mode, sample: true };
+      if (mode === 'equal') { d.participants = detail ? detail.map(k => ids[k]) : ids; d.split = splitEqual(amountCents, d.participants); }
+      else if (mode === 'exact') { d.exact = Object.fromEntries(detail.map((v, k) => [ids[k], toCents(v)])); d.split = { ...d.exact }; }
+      else { d.shares = Object.fromEntries(detail.map((w, k) => [ids[k], w]).filter(([, w]) => w > 0)); d.split = splitShares(amountCents, Object.entries(d.shares)); }
+      await C.expenses.add(d, { idempotencyKey: `sample:${run}:exp:${gi}:${i}` });
+    }
+    for (let i = 0; i < s.payments.length; i++) {
+      const [from, to, dollars, ago, note] = s.payments[i];
+      await C.payments.add({ groupId: g.id, from: ms[from].id, to: ms[to].id, amountCents: toCents(dollars), date: daysAgo(ago), note, sample: true }, { idempotencyKey: `sample:${run}:pay:${gi}:${i}` });
+    }
+  }
+}
+async function removeSample() {
+  for (const r of S.expenses.filter(r => r.data.sample)) await C.expenses.remove(r.id, { version: r.version });
+  for (const r of S.payments.filter(r => r.data.sample)) await C.payments.remove(r.id, { version: r.version });
+  for (const g of S.groups.filter(g => g.data.sample)) {
+    const own = [...S.expenses, ...S.payments].some(r => r.data.groupId === g.id && !r.data.sample);
+    if (own) await C.groups.update(g.id, { ...g.data, sample: false }, { version: g.version });   // keep groups that hold your own expenses
+    else await C.groups.remove(g.id, { version: g.version });
+  }
+}
+async function resetSample(btn) {
+  if (!confirm('Load fresh sample groups? Old sample data is replaced. Groups and expenses you created yourself stay.')) return;
+  await act(btn, async () => {
+    await removeSample(); await loadAll();
+    await seed('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    S.cur = null; await loadAll(); show('expenses'); toast('Sample groups loaded.');
+  });
+}
+async function clearSample(btn) {
+  if (!confirm('Delete all sample groups, expenses and payments? Anything you created yourself stays.')) return;
+  await act(btn, async () => {
+    await removeSample(); S.cur = null; await loadAll();
+    toast('Sample data deleted.');
+    if (!S.groups.length) groupModal(null);
+  });
+}
+$('bReset').onclick = e => resetSample(e.currentTarget); $('bReset2').onclick = e => resetSample(e.currentTarget);
+$('bClear').onclick = e => clearSample(e.currentTarget); $('bClear2').onclick = e => clearSample(e.currentTarget);
+
+/* ---------- navigation ---------- */
+function show(v) {
+  S.view = v;
+  ['expenses', 'balances', 'stats', 'group'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  renderView();
+}
+$('tabs').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) { show(b.dataset.v); window.scrollTo(0, 0); } };
+
+/* ---------- render ---------- */
+function render() {
+  $('demo').classList.toggle('hidden', ![...S.groups, ...S.expenses, ...S.payments].some(r => r.data.sample));
+  renderHero(); renderView();
+}
+function renderView() {
+  if (S.view === 'expenses') { renderFilters(); renderExpenses(); renderSide(); }
+  if (S.view === 'balances') renderBalances();
+  if (S.view === 'stats') renderStats();
+  if (S.view === 'group') renderGroup();
+}
+function renderHero() {
+  const g = cur();
+  if (!g) { $('gEmoji').textContent = '💸'; $('gName').textContent = 'Create a group'; $('gSub').innerHTML = 'A trip, a shared flat, a dinner club…'; $('pills').innerHTML = ''; return; }
+  const ex = gExp(g.id), total = ex.reduce((s, e) => s + e.data.amountCents, 0), dates = ex.map(e => e.data.date).sort();
+  $('gEmoji').textContent = g.data.emoji || '💸'; $('gName').textContent = g.data.name;
+  const span = dates.length ? (dates[0] === dates[dates.length - 1] ? fdate(dates[0]) : `${fdate(dates[0]).slice(0, 5)} – ${fdate(dates[dates.length - 1]).slice(0, 5)}`) : 'No expenses yet';
+  $('gSub').innerHTML = `<b class="num">${money(total)}</b> spent · ${members(g).length} people · ${esc(span)}`;
+  const { bal } = balances(g);
+  $('pills').innerHTML = members(g).map(m0 => {
+    const m = memberOf(g, m0.id), v = bal[m.id] || 0;
+    return `<div class="pill">${avatar(m)}<div class="pv"><b>${esc(m.name)}</b><span class="num ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'}">${v > 0 ? 'gets ' + money(v) : v < 0 ? 'owes ' + money(-v) : 'settled up'}</span></div></div>`;
+  }).join('');
+}
+function renderFilters() {
+  const g = cur(), used = new Set(g ? gExp(g.id).map(e => e.data.category) : []);
+  if (S.cat && !used.has(S.cat)) S.cat = '';
+  $('fCat').innerHTML = `<option value="">All types</option>` + CATS.filter(c => used.has(c[0])).map(([k, n, e]) => `<option value="${k}"${k === S.cat ? ' selected' : ''}>${e} ${n}</option>`).join('');
+  if (S.who && !members(g).some(m => m.id === S.who)) S.who = '';
+  $('fWho').innerHTML = `<option value="">Everyone</option>` + members(g).map(m => `<option value="${m.id}"${m.id === S.who ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+}
+function expRow(e, g) {
+  const d = e.data, c = CAT[d.category] || CAT.other, payer = memberOf(g, d.paidBy);
+  const n = Object.values(d.split || {}).filter(v => v > 0).length;
+  const how = d.splitMode === 'exact' ? 'exact amounts' : d.splitMode === 'shares' ? 'by shares' : n === members(g).length ? `split ${n} ways` : `split ${n} way${n === 1 ? '' : 's'}`;
+  return `<button type="button" class="xr" data-exp="${e.id}"><span class="ci" style="background:${c.tint}" aria-hidden="true">${c.e}</span>
+    <span class="xt"><span class="xd" style="display:block">${esc(d.description)}</span><span class="xs" style="display:block">${esc(payer.name)} paid · ${how}</span></span>
+    <span class="xa num"><b>${money(d.amountCents)}</b><span>${esc(c.name)}</span></span></button>`;
+}
+function payRow(p, g) {
+  const d = p.data, f = memberOf(g, d.from), t = memberOf(g, d.to);
+  return `<button type="button" class="xr pay" data-pay="${p.id}"><span class="ci" aria-hidden="true">💸</span>
+    <span class="xt"><span class="xd" style="display:block">${esc(f.name)} paid ${esc(t.name)}</span><span class="xs" style="display:block">Payment${d.note ? ' · ' + esc(d.note) : ''}</span></span>
+    <span class="xa num"><b>${money(d.amountCents)}</b><span>settled</span></span></button>`;
+}
+function renderExpenses() {
+  const g = cur(), box = $('xlist');
+  if (!g) { box.innerHTML = `<div class="card empty"><div class="e">👥</div><b>No groups yet</b>Create a group for a trip or your flat.<div style="margin-top:14px"><button class="btn" type="button" data-newgroup>＋ New group</button></div></div>`; return; }
+  const q = norm(S.q);
+  const ex = gExp(g.id).filter(e => {
+    const d = e.data;
+    if (S.cat && d.category !== S.cat) return false;
+    if (S.who && d.paidBy !== S.who && !(d.split && d.split[S.who] > 0)) return false;
+    if (q && !norm([d.description, (CAT[d.category] || CAT.other).name, memberOf(g, d.paidBy).name, centsStr(d.amountCents)].join(' ')).includes(q)) return false;
+    return true;
+  }).map(r => ({ r, t: 'e' }));
+  const ps = (S.cat ? [] : gPay(g.id).filter(p => (!S.who || p.data.from === S.who || p.data.to === S.who) && (!q || norm(`${memberOf(g, p.data.from).name} paid ${memberOf(g, p.data.to).name} payment ${p.data.note || ''}`).includes(q)))).map(r => ({ r, t: 'p' }));
+  const all = [...ex, ...ps].sort((a, b) => (b.r.data.date || '').localeCompare(a.r.data.date || '') || b.r.createdAt.localeCompare(a.r.createdAt));
+  if (!all.length) {
+    box.innerHTML = gExp(g.id).length ? `<div class="card empty"><div class="e">🔍</div><b>Nothing matches</b>Try another search or filter.</div>`
+      : `<div class="card empty"><div class="e">🧾</div><b>No expenses yet</b>Add the first one: who paid, how much, and for whom.<div style="margin-top:14px"><button class="btn" type="button" data-addexp>＋ Add expense</button></div></div>`;
+    return;
+  }
+  const days = new Map();
+  for (const x of all) { const k = x.r.data.date; if (!days.has(k)) days.set(k, []); days.get(k).push(x); }
+  box.innerHTML = [...days.entries()].map(([day, xs]) => {
+    const sum = xs.filter(x => x.t === 'e').reduce((s, x) => s + x.r.data.amountCents, 0);
+    return `<div class="day"><span>${esc(dayLabel(day))}</span><span class="num">${sum ? money(sum) : ''}</span></div><div class="xl">${xs.map(x => x.t === 'e' ? expRow(x.r, g) : payRow(x.r, g)).join('')}</div>`;
+  }).join('');
+}
+function balRows(g, bal) {
+  const ms = members(g), max = Math.max(1, ...Object.values(bal).map(Math.abs));
+  const extra = Object.keys(bal).filter(id => !ms.some(m => m.id === id) && bal[id]);
+  return [...ms.map(m => m.id), ...extra].map(id => {
+    const m = memberOf(g, id), v = bal[id] || 0, w = Math.abs(v) / max * 50;
+    return `<div class="br">${avatar(m, 'lg')}<div style="min-width:0"><div class="nm">${esc(m.name)}</div><div class="st">${v > 0 ? 'gets back' : v < 0 ? 'owes' : 'all settled'}</div></div>
+      <div class="amt num ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'}">${v ? money(Math.abs(v)) : '$0.00'}</div>
+      <div class="dbar" aria-hidden="true"><i style="${v >= 0 ? `left:50%;width:${w}%;background:var(--pos)` : `right:50%;width:${w}%;background:var(--neg)`}"></i></div></div>`;
+  }).join('');
+}
+function settleRows(g, plan, compact) {
+  if (!plan.length) return `<div class="settled"><span style="font-size:22px">🎉</span>Everyone is settled up.</div>`;
+  return plan.map((t, i) => {
+    const f = memberOf(g, t.from), to = memberOf(g, t.to);
+    return `<div class="tr"><div class="tw"><div class="who">${avatar(f, 'sm')}<b>${esc(f.name)}</b><span class="arr">pays</span>${avatar(to, 'sm')}<b>${esc(to.name)}</b></div><div class="ta num">${money(t.amt)}</div></div>
+      <button type="button" class="btn sm${compact ? ' ghost' : ''}" data-settle="${i}" aria-label="Record that ${esc(f.name)} paid ${esc(to.name)} ${money(t.amt)}">Record</button></div>`;
+  }).join('');
+}
+function renderSide() {
+  const g = cur();
+  if (!g) { $('sideSettle').innerHTML = ''; $('sideBal').innerHTML = ''; $('sideHint').textContent = ''; return; }
+  const { bal } = balances(g), plan = settlePlan(g, bal);
+  S.plan = plan;
+  $('sideHint').textContent = plan.length ? `${plan.length} payment${plan.length === 1 ? '' : 's'}` : '';
+  $('sideSettle').innerHTML = settleRows(g, plan, true);
+  $('sideBal').innerHTML = balRows(g, bal);
+}
+function renderBalances() {
+  const g = cur();
+  if (!g) { $('balList').innerHTML = ''; $('settleList').innerHTML = ''; $('payList').innerHTML = ''; return; }
+  const { bal } = balances(g), plan = settlePlan(g, bal);
+  S.plan = plan;
+  $('balList').innerHTML = balRows(g, bal);
+  $('settleList').innerHTML = settleRows(g, plan, false);
+  const ps = gPay(g.id);
+  $('payCount').textContent = ps.length ? `${ps.length} · ${money(ps.reduce((s, p) => s + p.data.amountCents, 0))}` : '';
+  $('payList').innerHTML = ps.length ? `<div class="xl">${ps.map(p => payRow(p, g)).join('')}</div>` : `<p class="note" style="margin:0">No payments yet. When someone pays someone back, tap “Record”.</p>`;
+}
+function renderStats() {
+  const g = cur();
+  if (!g) { $('tiles').innerHTML = ''; $('catBars').innerHTML = ''; $('pvs').innerHTML = ''; $('dayChart').innerHTML = ''; return; }
+  const ex = gExp(g.id), total = ex.reduce((s, e) => s + e.data.amountCents, 0), ms = members(g);
+  const biggest = ex.reduce((b, e) => !b || e.data.amountCents > b.data.amountCents ? e : b, null);
+  $('tiles').innerHTML = [
+    [money(total), 'total spent'], [ms.length ? money(Math.round(total / ms.length)) : '$0.00', 'per person'],
+    [ex.length, ex.length === 1 ? 'expense' : 'expenses'], [biggest ? money(biggest.data.amountCents) : '—', biggest ? 'biggest: ' + esc(biggest.data.description) : 'biggest expense']
+  ].map(([b, s]) => `<div class="card tile"><b class="num">${b}</b><span>${s}</span></div>`).join('');
+  const byCat = {};
+  ex.forEach(e => { const k = CAT[e.data.category] ? e.data.category : 'other'; byCat[k] = (byCat[k] || 0) + e.data.amountCents; });
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]), cmax = Math.max(1, ...cats.map(c => c[1]));
+  $('catBars').innerHTML = cats.length ? cats.map(([k, v]) => { const c = CAT[k]; return `<div class="hb" data-catrow="${k}"><span class="lb"><span aria-hidden="true">${c.e}</span>${esc(c.name)}</span><span class="tk"><i style="width:${v / cmax * 100}%;background:${c.color}"></i></span><span class="v num">${moneyShort(v)}<small>${Math.round(v / total * 100)}%</small></span></div>`; }).join('')
+    : `<p class="note">No expenses yet.</p>`;
+  const { paid, share } = balances(g), pmax = Math.max(1, ...Object.values(paid), ...Object.values(share));
+  $('pvs').innerHTML = ms.map(m0 => {
+    const m = memberOf(g, m0.id), p = paid[m.id] || 0, s = share[m.id] || 0;
+    return `<div class="pvr">${avatar(m)}<div class="bars"><div><span>Paid</span><span class="tk"><i style="width:${p / pmax * 100}%;background:${m.color}"></i></span><b class="num" style="text-align:right">${moneyShort(p)}</b></div>
+      <div><span>Share</span><span class="tk"><i style="width:${s / pmax * 100}%;background:${m.color};opacity:.4"></i></span><span class="num" style="text-align:right">${moneyShort(s)}</span></div></div></div>`;
+  }).join('');
+  $('dayChart').innerHTML = dayChart(ex);
+}
+function dayChart(ex) {
+  if (!ex.length) return `<p class="note">No expenses yet.</p>`;
+  const byDay = {};
+  ex.forEach(e => { byDay[e.data.date] = (byDay[e.data.date] || 0) + e.data.amountCents; });
+  const ds = Object.keys(byDay).sort();
+  let start = new Date(ds[0] + 'T12:00:00'); const end = new Date(ds[ds.length - 1] + 'T12:00:00');
+  if ((end - start) / 864e5 > 30) start = new Date(end.getTime() - 30 * 864e5);
+  const days = []; for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(iso(d));
+  const W = 720, H = 200, pad = 26, bw = (W - 10) / days.length, max = Math.max(...days.map(d => byDay[d] || 0), 1);
+  const bars = days.map((d, i) => {
+    const v = byDay[d] || 0, h = v / max * (H - pad - 22), x = 5 + i * bw + bw * .15, w = bw * .7, y = H - pad - h;
+    const lbl = days.length <= 16 || i % Math.ceil(days.length / 10) === 0 ? `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#636080">${d.slice(5, 7)}/${d.slice(8)}</text>` : '';
+    return `${v ? `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h, 2)}" rx="4" fill="var(--acc)"><title>${fdate(d)}: ${money(v)}</title></rect>` : ''}${v && v === max ? `<text x="${x + w / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1838">${moneyShort(v)}</text>` : ''}${lbl}`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending by day"><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="#e5e3f2"/>${bars}</svg>`;
+}
+
+/* ---------- group view ---------- */
+let gfMembers = [], gfEmoji = '🏔️';
+function renderGroup() {
+  const g = cur();
+  $('bDelGroup').classList.toggle('hidden', !g);
+  $('glist').innerHTML = S.groups.length ? S.groups.map(x => {
+    const ex = gExp(x.id), t = ex.reduce((s, e) => s + e.data.amountCents, 0);
+    return `<button type="button" class="gi${x.id === S.cur ? ' on' : ''}" data-group="${x.id}"><span class="e" aria-hidden="true">${esc(x.data.emoji || '💸')}</span><span><span class="t">${esc(x.data.name)}</span><br><span class="s">${members(x).length} people · ${ex.length} expenses · ${money(t)}</span></span></button>`;
+  }).join('') : `<p class="note">No groups yet.</p>`;
+  if (!g) { $('groupForm').classList.add('hidden'); return; }
+  $('groupForm').classList.remove('hidden');
+  if ($('groupForm').dataset.gid !== g.id + ':' + g.version) {
+    $('groupForm').dataset.gid = g.id + ':' + g.version;
+    $('gfName').value = g.data.name; gfEmoji = g.data.emoji || '💸';
+    gfMembers = members(g).map(m => ({ ...m }));
+  }
+  drawGroupForm();
+}
+function usedIds(gid) {
+  const used = new Set();
+  for (const e of gExp(gid)) { used.add(e.data.paidBy); Object.keys(e.data.split || {}).forEach(id => used.add(id)); }
+  for (const p of gPay(gid)) { used.add(p.data.from); used.add(p.data.to); }
+  return used;
+}
+function drawGroupForm() {
+  const g = cur(), used = g ? usedIds(g.id) : new Set();
+  $('gfEmo').innerHTML = GROUP_EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === gfEmoji ? 'on' : ''}" aria-label="Icon ${e}">${e}</button>`).join('');
+  $('gfMembers').innerHTML = gfMembers.map((m, i) => `<div class="mrow">${avatar({ name: m.name, color: COLORS[i % COLORS.length] })}<input data-mi="${i}" value="${esc(m.name)}" maxlength="30" aria-label="Person ${i + 1} name" placeholder="Name"><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(m.name)}"${used.has(m.id) ? ' disabled title="Has expenses"' : ''}>×</button></div>`).join('');
+}
+$('gfEmo').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; gfEmoji = b.dataset.e; drawGroupForm(); };
+$('gfMembers').oninput = e => { const i = e.target.dataset.mi; if (i != null) gfMembers[i].name = e.target.value; };
+$('gfMembers').onclick = e => { const b = e.target.closest('[data-rm]'); if (!b || b.disabled) return; gfMembers.splice(+b.dataset.rm, 1); drawGroupForm(); };
+$('gfAddM').onclick = () => { gfMembers.push({ id: randId(), name: '' }); drawGroupForm(); const ins = $('gfMembers').querySelectorAll('input'); ins[ins.length - 1].focus(); };
+$('groupForm').onsubmit = e => {
+  e.preventDefault();
+  const g = cur(); if (!g) return;
+  const name = $('gfName').value.trim(), ms = gfMembers.map(m => ({ id: m.id, name: m.name.trim() })).filter(m => m.name);
+  if (!name) { toast('Please give the group a name.', true); return; }
+  if (ms.length < 2) { toast('A group needs at least two people.', true); return; }
+  const used = usedIds(g.id);
+  if ([...used].some(id => members(g).some(m => m.id === id) && !ms.some(m => m.id === id))) { toast('Someone with expenses can’t be removed.', true); return; }
+  act($('bSaveGroup'), async () => { await C.groups.update(g.id, { ...g.data, name, emoji: gfEmoji, members: ms }, { version: g.version }); await loadAll(); toast('Group saved.'); });
+};
+$('glist').onclick = e => { const b = e.target.closest('[data-group]'); if (b) { S.cur = b.dataset.group; render(); } };
+$('bNewGroup2').onclick = () => groupModal(null);
+$('bDelGroup').onclick = () => {
+  const g = cur(); if (!g) return;
+  const ex = gExp(g.id), ps = gPay(g.id);
+  if (!confirm(`Delete “${g.data.name}” with its ${ex.length} expenses and ${ps.length} payments? This cannot be undone.`)) return;
+  act($('bDelGroup'), async () => {
+    for (const r of ex) await C.expenses.remove(r.id, { version: r.version });
+    for (const r of ps) await C.payments.remove(r.id, { version: r.version });
+    await C.groups.remove(g.id, { version: g.version });
+    S.cur = null; await loadAll(); toast('Group deleted.');
+  });
+};
+
+/* ---------- modals ---------- */
+function modal(title, body, foot) {
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mh"><h3>${esc(title)}</h3><button type="button" class="x" aria-label="Close">×</button></div><div class="mb">${body}</div>${foot ? `<div class="mf">${foot}</div>` : ''}</div>`;
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.x')) closeModal(); });
+  $('modalRoot').appendChild(ov);
+  return ov;
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modalRoot').children.length) closeModal(); });
+
+function expenseModal(id) {
+  const g = cur(); if (!g) { groupModal(null); return; }
+  const rec = id ? S.expenses.find(e => e.id === id) : null, d = rec ? rec.data : null, ms = members(g);
+  const st = {
+    payer: d ? d.paidBy : ms[0].id, cat: d ? d.category : '', mode: d ? d.splitMode || 'equal' : 'equal', catTouched: !!d,
+    on: new Set(d ? (d.splitMode === 'equal' ? d.participants || Object.keys(d.split || {}) : ms.map(m => m.id)) : ms.map(m => m.id)),
+    exact: d && d.exact ? Object.fromEntries(Object.entries(d.exact).map(([k, v]) => [k, centsStr(v)])) : {},
+    shares: d && d.shares ? { ...d.shares } : Object.fromEntries(ms.map(m => [m.id, 1]))
+  };
+  const ov = modal(rec ? 'Edit expense' : 'Add expense', `
+    <label class="f">What was it for?<input id="xDesc" maxlength="80" placeholder="e.g. Dinner, Airbnb, Gas" value="${esc(d ? d.description : '')}" required></label>
+    <div class="row">
+      <label class="f" style="flex:1 1 150px">Amount<span class="money big"><input id="xAmt" inputmode="decimal" placeholder="0.00" value="${d ? centsStr(d.amountCents) : ''}" aria-label="Amount in dollars"></span></label>
+      <label class="f" style="flex:1 1 140px">Date<input id="xDate" type="date" value="${d ? d.date : today()}" required></label>
+    </div>
+    <div><div class="lbl">Paid by</div><div class="payer" id="xPayer"></div></div>
+    <div><div class="lbl">Category</div><div class="cats" id="xCats"></div></div>
+    <div><div class="lbl"><span>Split</span><span id="xSplitHint"></span></div>
+      <div class="seg" id="xMode" role="group" aria-label="How to split"><button type="button" data-m="equal">Equally</button><button type="button" data-m="exact">Exact</button><button type="button" data-m="shares">Shares</button></div>
+      <div class="sp" id="xSplit" style="margin-top:10px"></div></div>`,
+    `${rec ? '<button type="button" class="btn danger left" id="xDel">Delete</button>' : ''}<button type="button" class="btn ghost" id="xCancel">Cancel</button><button type="button" class="btn" id="xSave">${rec ? 'Save' : 'Add expense'}</button>`);
+  const amt = () => { const c = toCents(ov.querySelector('#xAmt').value); return isNaN(c) ? 0 : c; };
+  function compute() {
+    const a = amt(), ids = ms.map(m => m.id);
+    if (st.mode === 'equal') return splitEqual(a, ids.filter(i => st.on.has(i)));
+    if (st.mode === 'exact') return Object.fromEntries(ids.map(i => [i, toCents(st.exact[i] || '0')]).filter(([, v]) => v > 0));
+    return splitShares(a, ids.map(i => [i, Number(st.shares[i]) || 0]));
+  }
+  function drawTop() {
+    ov.querySelector('#xPayer').innerHTML = ms.map((m0, i) => { const m = memberOf(g, m0.id); return `<button type="button" data-p="${m.id}" class="${m.id === st.payer ? 'on' : ''}" aria-pressed="${m.id === st.payer}">${avatar(m, 'sm')}${esc(m.name)}</button>`; }).join('');
+    ov.querySelector('#xCats').innerHTML = CATS.map(([k, n, e]) => `<button type="button" data-c="${k}" class="${k === st.cat ? 'on' : ''}" aria-pressed="${k === st.cat}">${e} ${n}</button>`).join('');
+    ov.querySelectorAll('#xMode button').forEach(b => b.classList.toggle('on', b.dataset.m === st.mode));
+  }
+  function drawSplit() {
+    const sp = compute(), a = amt(), box = ov.querySelector('#xSplit');
+    box.innerHTML = ms.map(m0 => {
+      const m = memberOf(g, m0.id), v = sp[m.id] || 0;
+      if (st.mode === 'equal') return `<label class="spr"><input type="checkbox" data-on="${m.id}"${st.on.has(m.id) ? ' checked' : ''}>${avatar(m, 'sm')}<span class="n">${esc(m.name)}</span><span class="o num${v ? ' on' : ''}" data-out="${m.id}">${money(v)}</span></label>`;
+      if (st.mode === 'exact') return `<div class="spr">${avatar(m, 'sm')}<span class="n">${esc(m.name)}</span><span class="in money"><input data-ex="${m.id}" inputmode="decimal" placeholder="0.00" value="${esc(st.exact[m.id] || '')}" aria-label="${esc(m.name)} amount"></span></div>`;
+      return `<div class="spr">${avatar(m, 'sm')}<span class="n">${esc(m.name)}</span><span class="o num${v ? ' on' : ''}" data-out="${m.id}">${money(v)}</span><span class="in" style="width:72px"><input data-sh="${m.id}" inputmode="decimal" value="${esc(st.shares[m.id] ?? 0)}" aria-label="${esc(m.name)} shares"></span></div>`;
+    }).join('') + `<div class="spfoot" id="xFoot"></div>`;
+    drawFoot();
+  }
+  function drawFoot() {
+    const sp = compute(), a = amt(), sum = Object.values(sp).reduce((s, v) => s + v, 0), f = ov.querySelector('#xFoot');
+    ms.forEach(m => { const o = ov.querySelector(`[data-out="${m.id}"]`); if (o) { o.textContent = money(sp[m.id] || 0); o.classList.toggle('on', !!sp[m.id]); } });
+    let txt, bad = false;
+    if (st.mode === 'exact') { const left = a - sum; bad = left !== 0; txt = `<span>${left === 0 ? 'All assigned ✓' : left > 0 ? 'Left to assign' : 'Too much by'}</span><span class="num">${left === 0 ? money(sum) : money(Math.abs(left))}</span>`; }
+    else { const n = Object.keys(sp).length; bad = !n; txt = `<span>${n ? `${n} ${n === 1 ? 'person' : 'people'}${st.mode === 'equal' && n ? ' · ' + money(Math.floor(a / n)) + ' each' : ''}` : 'Pick at least one person'}</span><span class="num">${money(sum)}</span>`; }
+    f.innerHTML = txt; f.classList.toggle('bad', bad);
+    ov.querySelector('#xSplitHint').textContent = '';
+  }
+  drawTop(); drawSplit();
+  ov.querySelector('#xPayer').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { st.payer = b.dataset.p; drawTop(); } };
+  ov.querySelector('#xCats').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { st.cat = b.dataset.c; st.catTouched = true; drawTop(); } };
+  ov.querySelector('#xMode').onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    if (b.dataset.m !== st.mode) {          // carry who is in the split over to the new mode
+      const sp = compute();
+      if (b.dataset.m === 'exact') ms.forEach(m => { st.exact[m.id] = sp[m.id] ? centsStr(sp[m.id]) : ''; });
+      if (b.dataset.m === 'shares') ms.forEach(m => { st.shares[m.id] = sp[m.id] ? 1 : 0; });
+      if (b.dataset.m === 'equal' && Object.keys(sp).length) st.on = new Set(Object.keys(sp));
+    }
+    st.mode = b.dataset.m; drawTop(); drawSplit();
+  };
+  ov.querySelector('#xSplit').addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.on) { t.checked ? st.on.add(t.dataset.on) : st.on.delete(t.dataset.on); }
+    if (t.dataset.ex) st.exact[t.dataset.ex] = t.value;
+    if (t.dataset.sh) st.shares[t.dataset.sh] = t.value;
+    drawFoot();
+  });
+  ov.querySelector('#xAmt').addEventListener('input', drawFoot);
+  ov.querySelector('#xDesc').addEventListener('input', e => {
+    if (st.catTouched) return;
+    const c = guessCat(e.target.value); if (c && c !== st.cat) { st.cat = c; drawTop(); }
+  });
+  ov.querySelector('#xCancel').onclick = closeModal;
+  if (rec) ov.querySelector('#xDel').onclick = () => {
+    if (!confirm(`Delete “${d.description}” (${money(d.amountCents)})? Balances will change.`)) return;
+    act(ov.querySelector('#xDel'), async () => { await C.expenses.remove(rec.id, { version: rec.version }); closeModal(); await loadAll(); toast('Expense deleted.'); });
+  };
+  ov.querySelector('#xSave').onclick = () => {
+    const description = ov.querySelector('#xDesc').value.trim(), amountCents = toCents(ov.querySelector('#xAmt').value), date = ov.querySelector('#xDate').value;
+    if (!description) { toast('What was it for? Add a short description.', true); ov.querySelector('#xDesc').focus(); return; }
+    if (!(amountCents > 0)) { toast('Enter an amount like 42.50', true); ov.querySelector('#xAmt').focus(); return; }
+    if (amountCents > 100000000) { toast('That amount is too large.', true); return; }
+    if (!date) { toast('Pick a date.', true); return; }
+    if (st.mode === 'exact' && ms.some(m => st.exact[m.id] && isNaN(toCents(st.exact[m.id])))) { toast('Check the exact amounts: use numbers like 12.50', true); return; }
+    const split = compute(), sum = Object.values(split).reduce((s, v) => s + v, 0);
+    if (!Object.keys(split).length) { toast('Pick at least one person to split with.', true); return; }
+    if (sum !== amountCents) { toast(`The split adds up to ${money(sum)}, not ${money(amountCents)}.`, true); return; }
+    const data = { ...(d || {}), groupId: g.id, description, amountCents, paidBy: st.payer, date, category: st.cat || guessCat(description) || 'other', splitMode: st.mode, split };
+    delete data.participants; delete data.exact; delete data.shares;
+    if (st.mode === 'equal') data.participants = ms.map(m => m.id).filter(i => st.on.has(i));
+    if (st.mode === 'exact') data.exact = { ...split };
+    if (st.mode === 'shares') data.shares = Object.fromEntries(ms.map(m => [m.id, Number(st.shares[m.id]) || 0]).filter(([, w]) => w > 0));
+    act(ov.querySelector('#xSave'), async () => {
+      if (rec) await C.expenses.update(rec.id, data, { version: rec.version });
+      else await C.expenses.add(data);
+      closeModal(); await loadAll(); toast(rec ? 'Expense saved.' : `Added ${money(amountCents)} for ${description}.`);
+    });
+  };
+  if (!matchMedia('(pointer: coarse)').matches && !rec) ov.querySelector('#xDesc').focus();
+}
+function paymentModal(id, preset) {
+  const g = cur(); if (!g) return;
+  const rec = id ? S.payments.find(p => p.id === id) : null, d = rec ? rec.data : preset || {}, ms = members(g);
+  const opts = sel => ms.map(m => `<option value="${m.id}"${m.id === sel ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  const ov = modal(rec ? 'Edit payment' : 'Record a payment', `
+    <p class="note" style="margin:0">Money paid back outside the app (cash, Venmo, Zelle…). It updates the balances.</p>
+    <div class="row"><label class="f">Who paid<select id="pFrom">${opts(d.from || ms[0].id)}</select></label><label class="f">To whom<select id="pTo">${opts(d.to || (ms[1] || ms[0]).id)}</select></label></div>
+    <div class="row"><label class="f">Amount<span class="money big"><input id="pAmt" inputmode="decimal" value="${d.amountCents ? centsStr(d.amountCents) : ''}" placeholder="0.00" aria-label="Amount in dollars"></span></label><label class="f">Date<input id="pDate" type="date" value="${d.date || today()}"></label></div>
+    <label class="f">Note (optional)<input id="pNote" maxlength="60" value="${esc(d.note || '')}" placeholder="Venmo, cash…"></label>`,
+    `${rec ? '<button type="button" class="btn danger left" id="pDel">Delete</button>' : ''}<button type="button" class="btn ghost" id="pCancel">Cancel</button><button type="button" class="btn" id="pSave">${rec ? 'Save' : 'Record payment'}</button>`);
+  ov.querySelector('#pCancel').onclick = closeModal;
+  if (rec) ov.querySelector('#pDel').onclick = () => {
+    if (!confirm('Delete this payment? Balances will change.')) return;
+    act(ov.querySelector('#pDel'), async () => { await C.payments.remove(rec.id, { version: rec.version }); closeModal(); await loadAll(); toast('Payment deleted.'); });
+  };
+  ov.querySelector('#pSave').onclick = () => {
+    const from = ov.querySelector('#pFrom').value, to = ov.querySelector('#pTo').value, amountCents = toCents(ov.querySelector('#pAmt').value), date = ov.querySelector('#pDate').value || today();
+    if (from === to) { toast('Pick two different people.', true); return; }
+    if (!(amountCents > 0)) { toast('Enter an amount like 42.50', true); return; }
+    const data = { ...(rec ? rec.data : {}), groupId: g.id, from, to, amountCents, date, note: ov.querySelector('#pNote').value.trim() };
+    act(ov.querySelector('#pSave'), async () => {
+      if (rec) await C.payments.update(rec.id, data, { version: rec.version });
+      else await C.payments.add(data);
+      closeModal(); await loadAll();
+      toast(`${memberOf(g, from).name} paid ${memberOf(g, to).name} ${money(amountCents)}. Balances updated.`);
+    });
+  };
+}
+function groupModal() {
+  let emoji = '🏔️', ms = [{ name: '' }, { name: '' }, { name: '' }];
+  const ov = modal('New group', `
+    <label class="f">Group name<input id="nName" maxlength="50" placeholder="e.g. Lake Tahoe trip, Apartment 4B"></label>
+    <div><div class="lbl">Icon</div><div class="emojis" id="nEmo"></div></div>
+    <div><div class="lbl"><span>Who's in it?</span><button type="button" class="lk" id="nAdd">＋ Add person</button></div><div id="nMembers"></div>
+    <p class="note" style="margin:0">Just names, including you. To let them add expenses from their own phone, invite them from the Group tab.</p></div>`,
+    `<button type="button" class="btn ghost" id="nCancel">Cancel</button><button type="button" class="btn" id="nSave">Create group</button>`);
+  const draw = () => {
+    ov.querySelector('#nEmo').innerHTML = GROUP_EMOJIS.map(e => `<button type="button" data-e="${e}" class="${e === emoji ? 'on' : ''}" aria-label="Icon ${e}">${e}</button>`).join('');
+    ov.querySelector('#nMembers').innerHTML = ms.map((m, i) => `<div class="mrow">${avatar({ name: m.name || String(i + 1), color: COLORS[i % COLORS.length] })}<input data-i="${i}" value="${esc(m.name)}" maxlength="30" placeholder="${i === 0 ? 'You' : 'Name'}" aria-label="Person ${i + 1} name"><button type="button" class="rm" data-rm="${i}" aria-label="Remove person ${i + 1}">×</button></div>`).join('');
+  };
+  draw();
+  ov.querySelector('#nEmo').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { emoji = b.dataset.e; draw(); } };
+  ov.querySelector('#nMembers').oninput = e => { if (e.target.dataset.i != null) ms[e.target.dataset.i].name = e.target.value; };
+  ov.querySelector('#nMembers').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { ms.splice(+b.dataset.rm, 1); draw(); } };
+  ov.querySelector('#nAdd').onclick = () => { ms.push({ name: '' }); draw(); const ins = ov.querySelectorAll('#nMembers input'); ins[ins.length - 1].focus(); };
+  ov.querySelector('#nCancel').onclick = closeModal;
+  ov.querySelector('#nSave').onclick = () => {
+    const name = ov.querySelector('#nName').value.trim(), people = ms.map(m => m.name.trim()).filter(Boolean);
+    if (!name) { toast('Please give the group a name.', true); return; }
+    if (people.length < 2) { toast('Add at least two people.', true); return; }
+    act(ov.querySelector('#nSave'), async () => {
+      const rec = await C.groups.add({ name, emoji, members: people.map(n => ({ id: randId(), name: n })), order: S.groups.reduce((m, x) => Math.max(m, x.data.order ?? 0), 0) + 1 });
+      S.cur = rec.id; closeModal(); await loadAll(); show('expenses'); toast(`“${name}” created. Add the first expense!`);
+    });
+  };
+  if (!matchMedia('(pointer: coarse)').matches) ov.querySelector('#nName').focus();
+}
+function groupsSheet() {
+  const ov = modal('Your groups', `<div class="glist">${S.groups.map(x => {
+    const ex = gExp(x.id), t = ex.reduce((s, e) => s + e.data.amountCents, 0);
+    return `<button type="button" class="gi${x.id === S.cur ? ' on' : ''}" data-group="${x.id}"><span class="e" aria-hidden="true">${esc(x.data.emoji || '💸')}</span><span><span class="t">${esc(x.data.name)}</span><br><span class="s">${members(x).length} people · ${money(t)}</span></span></button>`;
+  }).join('')}</div>`, `<button type="button" class="btn" id="sNew">＋ New group</button>`);
+  ov.querySelector('.glist').onclick = e => { const b = e.target.closest('[data-group]'); if (b) { S.cur = b.dataset.group; closeModal(); render(); } };
+  ov.querySelector('#sNew').onclick = () => groupModal(null);
+}
+
+/* ---------- events ---------- */
+$('bGroups').onclick = () => S.groups.length ? groupsSheet() : groupModal(null);
+$('bAddTop').onclick = () => expenseModal(null);
+$('bAddFab').onclick = () => expenseModal(null);
+document.querySelector('main').addEventListener('click', e => {
+  const x = e.target.closest('[data-exp]'); if (x) return expenseModal(x.dataset.exp);
+  const p = e.target.closest('[data-pay]'); if (p) return paymentModal(p.dataset.pay);
+  const s = e.target.closest('[data-settle]'); if (s) { const t = (S.plan || [])[+s.dataset.settle]; if (t) paymentModal(null, { from: t.from, to: t.to, amountCents: t.amt }); return; }
+  if (e.target.closest('[data-newgroup]')) return groupModal(null);
+  if (e.target.closest('[data-addexp]')) return expenseModal(null);
+});
+$('q').oninput = e => { S.q = e.target.value; renderExpenses(); };
+$('fCat').onchange = e => { S.cat = e.target.value; renderExpenses(); };
+$('fWho').onchange = e => { S.who = e.target.value; renderExpenses(); };
+$('inviteForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email.', true); return; }
+  $('bInvite').disabled = true;
+  try {
+    await db.invite(email);
+    $('inviteMsg').textContent = `Invitation sent to ${email}. Once they accept the email from iavica, they open this app and see the same groups.`;
+    $('inviteMsg').classList.remove('hidden'); $('inviteEmail').value = '';
+  } catch (err) {
+    if (err && (err.status === 429 || err.status === 401)) await handleErr(err);
+    else toast(err && err.message ? err.message : 'Could not send the invitation.', true);
+  } finally { $('bInvite').disabled = false; }
+};
+
+/* ---------- session ---------- */
+function setStatus(st) {
+  const map = { connected: 'Synced', connecting: 'Connecting…', pending: 'Check your email…', expired: 'Session expired', disconnected: 'Signed out', denied: 'Access denied', error: 'Connection problem', offline: 'Offline' };
+  $('status').textContent = map[st] || st;
+  $('dot').classList.toggle('off', st !== 'connected');
+}
+db.on('status', setStatus);
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+
+(async function start() {
+  try {
+    await db.ready();
+    if (!db.isConnected()) { setStatus('disconnected'); return; }
+    setStatus('connected');
+    if (db.getRole() === 'owner') $('inviteCard').classList.remove('hidden');
+    await loadAll();
+    if (!S.groups.length && !S.expenses.length && !S.payments.length) {
+      $('status').textContent = 'Setting up sample groups…';
+      await seed('first');
+      await loadAll();
+    }
+  } catch (e) {
+    setStatus('error');
+    await handleErr(e);
+  }
+})();
+</script>
+</body>
+</html>

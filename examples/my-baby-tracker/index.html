@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4743c4">
+<title>Baby Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%BC%3C/text%3E%3C/svg%3E">
+<script src="https://iavica.com/sdk/v1/iavica.js"></script>
+<style>
+  :root{
+    --bg:#f6f4fc;--card:#fff;--ink:#23203a;--mut:#67637f;--line:#e7e3f2;--soft:#f1eefa;
+    --acc:#4f4bd8;--acc2:#3c38b8;--accsoft:#ecebfe;
+    --feed:#d9603f;--feedsoft:#fdeee8;--sleep:#5552d6;--sleepsoft:#ecebfe;--diaper:#1f8a7e;--diapersoft:#e1f3f0;
+    --pump:#b04a97;--pumpsoft:#f8e8f3;--health:#a86a0c;--healthsoft:#fbf0dc;--note:#5b6b80;--notesoft:#edf0f5;
+    --danger:#c0392b;--dangersoft:#fdecea;--warn:#8a5a00;--warnsoft:#fff6e2;
+    --r:18px;--sh:0 1px 2px rgba(35,32,58,.05),0 8px 24px rgba(35,32,58,.06);
+    --head:linear-gradient(155deg,#2e2a8f 0%,#4743c4 55%,#6d5fd8 100%);
+  }
+  html.night{
+    --bg:#0d0e1a;--card:#171829;--ink:#d8d5ea;--mut:#8f8ba9;--line:#272842;--soft:#1e1f35;
+    --acc:#8f8cf0;--acc2:#a9a6ff;--accsoft:#25264a;
+    --feed:#e79a83;--feedsoft:#33211f;--sleep:#9b98f2;--sleepsoft:#232448;--diaper:#6cc2b6;--diapersoft:#16302d;
+    --pump:#d68cc3;--pumpsoft:#33202f;--health:#d9a85a;--healthsoft:#2f2615;--note:#9aa7b8;--notesoft:#202533;
+    --danger:#ef8a80;--dangersoft:#3a1d1c;--warn:#e6c06e;--warnsoft:#2c2514;
+    --sh:0 1px 2px rgba(0,0,0,.3);
+    --head:linear-gradient(155deg,#11122a 0%,#1a1b3a 100%);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;transition:background .25s}
+  button,input,select,textarea{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+  /* header */
+  .top{background:var(--head);color:#fff;position:relative;overflow:hidden}
+  .top::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+    background-image:radial-gradient(1.5px 1.5px at 12% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 70%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 47% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 63% 60%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 81% 35%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 92% 75%,#fff 50%,transparent 51%)}
+  .hrow{display:flex;align-items:center;gap:10px;padding:14px 0 10px;position:relative}
+  .logo{width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+  .logo svg{width:24px;height:24px}
+  .brand h1{font-size:19px;margin:0;font-weight:760;letter-spacing:-.01em}
+  .brand .st{font-size:12.5px;opacity:.85;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#fbbf24;flex:none}
+  .dot.on{background:#4ade80}.dot.off{background:#f87171}
+  .hbtns{margin-left:auto;display:flex;gap:8px}
+  .hbtn{width:44px;height:44px;border-radius:13px;border:0;background:rgba(255,255,255,.15);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .hbtn:hover{background:rgba(255,255,255,.24)}
+  .hbtn svg{width:20px;height:20px}
+  .hbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .babybar{display:flex;gap:8px;padding:0 0 12px;position:relative;flex-wrap:wrap}
+  .bchip{display:flex;align-items:center;gap:8px;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 14px 4px 4px;cursor:pointer;min-height:40px;font-weight:650;font-size:14.5px}
+  .bchip small{font-weight:500;opacity:.85}
+  .bchip.on{background:#fff;color:#2e2a8f}
+  html.night .bchip.on{background:#2a2b52;color:#e4e2ff}
+  .bchip .av{width:32px;height:32px}
+  nav.tabs{position:sticky;top:0;z-index:20;background:var(--head);padding:0 0 12px}
+  .tabbar{display:flex;gap:4px;background:rgba(255,255,255,.13);padding:4px;border-radius:14px;max-width:480px}
+  .tabbar button{flex:1;border:0;background:none;color:rgba(255,255,255,.9);padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14.5px;font-weight:650;min-height:42px}
+  .tabbar button.on{background:#fff;color:#3c38b8;box-shadow:0 2px 8px rgba(10,8,60,.2)}
+  html.night .tabbar button.on{background:#2a2b52;color:#e4e2ff}
+
+  main.wrap{padding-top:16px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px;border:1px solid transparent}
+  html.night .card{border-color:var(--line)}
+  h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:0 0 8px;font-weight:700}
+  .sub{color:var(--mut);font-size:14px;margin:2px 0 0}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sp{flex:1}
+  .cols{display:grid;gap:0 18px;grid-template-columns:minmax(0,1fr)}
+  .cols>div{min-width:0}
+  @media(min-width:860px){.cols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+
+  .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:650;font-size:15px;cursor:pointer;background:var(--acc);color:#fff;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  html.night .btn{color:#0d0e1a}
+  html.night .btn.sec{color:var(--acc)}
+  html.night .btn.del{color:var(--danger)}
+  html.night .banner .btn{color:var(--warn)}
+  .btn:hover{filter:brightness(1.07)}
+  .btn.sec{background:var(--accsoft);color:var(--acc)}
+  .btn.del{background:var(--dangersoft);color:var(--danger)}
+  .btn.sm{min-height:38px;padding:7px 12px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.55;cursor:default}
+
+  .banner{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--warnsoft);color:var(--warn);font-size:14px;margin-bottom:14px;border:1px solid rgba(200,150,30,.25)}
+  .banner .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .banner .btn{background:var(--card);color:var(--warn);border:1px solid rgba(200,150,30,.3);min-height:36px;padding:5px 9px;font-size:12.5px}
+
+  /* avatar */
+  .av{border-radius:50%;flex:none;display:block}
+
+  /* running timers */
+  .run{display:flex;align-items:center;gap:12px;border-radius:var(--r);padding:12px 12px 12px 14px;margin-bottom:12px;color:#fff;box-shadow:var(--sh)}
+  .run.sleep{background:linear-gradient(135deg,#3b37b0,#6a5fe0)}
+  .run.feed{background:linear-gradient(135deg,#c9532f,#e98a5d)}
+  html.night .run{filter:saturate(.7) brightness(.8)}
+  .run .ic{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;flex:none;position:relative}
+  .run .ic::after{content:"";position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 3px rgba(255,255,255,.25);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .run .t{flex:1;min-width:0}
+  .run .t b{display:block;font-size:15px}
+  .run .t span{font-size:13px;opacity:.9}
+  .run .clk{font-size:26px;font-weight:760;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .run .stop{border:0;background:#fff;color:#2e2a8f;font-weight:750;border-radius:12px;padding:0 14px;min-height:46px;cursor:pointer;font-size:15px}
+  .run.feed .stop{color:#a63d1f}
+  .run .alt{border:0;background:rgba(255,255,255,.2);color:#fff;font-weight:650;border-radius:12px;padding:0 10px;min-height:46px;cursor:pointer;font-size:13.5px}
+  .run.stale{outline:3px dashed rgba(255,214,102,.9);outline-offset:-3px}
+
+  /* since tiles */
+  .since{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .stile{background:var(--card);border-radius:16px;padding:11px 10px 11px 12px;box-shadow:var(--sh);min-width:0;border:1px solid transparent}
+  html.night .stile{border-color:var(--line)}
+  .stile .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:5px}
+  .stile .v{font-size:20px;font-weight:760;margin-top:4px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stile .d{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k.feed{color:var(--feed)}.k.sleep{color:var(--sleep)}.k.diaper{color:var(--diaper)}
+
+  /* quick log */
+  .qgrp{margin-bottom:12px}
+  .qgrp:last-child{margin-bottom:0}
+  .qrow{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .qrow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .q{border:0;border-radius:16px;padding:10px 4px 9px;min-height:74px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:13.5px;position:relative;transition:transform .08s}
+  .q:active{transform:scale(.96)}
+  .q .e{font-size:25px;line-height:1}
+  .q small{font-weight:600;font-size:11.5px;opacity:.8}
+  .q.feed{background:var(--feedsoft);color:var(--feed)}
+  .q.sleep{background:var(--sleepsoft);color:var(--sleep)}
+  .q.diaper{background:var(--diapersoft);color:var(--diaper)}
+  .q.pump{background:var(--pumpsoft);color:var(--pump)}
+  .q.health{background:var(--healthsoft);color:var(--health)}
+  .q.note{background:var(--notesoft);color:var(--note)}
+  .q.wide{grid-column:span 2;flex-direction:row;gap:10px;font-size:15px}
+  .q.next::after{content:"next";position:absolute;top:6px;right:7px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:var(--feed);color:#fff;border-radius:6px;padding:1px 5px}
+  html.night .q.next::after{color:#0d0e1a}
+  .q.live{outline:3px solid currentColor;outline-offset:-3px}
+  .q:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+  .q:disabled{opacity:.5}
+
+  /* totals */
+  .totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tt{background:var(--soft);border-radius:14px;padding:10px 8px;text-align:center;min-width:0}
+  .tt b{display:block;font-size:20px;letter-spacing:-.02em}
+  .tt span{font-size:12px;color:var(--mut)}
+  .tt small{display:block;font-size:11px;color:var(--mut);opacity:.85}
+
+  /* timeline */
+  .dnav{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--mut);flex:none}
+  .ib:disabled{opacity:.35;cursor:default}
+  .ib svg{width:18px;height:18px}
+  .tl{list-style:none;margin:0;padding:0}
+  .tl li{border-top:1px solid var(--line)}
+  .tl li:first-child{border-top:0}
+  .tl button{width:100%;display:flex;align-items:center;gap:12px;border:0;background:none;padding:10px 2px;cursor:pointer;text-align:left;border-radius:10px}
+  .tl button:hover{background:var(--soft)}
+  .tl .tm{width:64px;flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right}
+  .tl .bub{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none}
+  .tl .tx{flex:1;min-width:0}
+  .tl .tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl .tx>span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl .du{font-size:13.5px;font-weight:650;color:var(--mut);flex:none;font-variant-numeric:tabular-nums}
+  .bub.feed{background:var(--feedsoft)}.bub.sleep{background:var(--sleepsoft)}.bub.diaper{background:var(--diapersoft)}
+  .bub.pump{background:var(--pumpsoft)}.bub.health{background:var(--healthsoft)}.bub.note{background:var(--notesoft)}
+  .livetag{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#16a34a;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .empty{text-align:center;color:var(--mut);padding:22px 10px;font-size:14.5px}
+  .empty .big{font-size:40px;display:block;margin-bottom:6px}
+
+  /* trends */
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:650;cursor:pointer;min-height:38px;color:var(--mut)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  html.night .chip.on{color:#0d0e1a}
+  .avg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+  @media(max-width:520px){.avg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .avg .tt{background:var(--card);box-shadow:var(--sh);text-align:left;padding:12px}
+  html.night .avg .tt{border:1px solid var(--line)}
+  .avg .tt i{font-style:normal;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  svg.chart{width:100%;height:auto;display:block}
+  svg.chart text{font-family:inherit;fill:var(--mut);font-size:12px}
+  svg.chart text.val{fill:var(--ink);font-weight:700;font-size:13px}
+  svg.chart .grid{stroke:var(--line);stroke-width:1}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+  details.tbl{margin-top:10px;font-size:14px}
+  details.tbl summary{cursor:pointer;color:var(--acc);font-weight:650;padding:6px 0}
+  .tbl table{width:100%;border-collapse:collapse;margin-top:6px}
+  .tbl th,.tbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+  .tbl th:first-child,.tbl td:first-child{text-align:left}
+
+  /* settings */
+  .blist{list-style:none;margin:0 0 6px;padding:0}
+  .blist li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .blist li:first-child{border-top:0}
+  .blist .tx{flex:1;min-width:0}
+  .blist .tx b{display:block}
+  .blist .tx span{font-size:13px;color:var(--mut)}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+  .field label,.flabel{font-size:13px;font-weight:650;color:var(--mut)}
+  .field input,.field select,.field textarea{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);min-height:46px;font-size:16px;width:100%;min-width:0}
+  .field textarea{min-height:70px;resize:vertical}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accsoft)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .two.when{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  #gType{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .note-msg{font-size:14px;margin:8px 0 0;min-height:1em}
+  .note-msg.ok{color:#15803d}.note-msg.bad{color:var(--danger)}
+  html.night .note-msg.ok{color:#6ee7a0}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .seg button{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;min-height:44px;cursor:pointer;font-weight:650;font-size:14.5px;color:var(--mut)}
+  .seg button[aria-pressed="true"]{border-color:var(--acc);background:var(--accsoft);color:var(--acc)}
+  .stepper{display:flex;align-items:center;gap:8px}
+  .stepper button{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:22px;font-weight:700;cursor:pointer;flex:none;color:var(--acc)}
+  .stepper input{text-align:center;font-weight:700}
+  .disclaimer{font-size:13px;color:var(--mut);margin:4px 0 0}
+  .switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
+  .switch input{width:22px;height:22px;accent-color:var(--acc)}
+
+  /* sheet */
+  .scrim{position:fixed;inset:0;background:rgba(15,12,40,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+  @keyframes fade{from{opacity:0}}
+  .sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+  @keyframes up{from{transform:translateY(30px);opacity:.6}}
+  @media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px}}
+  .sheet h2{font-size:19px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .sheet .acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .sheet .acts .btn{flex:1}
+  .live-note{background:#e8f8ee;color:#166534;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;font-weight:600}
+  html.night .live-note{background:#14301f;color:#86efac}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#23203a;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:60;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+  .toast.err{background:#9f2a1d}
+  .toast button{border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;border-radius:10px;padding:6px 12px;cursor:pointer;min-height:34px}
+
+  footer{padding:16px 0 64px;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--mut)}
+  footer .fb{display:flex;gap:8px}
+  footer a{font-weight:700;text-decoration:none}
+  footer button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13.5px;min-height:38px}
+  @media(max-width:380px){.q{font-size:12.5px}.stile .v{font-size:18px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="hrow">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z" fill="#fff"/><circle cx="17.5" cy="5.5" r="1.3" fill="#ffd977"/><circle cx="20.5" cy="9.5" r=".8" fill="#ffd977"/></svg></div>
+      <div class="brand"><h1>Baby Tracker</h1><div class="st"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div></div>
+      <div class="hbtns">
+        <button type="button" class="hbtn" id="bNight" aria-label="Night mode" aria-pressed="false" title="Night mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+        <button type="button" class="hbtn" id="bRefresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      </div>
+    </div>
+    <div class="babybar" id="babybar"></div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Views">
+  <div class="wrap">
+    <div class="tabbar" id="tabbar" role="tablist">
+      <button type="button" role="tab" data-v="today" class="on" aria-selected="true">Today</button>
+      <button type="button" role="tab" data-v="trends" aria-selected="false">Trends</button>
+      <button type="button" role="tab" data-v="settings" aria-selected="false">Settings</button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div id="expired" class="banner" hidden>
+    <span>🔒 Your session expired. Sign in again to keep saving.</span>
+    <span class="acts"><button type="button" class="btn sm" id="bSignIn">Sign in again</button></span>
+  </div>
+  <div id="quotaBanner" class="banner" role="alert" hidden>
+    <span class="sp">📦 This baby log is full (10,000 entries). Delete old entries to keep logging.</span>
+    <span class="acts"><button type="button" class="btn sm" id="bQuotaOk">OK</button></span>
+  </div>
+  <div id="sampleBanner" class="banner" hidden>
+    <span class="sp">👶 Sample data for baby Mia: tap anything to try it.</span>
+    <span class="acts"><button type="button" class="btn sm" data-act="reset-sample">Reset sample data</button><button type="button" class="btn sm" data-act="clear-sample">Delete sample data</button></span>
+  </div>
+
+  <!-- TODAY -->
+  <section id="v-today">
+    <div id="noBaby" class="card" hidden>
+      <div class="empty"><span class="big">👶</span><b>Add your baby to start logging</b><br>Feeds, sleep and diapers, shared with everyone who helps.</div>
+      <button type="button" class="btn" style="width:100%" data-act="add-baby">+ Add baby</button>
+    </div>
+    <div class="cols" id="todayCols">
+      <div>
+        <div id="running"></div>
+        <div class="since" id="since"></div>
+        <div class="card" id="quick">
+          <div class="qgrp"><h3>Feed</h3><div class="qrow" id="qFeed"></div></div>
+          <div class="qgrp"><h3>Diaper &amp; sleep</h3><div class="qrow" id="qDiaper"></div></div>
+          <div class="qgrp"><h3>More</h3><div class="qrow" id="qMore"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="dnav">
+            <button type="button" class="ib" id="dPrev" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="sp" style="text-align:center"><h2 id="dTitle">Today</h2><div class="sub" id="dSub"></div></div>
+            <button type="button" class="ib" id="dNext" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+          </div>
+          <div class="totals" id="totals"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:4px"><h2 class="sp" id="tlTitle">Timeline</h2><button type="button" class="btn sec sm" data-act="add-past">+ Add past entry</button></div>
+          <ul class="tl" id="timeline"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDS -->
+  <section id="v-trends" hidden>
+    <div class="avg" id="avg"></div>
+    <div class="cols">
+      <div class="card">
+        <h2>Last 7 days</h2>
+        <p class="sub" id="seedNote" hidden>⏳ Adding the older sample days…</p>
+        <p class="sub" id="barSub">Hours of sleep per day</p>
+        <div class="chips" id="metricChips" role="group" aria-label="Metric"></div>
+        <div id="bars"></div>
+        <details class="tbl"><summary>Show as a table</summary><div id="trendTable"></div></details>
+      </div>
+      <div class="card">
+        <h2>Daily rhythm</h2>
+        <p class="sub">When your baby slept and fed, midnight to midnight</p>
+        <div id="rhythm" style="margin-top:10px"></div>
+        <div class="legend"><span><i style="background:var(--sleep)"></i>Sleep</span><span><i style="background:var(--feed);border-radius:50%"></i>Feed</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" hidden>
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="row" style="margin-bottom:6px"><h2 class="sp">Babies</h2><button type="button" class="btn sm" data-act="add-baby">+ Add baby</button></div>
+          <ul class="blist" id="babyList"></ul>
+        </div>
+        <div class="card">
+          <h2>Display</h2>
+          <p class="sub" style="margin-bottom:12px">A dim, low-glare look for night feeds. Also in the 🌙 button at the top.</p>
+          <label class="switch"><input type="checkbox" id="nightSwitch"> Night mode</label>
+        </div>
+      </div>
+      <div>
+        <div class="card" id="inviteCard" hidden>
+          <h2>👪 Invite your partner, grandparents or nanny</h2>
+          <p class="sub" style="margin-bottom:14px">They log from their own phone and see the same baby, timers and history. When one of you starts a feed or a nap, the other sees it running.</p>
+          <form id="inviteForm" novalidate>
+            <div class="field"><label for="inviteEmail">Their email</label><input type="email" id="inviteEmail" autocomplete="email" placeholder="partner@example.com"></div>
+            <button type="submit" class="btn" id="bInvite">Send invite</button>
+            <p class="note-msg" id="inviteMsg" role="status"></p>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Sample data</h2>
+          <p class="sub" style="margin-bottom:12px">A week of sample entries for baby Mia. Deleting it keeps everything you added yourself.</p>
+          <div class="row"><button type="button" class="btn sec" data-act="reset-sample">Reset sample data</button><button type="button" class="btn del" data-act="clear-sample">Delete sample data</button></div>
+        </div>
+        <p class="disclaimer">Baby Tracker is a simple log for your family. It does not give medical advice: if you are worried about your baby, call your pediatrician.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Persistent data with <a href="https://iavica.com" style="color:#e8421a" target="_blank" rel="noopener">iavica</a></span>
+    <span class="fb"><button type="button" id="switchProject">Switch project</button><button type="button" id="logout">Log out</button></span>
+  </footer>
+</main>
+
+<!-- entry sheet -->
+<div class="scrim" id="sheet" hidden>
+  <form class="sheet" id="entryForm" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle">New entry</h2>
+    <div class="seg" id="gType" data-seg="type" aria-label="Type">
+      <button type="button" data-val="feed">🍼 Feed</button><button type="button" data-val="sleep">😴 Sleep</button><button type="button" data-val="diaper">🧷 Diaper</button>
+      <button type="button" data-val="pump">🫙 Pump</button><button type="button" data-val="health">💊 Health</button><button type="button" data-val="note">📝 Note</button>
+    </div>
+    <div class="seg" id="gKind" data-seg="kind" aria-label="Feed type"><button type="button" data-val="breast">🤱 Breast</button><button type="button" data-val="bottle">🍼 Bottle</button><button type="button" data-val="solids">🥣 Solids</button></div>
+    <div class="seg" id="gHKind" data-seg="hkind" aria-label="Health entry type"><button type="button" data-val="medicine">💊 Medicine</button><button type="button" data-val="temp">🌡️ Temperature</button></div>
+    <div id="gLive" class="live-note" hidden>⏱️ This timer is running. Stop it to save how long it took.</div>
+    <div class="flabel" id="lSide">Side</div>
+    <div class="seg" id="gSide" data-seg="side" aria-labelledby="lSide"><button type="button" data-val="left">Left</button><button type="button" data-val="right">Right</button></div>
+    <div class="flabel" id="lPSide">Side</div>
+    <div class="seg" id="gPSide" data-seg="pside" aria-labelledby="lPSide"><button type="button" data-val="left">Left</button><button type="button" data-val="right">Right</button><button type="button" data-val="both">Both</button></div>
+    <div class="flabel" id="lDiaper">Diaper</div>
+    <div class="seg" id="gDiaper" data-seg="diaper" aria-labelledby="lDiaper"><button type="button" data-val="wet">💧 Wet</button><button type="button" data-val="dirty">💩 Dirty</button><button type="button" data-val="both">Both</button></div>
+    <div class="two when">
+      <div class="field"><label for="fAt" id="lAt">Time</label><input type="datetime-local" id="fAt" required></div>
+      <div class="field" id="gMin"><label for="fMin">Minutes</label><input type="number" id="fMin" min="1" max="240" inputmode="numeric"></div>
+      <div class="field" id="gEnd"><label for="fEnd">Woke up</label><input type="datetime-local" id="fEnd"></div>
+    </div>
+    <div class="field" id="gOz"><label for="fOz">Amount (oz)</label><div class="stepper"><button type="button" data-step="-0.5" aria-label="Less">−</button><input type="number" id="fOz" step="0.5" min="0" max="20" inputmode="decimal"><button type="button" data-step="0.5" aria-label="More">+</button></div></div>
+    <div class="flabel" id="lMilk">Milk</div>
+    <div class="seg" id="gMilk" data-seg="milk" aria-labelledby="lMilk"><button type="button" data-val="breast milk">Breast milk</button><button type="button" data-val="formula">Formula</button></div>
+    <div class="two" id="gSolids"><div class="field"><label for="fFood">Food</label><input id="fFood" placeholder="Sweet potato"></div><div class="field"><label for="fAmount">Amount</label><input id="fAmount" placeholder="2 tbsp"></div></div>
+    <div class="two" id="gMed"><div class="field"><label for="fMed">Medicine</label><input id="fMed" placeholder="Vitamin D drops"></div><div class="field"><label for="fDose">Dose</label><input id="fDose" placeholder="1 drop"></div></div>
+    <div class="field" id="gTemp"><label for="fTemp">Temperature (°F)</label><input type="number" id="fTemp" step="0.1" min="90" max="110" inputmode="decimal" placeholder="98.6"></div>
+    <div class="field"><label for="fNote" id="lNote">Note (optional)</label><textarea id="fNote" placeholder="Anything worth remembering"></textarea></div>
+    <div class="acts">
+      <button type="button" class="btn del" id="bDelEntry">Delete</button>
+      <button type="button" class="btn sec" id="bStopEntry">⏹ Stop timer</button>
+      <button type="button" class="btn sec" id="bCancel">Cancel</button>
+      <button type="submit" class="btn" id="bSave">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- baby sheet -->
+<div class="scrim" id="babySheet" hidden>
+  <form class="sheet" id="babyForm" role="dialog" aria-modal="true" aria-labelledby="babyTitle" novalidate>
+    <h2 id="babyTitle">Add baby</h2>
+    <div class="field"><label for="bName">Name</label><input id="bName" autocomplete="off" placeholder="Baby's name"></div>
+    <div class="field"><label for="bBirth">Birth date</label><input type="date" id="bBirth"></div>
+    <div class="flabel" id="lColor">Color</div>
+    <div class="seg" id="gColor" data-seg="color" aria-labelledby="lColor"></div>
+    <div class="acts">
+      <button type="button" class="btn del" id="bDelBaby">Delete</button>
+      <button type="button" class="btn sec" id="bCancelBaby">Cancel</button>
+      <button type="submit" class="btn" id="bSaveBaby">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
+
+<script>
+// iavica: this appId links the app to the user's saved data. Never change it, and never
+// rename saved fields or collections without migrating them: https://iavica.com/ai#data-model
+const db = Iavica.connect({
+  appId: '9bc3cb82-f594-439a-87b4-585aabb44c88',
+  appName: 'Baby Tracker',
+  locale: 'en'
+});
+const C = { babies: db.collection('babies'), entries: db.collection('entries') };
+const S = { babies: [], entries: [], loaded: false, babyId: null, view: 'today', dayOff: 0, metric: 'sleep' };
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dayStart = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d; };
+const toInput = ms => { const d = new Date(ms); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fromInput = v => { if (!v) return NaN; const [a, b] = v.split('T'); const d = parseDay(a); const [h, m] = (b || '0:0').split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime(); };
+const ms = s => new Date(s).getTime();
+const tclock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const usDate = d => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`;
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const sleep = t => new Promise(r => setTimeout(r, t));
+function dur(m) {
+  const mins = Math.max(0, Math.round(m / 60000));
+  if (mins < 1) return '<1m';
+  const h = Math.floor(mins / 60), mm = mins % 60;
+  return h ? `${h}h${mm ? ' ' + mm + 'm' : ''}` : `${mm}m`;
+}
+function clock(m) {
+  const s = Math.max(0, Math.floor(m / 1000)), h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+  return h ? `${h}:${pad(mm)}:${pad(ss)}` : `${mm}:${pad(ss)}`;
+}
+const ago = t => { const d = Date.now() - t; return d < 60000 ? 'just now' : dur(d) + ' ago'; };
+function ageText(birth) {
+  if (!birth) return '';
+  const b = parseDay(birth), now = dayStart(0), days = Math.round((now - b) / 864e5);
+  if (days < 0) return 'due ' + usDate(b);
+  if (days < 14) return days === 1 ? '1 day' : days + ' days';
+  if (days < 91) { const w = Math.floor(days / 7), d = days % 7; return `${w} weeks${d ? ', ' + d + (d === 1 ? ' day' : ' days') : ''}`; }
+  let mo = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
+  if (now.getDate() < b.getDate()) mo--;
+  if (mo < 24) return mo + ' months';
+  return Math.floor(mo / 12) + ' years' + (mo % 12 ? ', ' + (mo % 12) + ' mo' : '');
+}
+const html = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+const COLORS = ['#7c6cf0', '#e0789a', '#3aa6a0', '#e59a3c', '#5a8de0', '#9a7bd1'];
+function avatar(color, size = 32) {
+  return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${esc(color)}"/><circle cx="20" cy="22" r="13" fill="#fbe1cc"/><path d="M14 11.5c2-3.5 9-4.5 12-1-2.5-.6-4 .2-5 2.2-.8-2-3.6-2.6-7-1.2z" fill="#6b4a3a"/><path d="M14.5 22.5q1.6 1.6 3.2 0M22.3 22.5q1.6 1.6 3.2 0" stroke="#4a3328" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="13.5" cy="26" r="2" fill="#f6a8a8" opacity=".7"/><circle cx="26.5" cy="26" r="2" fill="#f6a8a8" opacity=".7"/><path d="M18 28q2 1.4 4 0" stroke="#c46a5a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- messages ---------- */
+let toastT, toastAction = null;
+function toast(msg, opts = {}) {
+  $('toastMsg').textContent = msg;
+  $('toast').classList.toggle('err', !!opts.bad);
+  toastAction = opts.action || null;
+  $('toastBtn').hidden = !toastAction; $('toastBtn').textContent = opts.label || 'Undo';
+  $('toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').classList.remove('show'); toastAction = null; }, opts.bad ? 6000 : opts.action ? 5000 : 2600);
+}
+document.addEventListener('click', e => { if (e.target.id === 'bQuotaOk') $('quotaBanner').hidden = true; });
+$('toastBtn').onclick = () => { const a = toastAction; $('toast').classList.remove('show'); toastAction = null; if (a) a(); };
+let pausedUntil = 0;
+const QUOTA_MSG = 'This baby log is full (10,000 entries). Delete old entries to keep logging.';
+function errMsg(e) {
+  if (e && e.status === 409) return 'This was changed on another phone. I reloaded it; please try again.';
+  // 429 has three meanings. QUOTA_EXCEEDED does not go away by waiting, so it is never retried.
+  if (e && e.status === 429 && e.code === 'QUOTA_EXCEEDED') return QUOTA_MSG;
+  if (e && e.status === 429 && e.code === 'TEMPORARILY_BLOCKED') {
+    const until = Date.parse(e.details && e.details.until) || Date.now() + (Number(e.details && e.details.retryAfter) || 900) * 1000;
+    pausedUntil = until;
+    return `Saving is paused for a while because of too many requests. It will work again at ${tclock(until)}.`;
+  }
+  if (e && e.status === 429) { const s = Math.ceil(Number(e.details && e.details.retryAfter) || 10); pausedUntil = Date.now() + s * 1000; return `Too many actions in a row. Please wait ${s} seconds.`; }
+  if (e && e.status === 403) return 'You do not have permission to do this.';
+  if (e && e.status === 401) return 'Your session expired. Sign in again.';
+  if (e && /fetch|network/i.test(e.message || '')) return 'No connection. Check your internet and try again.';
+  return 'Something went wrong. Please try again.';
+}
+function showErr(e) {
+  const quota = !!(e && e.status === 429 && e.code === 'QUOTA_EXCEEDED');
+  $('quotaBanner').hidden = !quota;
+  toast(errMsg(e), { bad: true });
+  if (e && e.status === 409) loadAll().catch(() => {});
+}
+function setStatus(kind, text) { $('dot').className = 'dot ' + (kind || ''); $('statusText').textContent = text; }
+
+/* Writes go through a small limiter that stays well below iavica's limits
+   (100 writes in 10 s, 300 per minute), even while loading or deleting a week of samples. */
+const writeLog = [];
+async function slot(bg) {   // bg = sample data in the background: it leaves room for the user's taps
+  const in10 = bg ? 70 : 90, in60 = bg ? 250 : 280;
+  for (;;) {
+    const now = Date.now();
+    while (writeLog.length && now - writeLog[0] > 60000) writeLog.shift();
+    if (now >= pausedUntil && writeLog.filter(t => now - t < 10000).length < in10 && writeLog.length < in60) { writeLog.push(now); return; }
+    await sleep(400);
+  }
+}
+const W = {
+  add: async (col, data, opts, bg) => { await slot(bg); const r = await C[col].add(data, opts); $('quotaBanner').hidden = true; return r; },
+  update: async (col, rec, data) => { await slot(); return C[col].update(rec.id, data, { version: rec.version }); },
+  remove: async (col, rec) => { await slot(); return C[col].remove(rec.id, { version: rec.version }); }
+};
+async function pool(items, fn, n = 6) {
+  let i = 0;
+  const worker = async () => { while (i < items.length) { const it = items[i++]; await fn(it); } };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+}
+const putEntry = r => { S.entries = S.entries.filter(x => x.id !== r.id).concat(r); };
+const dropEntry = id => { S.entries = S.entries.filter(x => x.id !== id); };
+
+/* ---------- data ---------- */
+let lastLoad = 0;
+async function loadAll(quiet) {
+  const [b, e] = await Promise.all([C.babies.listAll(), C.entries.listAll()]);
+  S.babies = b.sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+  S.entries = e; lastLoad = Date.now();
+  if (!S.babies.some(x => x.id === S.babyId)) S.babyId = S.babies[0] ? S.babies[0].id : null;
+  if (!quiet) { S.loaded = true; render(); }
+}
+const baby = () => S.babies.find(b => b.id === S.babyId) || null;
+const babyEntries = () => S.entries.filter(e => e.data.babyId === S.babyId);
+const at = e => ms(e.data.at);
+const TIMED = e => e.data.type === 'sleep' || (e.data.type === 'feed' && e.data.kind === 'breast');
+const isRunning = e => TIMED(e) && !e.data.end;
+const endOf = e => e.data.end ? ms(e.data.end) : isRunning(e) ? Date.now() : at(e);
+const byTimeDesc = (a, b) => at(b) - at(a);
+
+const ICON = { feed: '🍼', breast: '🤱', bottle: '🍼', solids: '🥣', sleep: '😴', diaper: '🧷', pump: '🫙', medicine: '💊', temp: '🌡️', note: '📝' };
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+function describe(e) {
+  const d = e.data;
+  switch (d.type) {
+    case 'feed':
+      if (d.kind === 'breast') return { ic: '🤱', title: `Breastfed · ${cap(d.side || 'left')}`, sub: d.note || (isRunning(e) ? 'In progress' : `${tclock(at(e))} – ${tclock(endOf(e))}`) };
+      if (d.kind === 'solids') return { ic: '🥣', title: `Solids · ${d.food || 'food'}`, sub: [d.amount, d.note].filter(Boolean).join(' · ') || 'Solids' };
+      return { ic: '🍼', title: `Bottle · ${fmtOz(d.oz)} oz`, sub: [cap(d.milk || 'breast milk'), d.note].filter(Boolean).join(' · ') };
+    case 'sleep': return { ic: '😴', title: isRunning(e) ? 'Sleeping' : 'Sleep', sub: d.note || (isRunning(e) ? 'Since ' + tclock(at(e)) : `${tclock(at(e))} – ${tclock(endOf(e))}`) };
+    case 'diaper': return { ic: d.diaper === 'wet' ? '💧' : '💩', title: 'Diaper · ' + (d.diaper === 'both' ? 'Wet + dirty' : cap(d.diaper || 'wet')), sub: d.note || '' };
+    case 'pump': return { ic: '🫙', title: `Pumped · ${fmtOz(d.oz)} oz`, sub: [d.side === 'both' ? 'Both sides' : cap(d.side || '') + ' side', d.note].filter(Boolean).join(' · ') };
+    case 'health': return d.kind === 'temp'
+      ? { ic: '🌡️', title: `Temperature · ${d.tempF ?? '?'} °F`, sub: d.note || '' }
+      : { ic: '💊', title: `${d.med || 'Medicine'}${d.dose ? ' · ' + d.dose : ''}`, sub: d.note || 'Medicine' };
+    default: return { ic: '📝', title: d.text || 'Note', sub: 'Note' };
+  }
+}
+const fmtOz = v => { const n = Number(v) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
+function durLabel(e) {
+  const d = e.data;
+  if (TIMED(e)) return isRunning(e) ? '' : dur(endOf(e) - at(e));
+  if (d.type === 'pump' && d.minutes) return d.minutes + 'm';
+  return '';
+}
+
+/* totals of one day (sleep counts the part that falls inside the day) */
+function dayStats(E, off) {
+  const a = dayStart(off).getTime(), b = dayStart(off + 1).getTime();
+  const feeds = E.filter(e => e.data.type === 'feed').sort((x, y) => at(x) - at(y));
+  let count = 0, lastEnd = -Infinity;
+  for (const f of feeds) {   // left + right in one sitting is one feed
+    const t = at(f);
+    if (t >= a && t < b && t - lastEnd > 15 * 60000) count++;
+    lastEnd = Math.max(lastEnd, endOf(f));
+  }
+  let oz = 0, sleepMs = 0, wet = 0, dirty = 0, diapers = 0;
+  for (const e of E) {
+    const d = e.data, t = at(e);
+    if (d.type === 'sleep') sleepMs += Math.max(0, Math.min(endOf(e), b) - Math.max(t, a));
+    if (t < a || t >= b) continue;
+    if (d.type === 'feed' && d.kind === 'bottle') oz += Number(d.oz) || 0;
+    if (d.type === 'diaper') { diapers++; if (d.diaper !== 'dirty') wet++; if (d.diaper !== 'wet') dirty++; }
+  }
+  return { feeds: count, oz, sleepH: sleepMs / 36e5, diapers, wet, dirty };
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.loaded) return;
+  $('seedNote').hidden = !S.seedingOlder;
+  $('sampleBanner').hidden = !(S.babies.some(b => b.data.sample) || S.entries.some(e => e.data.sample));
+  renderBabyBar();
+  const b = baby();
+  $('noBaby').hidden = !!b; $('todayCols').hidden = !b;
+  if (b) { renderToday(); if (S.view === 'trends') renderTrends(); }
+  renderSettings();
+  for (const v of ['today', 'trends', 'settings']) $('v-' + v).hidden = v !== S.view;
+  document.querySelectorAll('#tabbar button').forEach(x => { const on = x.dataset.v === S.view; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+}
+function show(v) { S.view = v; render(); window.scrollTo({ top: 0 }); }
+function renderBabyBar() {
+  html($('babybar'), S.babies.map(b => `<button type="button" class="bchip ${b.id === S.babyId ? 'on' : ''}" data-baby="${b.id}" aria-pressed="${b.id === S.babyId}">${avatar(b.data.color || COLORS[0])}<span>${esc(b.data.name)} <small>· ${esc(ageText(b.data.birthDate))}</small></span></button>`).join(''));
+}
+function renderToday() {
+  const E = babyEntries(), b = baby(), name = esc(b.data.name);
+  const running = E.filter(isRunning).sort(byTimeDesc);
+  const runBreast = running.find(e => e.data.type === 'feed');
+  const runSleep = running.find(e => e.data.type === 'sleep');
+  html($('running'), running.map(e => {
+    const isSleep = e.data.type === 'sleep', stale = Date.now() - at(e) > (isSleep ? 14 : 2) * 36e5;
+    const other = e.data.side === 'left' ? 'right' : 'left';
+    return `<div class="run ${isSleep ? 'sleep' : 'feed'} ${stale ? 'stale' : ''}">
+      <div class="ic">${isSleep ? '😴' : '🤱'}</div>
+      <div class="t"><b>${isSleep ? `${name} is sleeping` : `Feeding · ${cap(e.data.side)} side`}</b><span>${stale ? 'Still running? Tap to fix the time' : 'Started ' + tclock(at(e))}</span><div class="clk" data-run="${at(e)}">${clock(Date.now() - at(e))}</div></div>
+      ${isSleep ? '' : `<button type="button" class="alt" data-act="switch" data-id="${e.id}">Switch to ${other}</button>`}
+      <button type="button" class="stop" data-act="stop" data-id="${e.id}">${isSleep ? 'Woke up' : 'Stop'}</button></div>`;
+  }).join(''));
+
+  const feeds = E.filter(e => e.data.type === 'feed').sort(byTimeDesc);
+  const lastFeed = feeds[0], lastBreast = feeds.find(e => e.data.kind === 'breast');
+  const lastDiaper = E.filter(e => e.data.type === 'diaper').sort(byTimeDesc)[0];
+  const lastSleep = E.filter(e => e.data.type === 'sleep' && e.data.end).sort((x, y) => endOf(y) - endOf(x))[0];
+  const nextSide = lastBreast ? (lastBreast.data.side === 'left' ? 'right' : 'left') : null;
+  const feedSub = lastFeed ? (lastFeed.data.kind === 'breast' ? `${lastFeed.data.side} side` : lastFeed.data.kind === 'bottle' ? `${fmtOz(lastFeed.data.oz)} oz bottle` : 'solids') : 'Nothing yet';
+  html($('since'), `
+    <div class="stile"><div class="k feed">🍼 Fed</div><div class="v">${lastFeed ? (isRunning(lastFeed) ? 'Now' : ago(at(lastFeed)).replace(' ago', '')) : '—'}</div><div class="d">${esc(lastFeed ? (isRunning(lastFeed) ? 'feeding now' : 'ago · ' + feedSub) : feedSub)}</div></div>
+    <div class="stile"><div class="k diaper">🧷 Diaper</div><div class="v">${lastDiaper ? ago(at(lastDiaper)).replace(' ago', '') : '—'}</div><div class="d">${lastDiaper ? 'ago · ' + esc(describe(lastDiaper).title.replace('Diaper · ', '')) : 'Nothing yet'}</div></div>
+    <div class="stile"><div class="k sleep">😴 ${runSleep ? 'Asleep' : 'Awake'}</div><div class="v">${runSleep ? dur(Date.now() - at(runSleep)) : lastSleep ? dur(Date.now() - endOf(lastSleep)) : '—'}</div><div class="d">${runSleep ? 'since ' + tclock(at(runSleep)) : lastSleep ? 'since ' + tclock(endOf(lastSleep)) : 'no naps yet'}</div></div>`);
+
+  const sideBtn = side => {
+    const live = runBreast && runBreast.data.side === side;
+    return `<button type="button" class="q feed ${live ? 'live' : ''} ${!runBreast && nextSide === side ? 'next' : ''}" data-act="breast" data-side="${side}"><span class="e">🤱</span>${cap(side)}<small>${live ? '<span data-run="' + at(runBreast) + '">' + clock(Date.now() - at(runBreast)) + '</span> · stop' : runBreast ? 'switch' : 'start timer'}</small></button>`;
+  };
+  html($('qFeed'), sideBtn('left') + sideBtn('right') +
+    `<button type="button" class="q feed" data-act="new" data-type="feed" data-kind="bottle"><span class="e">🍼</span>Bottle<small>oz</small></button>
+     <button type="button" class="q feed" data-act="new" data-type="feed" data-kind="solids"><span class="e">🥣</span>Solids<small>food</small></button>`);
+  html($('qDiaper'), `
+    <button type="button" class="q diaper" data-act="diaper" data-d="wet"><span class="e">💧</span>Wet<small>1 tap</small></button>
+    <button type="button" class="q diaper" data-act="diaper" data-d="dirty"><span class="e">💩</span>Dirty<small>1 tap</small></button>
+    <button type="button" class="q diaper" data-act="diaper" data-d="both"><span class="e">🧷</span>Both<small>1 tap</small></button>
+    <button type="button" class="q sleep ${runSleep ? 'live' : ''}" data-act="sleep"><span class="e">${runSleep ? '☀️' : '😴'}</span>${runSleep ? 'Woke up' : 'Sleep'}<small>${runSleep ? '<span data-run="' + at(runSleep) + '">' + clock(Date.now() - at(runSleep)) + '</span>' : 'start timer'}</small></button>`);
+  html($('qMore'), `
+    <button type="button" class="q pump" data-act="new" data-type="pump"><span class="e">🫙</span>Pump<small>oz</small></button>
+    <button type="button" class="q health" data-act="new" data-type="health" data-kind="medicine"><span class="e">💊</span>Medicine<small>dose</small></button>
+    <button type="button" class="q health" data-act="new" data-type="health" data-kind="temp"><span class="e">🌡️</span>Temp<small>°F</small></button>
+    <button type="button" class="q note" data-act="new" data-type="note"><span class="e">📝</span>Note<small>text</small></button>`);
+
+  // day totals + timeline
+  const off = S.dayOff, day = dayStart(off);
+  $('dTitle').textContent = off === 0 ? 'Today' : off === -1 ? 'Yesterday' : WD[day.getDay()] + ', ' + usDate(day).slice(0, 5);
+  $('dSub').textContent = `${WD[day.getDay()]} ${usDate(day)} · ${b.data.name}`;
+  $('dNext').disabled = off >= 0;
+  const st = dayStats(E, off);
+  html($('totals'), `
+    <div class="tt"><b>${st.feeds}</b><span>feeds</span></div>
+    <div class="tt"><b>${fmtOz(Math.round(st.oz * 10) / 10)}</b><span>bottle oz</span></div>
+    <div class="tt"><b>${st.sleepH.toFixed(1)}</b><span>hours sleep</span></div>
+    <div class="tt"><b>${st.diapers}</b><span>diapers</span>${st.diapers ? `<small>${st.wet} wet · ${st.dirty} dirty</small>` : ''}</div>`);
+  const a = day.getTime(), z = dayStart(off + 1).getTime();
+  const list = E.filter(e => at(e) >= a && at(e) < z).sort(byTimeDesc);
+  $('tlTitle').textContent = 'Timeline';
+  html($('timeline'), list.length ? list.map(e => {
+    const x = describe(e), dl = durLabel(e);
+    return `<li><button type="button" data-edit="${e.id}" aria-label="Edit ${esc(x.title)} at ${tclock(at(e))}">
+      <span class="tm">${tclock(at(e))}</span><span class="bub ${e.data.type}">${x.ic}</span>
+      <span class="tx"><b>${esc(x.title)}${isRunning(e) ? '<span class="livetag">LIVE</span>' : ''}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}</span>
+      ${isRunning(e) ? `<span class="du" data-run="${at(e)}">${clock(Date.now() - at(e))}</span>` : dl ? `<span class="du">${dl}</span>` : ''}</button></li>`;
+  }).join('') : `<li class="empty"><span class="big">🌙</span>${off === 0 ? 'Nothing logged yet today. Tap a button to start.' : 'Nothing logged this day.'}</li>`);
+}
+
+/* ---------- trends ---------- */
+const METRICS = {
+  sleep: { label: 'Sleep', sub: 'Hours of sleep per day', get: s => s.sleepH, fmt: v => v.toFixed(1), unit: 'h', color: 'var(--sleep)' },
+  feeds: { label: 'Feeds', sub: 'Feeds per day (left + right in one sitting count once)', get: s => s.feeds, fmt: v => String(v), unit: '', color: 'var(--feed)' },
+  oz: { label: 'Bottle oz', sub: 'Ounces from the bottle per day', get: s => s.oz, fmt: v => fmtOz(Math.round(v * 10) / 10), unit: ' oz', color: 'var(--feed)' },
+  diapers: { label: 'Diapers', sub: 'Diaper changes per day', get: s => s.diapers, fmt: v => String(v), unit: '', color: 'var(--diaper)' }
+};
+function renderTrends() {
+  const E = babyEntries(), days = [];
+  for (let off = -6; off <= 0; off++) days.push({ off, d: dayStart(off), s: dayStats(E, off) });
+  const full = days.slice(0, 6);   // averages use the 6 complete days
+  const mean = f => full.reduce((n, x) => n + f(x.s), 0) / full.length;
+  html($('avg'), `
+    <div class="tt"><i style="color:var(--sleep)">😴 Sleep</i><b>${mean(s => s.sleepH).toFixed(1)} h</b><span>a day, last 6 days</span></div>
+    <div class="tt"><i style="color:var(--feed)">🍼 Feeds</i><b>${mean(s => s.feeds).toFixed(1)}</b><span>a day</span></div>
+    <div class="tt"><i style="color:var(--feed)">🥛 Bottle</i><b>${fmtOz(Math.round(mean(s => s.oz) * 10) / 10)} oz</b><span>a day</span></div>
+    <div class="tt"><i style="color:var(--diaper)">🧷 Diapers</i><b>${mean(s => s.diapers).toFixed(1)}</b><span>a day</span></div>`);
+  html($('metricChips'), Object.entries(METRICS).map(([k, m]) => `<button type="button" class="chip ${k === S.metric ? 'on' : ''}" data-metric="${k}" aria-pressed="${k === S.metric}">${m.label}</button>`).join(''));
+  const M = METRICS[S.metric];
+  $('barSub').textContent = M.sub;
+  const vals = days.map(x => M.get(x.s)), max = Math.max(1, ...vals) * 1.15;
+  const Wd = 640, H = 230, L = 8, T = 26, B = 40, bw = (Wd - L * 2) / 7, ph = H - T - B;
+  let g = '';
+  for (let i = 1; i <= 3; i++) { const y = T + ph - ph * i / 3; g += `<line class="grid" x1="0" x2="${Wd}" y1="${y}" y2="${y}"/>`; }
+  days.forEach((x, i) => {
+    const v = vals[i], h = Math.max(v > 0 ? 4 : 0, ph * v / max), bx = L + i * bw + bw * .2, w = bw * .6, y = T + ph - h;
+    const today = x.off === 0;
+    g += `<g><title>${WD[x.d.getDay()]} ${usDate(x.d)}: ${M.fmt(v)}${M.unit}${today ? ' (so far)' : ''}</title>
+      <path d="M${bx},${T + ph} V${y + Math.min(6, h)} Q${bx},${y} ${bx + 6},${y} H${bx + w - 6} Q${bx + w},${y} ${bx + w},${y + Math.min(6, h)} V${T + ph} Z" fill="${M.color}" opacity="${today ? .45 : .9}"/>
+      <text class="val" x="${bx + w / 2}" y="${y - 7}" text-anchor="middle">${M.fmt(v)}</text>
+      <text x="${bx + w / 2}" y="${H - 20}" text-anchor="middle">${today ? 'Today' : WD[x.d.getDay()]}</text>
+      <text x="${bx + w / 2}" y="${H - 5}" text-anchor="middle" style="font-size:11px">${usDate(x.d).slice(0, 5)}</text></g>`;
+  });
+  g += `<line x1="0" x2="${Wd}" y1="${T + ph}" y2="${T + ph}" stroke="var(--line)" stroke-width="2"/>`;
+  html($('bars'), `<svg class="chart" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${esc(M.sub)}, last 7 days">${g}</svg>`);
+  html($('trendTable'), `<table><thead><tr><th>Day</th><th>Sleep h</th><th>Feeds</th><th>Bottle oz</th><th>Diapers</th></tr></thead><tbody>${days.map(x => `<tr><td>${WD[x.d.getDay()]} ${usDate(x.d).slice(0, 5)}${x.off === 0 ? ' (so far)' : ''}</td><td>${x.s.sleepH.toFixed(1)}</td><td>${x.s.feeds}</td><td>${fmtOz(Math.round(x.s.oz * 10) / 10)}</td><td>${x.s.diapers}</td></tr>`).join('')}</tbody></table>`);
+
+  // rhythm: one row per day, sleep as bars, feeds as dots
+  const RL = 58, RW = 640, rh = 30, top = 20, RH = top + rh * 7 + 4, px = t => RL + (RW - RL - 6) * t / 864e5;
+  let r = '';
+  [0, 6, 12, 18, 24].forEach(hr => { const x = px(hr * 36e5); r += `<line class="grid" x1="${x}" x2="${x}" y1="${top - 4}" y2="${RH}"/><text x="${x}" y="12" text-anchor="${hr === 0 ? 'start' : hr === 24 ? 'end' : 'middle'}">${hr === 0 || hr === 24 ? '12a' : hr === 12 ? '12p' : hr < 12 ? hr + 'a' : (hr - 12) + 'p'}</text>`; });
+  days.slice().reverse().forEach((x, i) => {
+    const a = x.d.getTime(), z = a + 864e5, y = top + i * rh;
+    r += `<text x="0" y="${y + 19}">${x.off === 0 ? 'Today' : WD[x.d.getDay()]}</text><rect x="${RL}" y="${y + 6}" width="${RW - RL - 6}" height="16" rx="4" fill="var(--soft)"/>`;
+    for (const e of E) {
+      if (e.data.type !== 'sleep') continue;
+      const s = Math.max(at(e), a), f = Math.min(endOf(e), z);
+      if (f <= s) continue;
+      r += `<rect x="${px(s - a)}" y="${y + 6}" width="${Math.max(2, px(f - a) - px(s - a))}" height="16" rx="4" fill="var(--sleep)" opacity=".85"><title>Sleep ${tclock(at(e))} – ${isRunning(e) ? 'now' : tclock(endOf(e))} (${dur(endOf(e) - at(e))})</title></rect>`;
+    }
+    for (const e of E) {
+      if (e.data.type !== 'feed' || at(e) < a || at(e) >= z) continue;
+      r += `<circle cx="${px(at(e) - a)}" cy="${y + 14}" r="5" fill="var(--feed)" stroke="var(--card)" stroke-width="2"><title>${esc(describe(e).title)} at ${tclock(at(e))}</title></circle>`;
+    }
+  });
+  html($('rhythm'), `<svg class="chart" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="Sleep and feeds per hour, last 7 days">${r}</svg>`);
+}
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  html($('babyList'), S.babies.length ? S.babies.map(b => `<li>${avatar(b.data.color || COLORS[0], 40)}<div class="tx"><b>${esc(b.data.name)}${b.data.sample ? ' <span style="font-weight:500;color:var(--mut)">(sample)</span>' : ''}</b><span>${b.data.birthDate ? 'Born ' + usDate(parseDay(b.data.birthDate)) + ' · ' + esc(ageText(b.data.birthDate)) : 'No birth date'}</span></div><button type="button" class="btn sec sm" data-editbaby="${b.id}">Edit</button></li>`).join('') : '<li class="empty">No babies yet.</li>');
+}
+
+/* ---------- quick actions ---------- */
+let busy = false;
+async function act(fn) {
+  if (busy) return; busy = true;
+  try { await fn(); } catch (e) { showErr(e); } finally { busy = false; render(); }
+}
+const nowIso = () => new Date().toISOString();
+async function startTimer(data) {
+  const r = await W.add('entries', { babyId: S.babyId, at: nowIso(), end: null, ...data });
+  putEntry(r); return r;
+}
+async function stopTimer(rec) {
+  const r = await W.update('entries', rec, { ...rec.data, end: nowIso() });
+  putEntry(r); return r;
+}
+async function breast(side) {
+  const run = babyEntries().find(e => isRunning(e) && e.data.type === 'feed');
+  if (run && run.data.side === side) { await stopTimer(run); toast(`Feed saved · ${cap(side)} · ${dur(endOf(run) - at(run))}`); return; }
+  if (run) await stopTimer(run);
+  await startTimer({ type: 'feed', kind: 'breast', side });
+  toast(`${cap(side)} side timer started`);
+}
+async function toggleSleep() {
+  const run = babyEntries().find(e => isRunning(e) && e.data.type === 'sleep');
+  if (run) { const r = await stopTimer(run); toast(`Sleep saved · ${dur(ms(r.data.end) - at(r))}`); return; }
+  await startTimer({ type: 'sleep' });
+  toast(`Sleep timer started. Sweet dreams, ${baby().data.name}`);
+}
+async function quickDiaper(kind) {
+  const r = await W.add('entries', { babyId: S.babyId, type: 'diaper', diaper: kind, at: nowIso() });
+  putEntry(r);
+  toast(`${kind === 'both' ? 'Wet + dirty' : cap(kind)} diaper logged`, { action: () => act(async () => { const cur = S.entries.find(x => x.id === r.id); if (cur) { await W.remove('entries', cur); dropEntry(cur.id); toast('Removed'); } }) });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.act;
+  if (b.dataset.baby) { S.babyId = b.dataset.baby; S.dayOff = 0; render(); return; }
+  if (b.dataset.edit) { openEntry(S.entries.find(x => x.id === b.dataset.edit)); return; }
+  if (b.dataset.editbaby) { openBaby(S.babies.find(x => x.id === b.dataset.editbaby)); return; }
+  if (b.dataset.metric) { S.metric = b.dataset.metric; renderTrends(); return; }
+  if (!a) return;
+  if (a === 'breast') act(() => breast(b.dataset.side));
+  else if (a === 'sleep') act(toggleSleep);
+  else if (a === 'diaper') act(() => quickDiaper(b.dataset.d));
+  else if (a === 'stop') act(async () => { const r = S.entries.find(x => x.id === b.dataset.id); if (r) { const n = await stopTimer(r); toast(`${n.data.type === 'sleep' ? 'Sleep' : 'Feed'} saved · ${dur(ms(n.data.end) - at(n))}`); } });
+  else if (a === 'switch') act(async () => { const r = S.entries.find(x => x.id === b.dataset.id); if (r) await breast(r.data.side === 'left' ? 'right' : 'left'); });
+  else if (a === 'new') openEntry(null, b.dataset.type, b.dataset.kind);
+  else if (a === 'add-past') openEntry(null, 'feed', 'bottle');
+  else if (a === 'add-baby') openBaby(null);
+  else if (a === 'reset-sample') resetSample();
+  else if (a === 'clear-sample') clearSample();
+});
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); });
+$('dPrev').onclick = () => { S.dayOff = Math.max(-365, S.dayOff - 1); renderToday(); };
+$('dNext').onclick = () => { S.dayOff = Math.min(0, S.dayOff + 1); renderToday(); };
+
+/* ---------- entry sheet ---------- */
+let draft = null;
+const segs = () => document.querySelectorAll('#entryForm .seg');
+function setSeg(group, val) {
+  draft[group] = val;
+  document.querySelectorAll(`#entryForm [data-seg="${group}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.val === val));
+}
+function syncSheet() {
+  const t = draft.type, k = draft.kind, hk = draft.hkind, live = draft.rec && isRunning(draft.rec);
+  const showIf = (id, c) => { $(id).hidden = !c; };
+  showIf('gType', !draft.rec);
+  showIf('gKind', t === 'feed'); showIf('gHKind', t === 'health');
+  showIf('lSide', t === 'feed' && k === 'breast'); showIf('gSide', t === 'feed' && k === 'breast');
+  showIf('lPSide', t === 'pump'); showIf('gPSide', t === 'pump');
+  showIf('lDiaper', t === 'diaper'); showIf('gDiaper', t === 'diaper');
+  showIf('gMin', !live && ((t === 'feed' && k === 'breast') || t === 'pump'));
+  showIf('gEnd', !live && t === 'sleep');
+  showIf('gLive', !!live);
+  showIf('gOz', (t === 'feed' && k === 'bottle') || t === 'pump');
+  showIf('lMilk', t === 'feed' && k === 'bottle'); showIf('gMilk', t === 'feed' && k === 'bottle');
+  showIf('gSolids', t === 'feed' && k === 'solids');
+  showIf('gMed', t === 'health' && hk === 'medicine'); showIf('gTemp', t === 'health' && hk === 'temp');
+  $('lAt').textContent = TIMED({ data: { type: t, kind: k } }) || t === 'pump' ? 'Started' : 'Time';
+  $('fEnd').previousElementSibling.textContent = 'Woke up (empty = still asleep)';
+  $('lNote').textContent = t === 'note' ? 'Note' : 'Note (optional)';
+  $('bDelEntry').hidden = !draft.rec; $('bStopEntry').hidden = !live;
+  const names = { feed: k === 'breast' ? 'Breastfeed' : k === 'solids' ? 'Solids' : 'Bottle', sleep: 'Sleep', diaper: 'Diaper', pump: 'Pump', health: hk === 'temp' ? 'Temperature' : 'Medicine', note: 'Note' };
+  $('sheetTitle').textContent = (draft.rec ? 'Edit ' : 'Log ') + names[t].toLowerCase();
+}
+function lastOf(type, kind) { return babyEntries().filter(e => e.data.type === type && (!kind || e.data.kind === kind)).sort(byTimeDesc)[0]; }
+function openEntry(rec, type, kind) {
+  if (!baby()) { openBaby(null); return; }
+  const d = rec ? rec.data : {};
+  type = rec ? d.type : type || 'feed';
+  const prevBottle = lastOf('feed', 'bottle'), prevMed = lastOf('health', 'medicine'), prevPump = lastOf('pump');
+  draft = { rec, type, kind: d.type === 'feed' ? d.kind : (type === 'feed' ? kind || 'bottle' : 'bottle'), hkind: d.type === 'health' ? d.kind : (type === 'health' ? kind || 'medicine' : 'medicine') };
+  setSeg('type', type); setSeg('kind', draft.kind); setSeg('hkind', draft.hkind);
+  setSeg('side', d.side && d.type === 'feed' ? d.side : 'left');
+  setSeg('pside', d.type === 'pump' ? d.side || 'both' : 'both');
+  setSeg('diaper', d.diaper || 'wet');
+  setSeg('milk', d.milk || (prevBottle && prevBottle.data.milk) || 'breast milk');
+  const t0 = rec ? at(rec) : Date.now();
+  $('fAt').value = toInput(t0);
+  $('fMin').value = rec && TIMED(rec) && d.end ? Math.max(1, Math.round((ms(d.end) - at(rec)) / 60000)) : d.minutes || (type === 'pump' ? 15 : 15);
+  $('fEnd').value = rec && d.type === 'sleep' && d.end ? toInput(ms(d.end)) : '';
+  $('fOz').value = d.oz ?? (type === 'pump' ? (prevPump && prevPump.data.oz) || 4 : (prevBottle && prevBottle.data.oz) || 3);
+  $('fFood').value = d.food || ''; $('fAmount').value = d.amount || '';
+  $('fMed').value = d.med || (!rec && prevMed ? prevMed.data.med : '') || ''; $('fDose').value = d.dose || (!rec && prevMed ? prevMed.data.dose : '') || '';
+  $('fTemp').value = d.tempF ?? '';
+  $('fNote').value = d.type === 'note' ? d.text || '' : d.note || '';
+  syncSheet();
+  $('sheet').hidden = false;
+  if (!rec && type === 'note') setTimeout(() => $('fNote').focus(), 60);
+}
+function closeSheet() { $('sheet').hidden = true; draft = null; }
+$('entryForm').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.closest('[data-seg]');
+  if (g && b.dataset.val) {
+    const group = g.dataset.seg; setSeg(group, b.dataset.val);
+    if (group === 'type') { draft.type = b.dataset.val; if (b.dataset.val === 'pump' && !draft.rec) $('fOz').value = (lastOf('pump') && lastOf('pump').data.oz) || 4; }
+    syncSheet(); return;
+  }
+  if (b.dataset.step) { const v = Math.max(0, (parseFloat($('fOz').value) || 0) + Number(b.dataset.step)); $('fOz').value = v; }
+});
+$('bCancel').onclick = closeSheet;
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); if (!$('babySheet').hidden) $('babySheet').hidden = true; } });
+$('bStopEntry').onclick = () => { const r = draft.rec; closeSheet(); act(async () => { const n = await stopTimer(r); toast(`Saved · ${dur(ms(n.data.end) - at(n))}`); }); };
+$('bDelEntry').onclick = () => {
+  const r = draft.rec; if (!confirm('Delete this entry?')) return;
+  closeSheet(); act(async () => { await W.remove('entries', r); dropEntry(r.id); toast('Entry deleted'); });
+};
+$('entryForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = draft.type, k = draft.kind, rec = draft.rec, live = rec && isRunning(rec);
+  const atMs = fromInput($('fAt').value);
+  if (!isFinite(atMs)) { toast('Please enter the time.', { bad: true }); return; }
+  if (atMs > Date.now() + 5 * 60000) { toast('That time is in the future.', { bad: true }); return; }
+  const base = rec ? { ...rec.data } : {};
+  for (const f of ['kind', 'side', 'end', 'oz', 'milk', 'food', 'amount', 'med', 'dose', 'tempF', 'text', 'note', 'diaper', 'minutes']) delete base[f];
+  const data = { ...base, babyId: rec ? rec.data.babyId : S.babyId, type: t, at: new Date(atMs).toISOString() };
+  const note = $('fNote').value.trim();
+  const mins = Math.round(Number($('fMin').value));
+  if (t === 'feed') {
+    data.kind = k;
+    if (k === 'breast') {
+      data.side = draft.side;
+      if (live) data.end = null;
+      else { if (!(mins >= 1)) { toast('How many minutes?', { bad: true }); return; } data.end = new Date(atMs + mins * 60000).toISOString(); }
+    } else if (k === 'bottle') { data.oz = Math.max(0, Number($('fOz').value) || 0); data.milk = draft.milk; if (!data.oz) { toast('How many ounces?', { bad: true }); return; } }
+    else { data.food = $('fFood').value.trim(); data.amount = $('fAmount').value.trim(); if (!data.food) { toast('What did they eat?', { bad: true }); return; } }
+  } else if (t === 'sleep') {
+    if (live) data.end = null;
+    else {
+      const endMs = fromInput($('fEnd').value);
+      if ($('fEnd').value && !(endMs > atMs)) { toast('Wake-up time must be after the start.', { bad: true }); return; }
+      data.end = $('fEnd').value ? new Date(endMs).toISOString() : null;
+    }
+  } else if (t === 'diaper') data.diaper = draft.diaper;
+  else if (t === 'pump') { data.oz = Math.max(0, Number($('fOz').value) || 0); data.side = draft.pside; if (mins >= 1) data.minutes = mins; }
+  else if (t === 'health') {
+    data.kind = draft.hkind;
+    if (draft.hkind === 'temp') { data.tempF = Math.round(Number($('fTemp').value) * 10) / 10; if (!(data.tempF > 80)) { toast('Enter the temperature in °F.', { bad: true }); return; } }
+    else { data.med = $('fMed').value.trim(); data.dose = $('fDose').value.trim(); if (!data.med) { toast('Which medicine?', { bad: true }); return; } }
+  }
+  if (t === 'note') { if (!note) { toast('Write the note first.', { bad: true }); return; } data.text = note; }
+  else if (note) data.note = note;
+  closeSheet();
+  act(async () => {
+    const r = rec ? await W.update('entries', rec, data) : await W.add('entries', data);
+    putEntry(r);
+    const off = Math.round((dayStart(0) - new Date(new Date(atMs).setHours(0, 0, 0, 0))) / 864e5);
+    if (S.view === 'today') S.dayOff = -off;
+    toast(rec ? 'Changes saved' : 'Logged ✓');
+  });
+});
+
+/* ---------- baby sheet ---------- */
+let editBaby = null, babyColor = COLORS[0];
+function openBaby(b) {
+  editBaby = b; babyColor = (b && b.data.color) || COLORS[S.babies.length % COLORS.length];
+  $('babyTitle').textContent = b ? 'Edit ' + b.data.name : 'Add baby';
+  $('bName').value = b ? b.data.name : ''; $('bBirth').value = b ? b.data.birthDate || '' : '';
+  $('bDelBaby').hidden = !b;
+  html($('gColor'), COLORS.map(c => `<button type="button" data-val="${c}" aria-label="Color ${c}" aria-pressed="${c === babyColor}" style="flex:0 0 auto;width:48px;padding:6px">${avatar(c, 30)}</button>`).join(''));
+  $('babySheet').hidden = false; setTimeout(() => $('bName').focus(), 60);
+}
+$('gColor').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; babyColor = b.dataset.val; $('gColor').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('bCancelBaby').onclick = () => { $('babySheet').hidden = true; };
+$('babySheet').addEventListener('click', e => { if (e.target === $('babySheet')) $('babySheet').hidden = true; });
+$('babyForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('bName').value.trim();
+  if (!name) { toast("Enter your baby's name.", { bad: true }); $('bName').focus(); return; }
+  const data = { ...(editBaby ? editBaby.data : {}), name, birthDate: $('bBirth').value || '', color: babyColor };
+  if (editBaby && editBaby.data.sample) data.sample = false;   // you made it yours
+  const b = editBaby; $('babySheet').hidden = true;
+  act(async () => {
+    const r = b ? await W.update('babies', b, data) : await W.add('babies', data);
+    S.babies = S.babies.filter(x => x.id !== r.id).concat(r).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+    S.babyId = r.id;
+    toast(b ? 'Saved' : `${name} added. Start logging!`);
+    if (!b) show('today');
+  });
+});
+$('bDelBaby').onclick = () => {
+  const b = editBaby, n = S.entries.filter(e => e.data.babyId === b.id).length;
+  if (!confirm(`Delete ${b.data.name}${n ? ` and all ${n} entries` : ''}? This cannot be undone.`)) return;
+  $('babySheet').hidden = true;
+  act(async () => {
+    setStatus('', 'Deleting…');
+    await pool(S.entries.filter(e => e.data.babyId === b.id), async e => { await W.remove('entries', e); dropEntry(e.id); });
+    await W.remove('babies', b);
+    await loadAll(); setStatus('on', 'Saved'); toast('Deleted');
+  });
+};
+
+/* ---------- night mode (kept in the address, #night, so it survives a reload) ---------- */
+function setNight(on) {
+  document.documentElement.classList.toggle('night', on);
+  $('bNight').setAttribute('aria-pressed', on); $('nightSwitch').checked = on;
+  document.querySelector('meta[name="theme-color"]').content = on ? '#11122a' : '#4743c4';
+  const h = on ? '#night' : '#day';
+  try { history.replaceState(null, '', location.pathname + location.search + h); } catch { location.hash = h; }
+}
+$('bNight').onclick = () => setNight(!document.documentElement.classList.contains('night'));
+$('nightSwitch').onchange = e => setNight(e.target.checked);
+setNight(location.hash === '#night' || (location.hash !== '#day' && matchMedia('(prefers-color-scheme: dark)').matches));
+
+/* ---------- sample data ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// A week for a 9-week-old, built from "now" rounded to 15 minutes so two phones seeding at once create identical records.
+function sampleEntries() {
+  const R = rng(20261209), MIN = 60000, now = Math.floor(Date.now() / (15 * MIN)) * 15 * MIN;
+  const out = [], push = (t, d) => out.push({ at: new Date(t).toISOString(), ...d });
+  const lastFeed = now - 130 * MIN, sleepNow = now - 38 * MIN;
+  const start = dayStart(-6).getTime() + 35 * MIN;
+  const hour = t => new Date(t).getHours();
+  const night = t => { const h = hour(t); return h >= 20 || h < 6; };
+  let t = start, side = 'right', n = 0;
+  while (t < lastFeed - 150 * MIN) {
+    n++;
+    const nt = night(t);
+    let feedEnd;
+    if (n % 4 === 0 && !(hour(t) >= 9 && hour(t) < 15)) {
+      const oz = 3 + Math.round(R() * 3) / 2;
+      push(t, { type: 'feed', kind: 'bottle', oz, milk: R() < .55 ? 'breast milk' : 'formula' }); feedEnd = t + 15 * MIN;
+    } else {
+      side = side === 'left' ? 'right' : 'left';
+      const m = 12 + Math.round(R() * 9);
+      feedEnd = t + m * MIN;
+      push(t, { type: 'feed', kind: 'breast', side, end: new Date(feedEnd).toISOString() });
+    }
+    const recent = t > dayStart(-1).getTime();   // older days: fewer diapers logged, like real tired parents
+    if (R() < (nt ? (recent ? .5 : .4) : recent ? .9 : .55)) { const x = R(); push(feedEnd + 4 * MIN, { type: 'diaper', diaper: x < .6 ? 'wet' : x < .8 ? 'both' : 'dirty' }); }
+    let next = t + (nt ? 185 + R() * 50 : 150 + R() * 35) * MIN;
+    if (next > lastFeed - 150 * MIN) next = lastFeed;
+    const ss = feedEnd + (nt ? 10 + R() * 12 : 35 + R() * 45) * MIN, se = next - (nt ? 4 + R() * 6 : 10 + R() * 20) * MIN;
+    if (se - ss > 25 * MIN) push(ss, { type: 'sleep', end: new Date(se).toISOString() });
+    t = next;
+  }
+  // the last feed, a diaper, and a nap that is still running
+  push(lastFeed, { type: 'feed', kind: 'breast', side: 'left', end: new Date(lastFeed + 16 * MIN).toISOString() });
+  push(lastFeed + 22 * MIN, { type: 'diaper', diaper: 'wet' });
+  push(sleepNow, { type: 'sleep', end: null });
+  for (let off = -6; off <= 0; off++) {
+    const d = dayStart(off).getTime();
+    const vit = d + (9 * 60 + 5 + Math.round(R() * 30)) * MIN, pump = d + (10 * 60 + 20 + Math.round(R() * 40)) * MIN;
+    if (vit < now) push(vit, { type: 'health', kind: 'medicine', med: 'Vitamin D drops', dose: '1 drop (400 IU)' });
+    if (off >= -2 && pump < now - 30 * MIN) push(pump, { type: 'pump', oz: 3.5 + Math.round(R() * 4) / 2, side: 'both', minutes: 15 });
+  }
+  const d1 = dayStart(-1).getTime(), d3 = dayStart(-3).getTime(), d4 = dayStart(-4).getTime();
+  push(d1 + (10 * 60 + 40) * MIN, { type: 'note', text: 'First real smile at Grandma! 😊' });
+  push(d3 + (18 * 60 + 50) * MIN, { type: 'health', kind: 'temp', tempF: 98.9, note: 'After her bath' });
+  push(d4 + (16 * 60 + 15) * MIN, { type: 'note', text: 'Tummy time 10 min, lifted her head' });
+  return out.filter(e => ms(e.at) < now).sort((a, b) => ms(b.at) - ms(a.at));   // newest first: today shows up right away
+}
+let sampleBusy = false, renderT = null;
+const softRender = () => { if (!renderT) renderT = setTimeout(() => { renderT = null; render(); }, 250); };
+async function seedSample(run, onFirst) {
+  const birth = iso(dayStart(-64));
+  let b;
+  try { b = await W.add('babies', { name: 'Mia', birthDate: birth, color: COLORS[1], sample: true }, { idempotencyKey: `sample:${run}:baby` }, true); }
+  catch (e) { if (e.code === 'IDEMPOTENCY_KEY_REUSED') return; throw e; }   // another phone is loading the samples
+  S.babies = S.babies.filter(x => x.id !== b.id).concat(b); S.babyId = b.id; S.loaded = true; render();
+  // Today and yesterday first (the screen looks complete right away), then the older days quietly.
+  const list = sampleEntries().map((d, i) => ({ d, i })), cut = dayStart(-1).getTime();
+  let reused = false;
+  const one = async ({ d, i }) => {
+    if (reused) return;
+    try { putEntry(await W.add('entries', { babyId: b.id, ...d, sample: true }, { idempotencyKey: `sample:${run}:e${i}` }, true)); softRender(); }
+    catch (e) { if (e.code === 'IDEMPOTENCY_KEY_REUSED') reused = true; else throw e; }
+  };
+  await pool(list.filter(x => ms(x.d.at) >= cut), one);
+  if (onFirst) onFirst();
+  await pool(list.filter(x => ms(x.d.at) < cut), one);
+}
+async function removeSample() {
+  const sb = S.babies.filter(b => b.data.sample);
+  const kept = [];
+  await pool(S.entries.filter(e => e.data.sample), async e => { await W.remove('entries', e); dropEntry(e.id); softRender(); });
+  for (const b of sb) {
+    if (S.entries.some(e => e.data.babyId === b.id)) { kept.push(b.data.name); await W.update('babies', b, { ...b.data, sample: false }); }
+    else await W.remove('babies', b);
+  }
+  return kept;
+}
+async function resetSample() {
+  if (sampleBusy) { toast('Sample data is still loading. Try again in a few seconds.'); return; }
+  if (!confirm('Load a fresh week of sample data? Old sample entries are replaced; everything you added yourself stays.')) return;
+  sampleBusy = true;
+  try {
+    setStatus('', 'Loading samples…');
+    await loadAll(); await removeSample(); await loadAll();
+    await seedSample('r' + Date.now().toString(36));
+    await loadAll(); S.babyId = (S.babies.find(b => b.data.sample) || S.babies[0] || {}).id || null; S.dayOff = 0;
+    show('today'); setStatus('on', 'Saved'); toast('Fresh sample data loaded');
+  } catch (e) { setStatus('on', 'Saved'); showErr(e); }
+  finally { sampleBusy = false; }
+}
+async function clearSample() {
+  if (sampleBusy) { toast('Sample data is still loading. Try again in a few seconds.'); return; }
+  if (!confirm('Delete all sample data? Everything you added yourself stays.')) return;
+  sampleBusy = true;
+  try {
+    setStatus('', 'Deleting samples…');
+    const kept = await removeSample();
+    await loadAll(); setStatus('on', 'Saved');
+    if (kept.length) toast(`Sample data deleted. ${kept.join(', ')} stays because you logged entries; rename in Family & settings.`);
+    else if (!S.babies.length) { toast('Sample data deleted. Now add your baby.'); openBaby(null); }
+    else toast('Sample data deleted');
+  } catch (e) { setStatus('on', 'Saved'); showErr(e); }
+  finally { sampleBusy = false; }
+}
+
+/* ---------- invite (owner only) ---------- */
+$('inviteForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('inviteEmail').value.trim(), msg = $('inviteMsg');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.className = 'note-msg bad'; msg.textContent = 'Please enter a valid email address.'; return; }
+  $('bInvite').disabled = true; msg.className = 'note-msg'; msg.textContent = 'Sending…';
+  try {
+    await db.invite(email);
+    msg.className = 'note-msg ok'; msg.textContent = `Invitation sent to ${email}. They accept the email from iavica, then open this app on their phone.`;
+    $('inviteEmail').value = '';
+  } catch (err) { msg.className = 'note-msg bad'; msg.textContent = err.status === 429 ? errMsg(err) : (err.message || 'Could not send the invitation.'); }
+  finally { $('bInvite').disabled = false; }
+});
+
+/* ---------- session ---------- */
+$('logout').onclick = async () => { await db.logout(); location.reload(); };
+$('switchProject').onclick = async () => { await db.logout(); location.reload(); };
+$('bSignIn').onclick = async () => { try { await db.ready(); $('expired').hidden = true; await loadAll(); setStatus('on', 'Saved'); } catch (e) { showErr(e); } };
+db.on('status', s => {
+  if (s === 'expired') { $('expired').hidden = false; setStatus('off', 'Signed out'); }
+  else if (s === 'connected') { $('expired').hidden = true; setStatus('on', 'Saved'); }
+  else if (s === 'offline') setStatus('off', 'Offline');
+});
+async function refresh(manual) {
+  if (!S.loaded || sampleBusy || busy || !db.isConnected()) return;
+  if (Date.now() < pausedUntil) { if (manual) toast(errMsg({ status: 429, details: { retryAfter: Math.ceil((pausedUntil - Date.now()) / 1000) } }), { bad: true }); return; }
+  try { await loadAll(); if (manual) toast('Up to date'); } catch (e) { if (manual || e.status === 429) showErr(e); }
+}
+$('bRefresh').onclick = () => refresh(true);
+// iavica has no live updates: when the app comes back to the screen, pick up the other parent's
+// entries and timers (at most every 30 seconds, so the API is never hammered).
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 30000) refresh(false); });
+window.addEventListener('focus', () => { if (Date.now() - lastLoad > 30000) refresh(false); });
+// Running clocks tick locally (no requests); "ago" texts refresh every half minute.
+let lastTick = 0, lastDay = iso(new Date());
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll('[data-run]').forEach(el => { el.textContent = clock(now - Number(el.dataset.run)); });
+  if (now - lastTick > 30000 && S.loaded && $('sheet').hidden) { lastTick = now; if (iso(new Date()) !== lastDay) { lastDay = iso(new Date()); S.dayOff = 0; } if (baby() && S.view === 'today') renderToday(); }
+}, 1000);
+
+(async function start() {
+  try {
+    await db.ready();
+    setStatus('on', 'Saved');
+    $('inviteCard').hidden = db.getRole() !== 'owner';
+    await loadAll(true);
+    if (S.babies.length || S.entries.length) { S.loaded = true; render(); }
+    else {
+      sampleBusy = true; setStatus('', 'Loading samples…');
+      try { await seedSample('first', () => { S.seedingOlder = true; setStatus('on', 'Saved'); render(); }); }
+      finally { sampleBusy = false; S.seedingOlder = false; }
+      await loadAll();
+      setStatus('on', 'Saved');
+    }
+  } catch (e) {
+    setStatus('off', 'Not connected');
+    showErr(e);
+  }
+})();
+</script>
+</body>
+</html>
