@@ -6,7 +6,7 @@ Ask any AI assistant (Claude, ChatGPT, Gemini…) for a small app, and it gives 
 [iavica](https://iavica.com) gives that file what it is missing to be a real app:
 
 - **Secure storage.** Your data is saved, survives reloads and is on all your devices.
-- **Sign-in by email.** No passwords: iavica sends an approval link.
+- **Sign-in by email.** No passwords: iavica sends an approval link. Temporary (disposable) email addresses are not accepted.
 - **Sharing.** Invite other people to use the app with your data.
 - **An address online.** Publish it at `your-app.iavica.app`, private or public.
 

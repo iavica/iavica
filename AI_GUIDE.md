@@ -112,7 +112,7 @@ iavica stores each record exactly as the app writes it and never changes its fie
 
 ## Errors
 
-`AUTH_REQUIRED` (401), `SESSION_EXPIRED` (401), `ACCESS_DENIED` (403), `LINK_EXPIRED` (410), `VERSION_CONFLICT` (409), `IDEMPOTENCY_KEY_REUSED` (409), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429, wait `Retry-After`), `TEMPORARILY_BLOCKED` (429, until `details.until`), `QUOTA_EXCEEDED` (429), `NOT_FOUND` (404).
+`AUTH_REQUIRED` (401), `SESSION_EXPIRED` (401), `ACCESS_DENIED` (403), `DISPOSABLE_EMAIL` (403, temporary inboxes are not accepted: ask for the user's usual email), `LINK_EXPIRED` (410), `VERSION_CONFLICT` (409), `IDEMPOTENCY_KEY_REUSED` (409), `VALIDATION_ERROR` (400), `RATE_LIMITED` (429, wait `Retry-After`), `TEMPORARILY_BLOCKED` (429, until `details.until`), `QUOTA_EXCEEDED` (429), `NOT_FOUND` (404).
 
 Error shape: `{ error: { code, message, requestId, details? } }`.
 
